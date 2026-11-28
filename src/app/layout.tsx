@@ -83,7 +83,7 @@ export default function RootLayout({
           {children}
         </Providers>
         <Footer />
-        {process.env.NODE_ENV === "development" && <AgentationToolbar />}
+        {process.env.AGENTATION_ENABLED === "true" && <AgentationToolbar />}
       </body>
     </html>
   );
