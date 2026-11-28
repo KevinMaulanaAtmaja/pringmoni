@@ -1,3 +1,15 @@
+# PROGRESS - Sesi 2026-11-28 (Agentation berbasis branch)
+
+## SELESAI
+- Agentation toolbar tidak lagi diikat `NODE_ENV === "development"`. `next.config.ts` mendeteksi branch git saat config dimuat dan men-set `AGENTATION_ENABLED` (`true` untuk semua branch kecuali `main`/detached HEAD, sehingga `develop` + turunannya muncul; override lewat env var `AGENTATION_ENABLED` tetap didukung). `src/app/layout.tsx` merender toolbar dari flag tersebut. Perlu restart dev server setelah pindah branch agar flag dihitung ulang.
+
+## VERIFIKASI
+- `npx tsc --noEmit`: 0 error. `npm run lint -- --quiet`: 0 error (warning pre-existing).
+- `npx tsx -e "import cfg from './next.config.ts'; console.log(cfg.env)"` di `feature/ai-voice-spk` -> `{ AGENTATION_ENABLED: 'true' }`; dengan `AGENTATION_ENABLED=false` -> `'false'`.
+- Uji worktree sementara: `develop` -> `'true'`, `main` -> `'false'` (toolbar tidak dirender). Worktree dibersihkan setelah uji.
+
+---
+
 # PROGRESS - Sesi 2026-11-28 (Searchbar HP ringkas, UX voucher, lanjutan tag Panas/Dingin)
 
 > Lanjutan branch `feature/fe-dine-in-ux`; rencana di `.opencode/DINE_IN_UX_PLAN.md`.
