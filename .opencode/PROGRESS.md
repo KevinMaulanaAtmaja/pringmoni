@@ -760,5 +760,25 @@
 - Verifikasi: `npm test` 75 passed, `npx tsc --noEmit` bersih, `npm run lint -- --quiet` bersih.
 - `npm run build` sukses saat dev server mati; route `/api/cron/similarity` terbentuk; `.next` dibersihkan setelahnya agar dev server membangun ulang artefaknya.
 - `npm run graph:update` sudah dijalankan setelah perubahan cron.
+
+## 🏷️ Rekomendasi 8/Tampil 4 + Statistik + Detail Menu Berbasis Tag
+- Schema: `Menu.detailMenu`, model `TagMenu` + `MenuTag`, enum `JenisTagMenu`; migration additive `20261129000000_tambah_tag_detail_menu` dengan seed tag (additive, tanpa DELETE/reset).
+- Backend: CRUD tag OWNER + `getTagMenus`, validasi tag aktif, write `tagIds`/`detailMenu` dalam transaksi create/update menu; customer data mengembalikan tag & detail.
+- Mesin: `tagIds` (maks 10) divalidasi, CBF membaca `tag:<slug>` + `detailMenu` + nama tag, `topN=8`, `alasanSingkat` deterministik, `statistik` rata-rata CBF/CF/Stok + 8 bar skor.
+- UI: sheet 4 kartu (peringkat, foto, alasan, CTA) + panel "Kenapa rekomendasi ini?" berisi 8 kandidat; chip tag customer; badge tag & "Detail masakan" di `menu-card`; tab **Tag Menu** di `/dashboard/menu`; textarea detail + pemilih tag di form menu.
+- Verifikasi: `npx prisma validate` + `npx prisma generate` sukses (dev server mati), `npx tsc --noEmit` bersih, `npm run lint -- --quiet` 0 error.
+- `npx prisma migrate deploy` berhasil; `npx prisma migrate status` = database up to date.
+- `npm run build` sukses saat dev server mati; `.next` dibersihkan setelahnya agar dev server membangun ulang artefaknya.
+- Tests tidak dibuat/dijalankan (sesuai batasan); fixture `route.test.ts` disesuaikan agar typecheck tetap lolos.
+- OWNER juga mendapat tombol **Tambah Tag** di header Menu Management (sejajar dengan **Tambah Kategori**), selain tab **Tag Menu** untuk CRUD lengkap.
+- Kartu rekomendasi customer dibuat 2 kolom pada layar `sm+` menanggapi feedback lebar sheet; mobile tetap 1 kolom.
+- Migration `20261129000001_tambah_tag_bahan_umum`: 40 tag aktif (termasuk Petai, Timun, Kopi, Teh) + 61 relasi menu-tag; penautan otomatis berdasarkan teks menu lama, tetap additive.
+- Tabel Menu Management sekarang punya kolom **Tag** (maks 2 badge + "+n") supaya owner bisa melihat tag tiap menu langsung dari daftar.
+- Kolom **Detail Menu** di tabel Menu Management **dihapus** sesuai feedback; action inline `updateDetailMenu()` juga dihapus. Textarea detail di dialog menu juga dihapus, sehingga setelah Deskripsi langsung tampil baris **Pilih tag** + chip tag. Nilai `detailMenu` lama tetap dipertahankan di data/edit menu (tidak dikirim ulang lewat UI baru).
+- Tampilan tab **Tag Menu** dinaikkan: header banner emerald dengan ikon + penjelasan alur, 4 kartu statistik, lalu kartu per jenis (Bahan/Rasa/Karakter/Lainnya) dengan ikon, deskripsi singkat, jumlah, dan chip tag berwarna; empty state dan skeleton juga rapi.
+- Pemilih tag di dialog menu berupa popup tersendiri berisi pencarian, panduan per jenis + contoh tag, tag terpilih ditandai centang, dan tombol **Selesai memilih (n/10)**.
+- `createTagMenu`/`updateTagMenu` kini menolak duplikat nama/slug (aktif maupun nonaktif) dengan pesan jelas, mencegah error unique constraint `TagMenu.slug`.
+- Tab Menu / Tag Menu / Voucher kini punya penanda aktif yang jelas (putih, bayangan, teks oranye); Voucher langsung menampilkan tabel saat tab dibuka (kartu ringkasan dipindah menjadi ringkasan ringkas di baris pencarian).
+- Rencana lengkap: `.opencode/REKOMENDASI_TAG_PLAN.md`.
 - Uji live saat dev server aktif: `GET /api/cron/similarity` → 200 (28 menu, 52 pasangan, tersimpan); `POST /api/rekomendasi` → 200 (mood `panas`, 4 rekomendasi).
 - Belum: uji manual precision@4 dengan data pesanan nyata.

@@ -180,16 +180,47 @@ model Menu {
   kategoriId    Int             @map("kategori_id")
   statusMenu    StatusMenu      @default(tersedia) @map("status_menu")
   stokManual    Int             @default(0) @map("stok_manual")
+  /// Detail masakan bebas (mis. "petai, udang, berkuah") untuk tampilan customer + CBF.
+  detailMenu    String?         @map("detail_menu")
   createdAt     DateTime        @default(now()) @map("created_at")
   updatedAt     DateTime?       @map("updated_at")
   deletedAt     DateTime?       @map("deleted_at")
   detailPesanan DetailPesanan[]
   kategori      KategoriMenu    @relation(fields: [kategoriId], references: [id])
   menuFoto      MenuFoto[]
+  menuTags      MenuTag[]
   resep         ResepMenu[]
   detailReservasi DetailReservasi[]
 
   @@map("menu")
+}
+
+/// Tagmaster untuk detail masakan (bahan, rasa, karakter). Bisa dipilih customer
+/// sebagai kueri rekomendasi tambahan; dipakai sebagai sinyal CBF `tag:<slug>`.
+model TagMenu {
+  id        Int        @id @default(autoincrement())
+  namaTag   String     @unique @map("nama_tag")
+  slug      String     @unique
+  jenis     JenisTagMenu @default(lainnya)
+  aktif     Boolean    @default(true)
+  deletedAt DateTime?  @map("deleted_at")
+  createdAt DateTime   @default(now()) @map("created_at")
+  menuTags  MenuTag[]
+
+  @@index([aktif, deletedAt])
+  @@map("tag_menu")
+}
+
+model MenuTag {
+  id     Int     @id @default(autoincrement())
+  menuId Int     @map("menu_id")
+  tagId  Int     @map("tag_id")
+  menu   Menu    @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  tag    TagMenu @relation(fields: [tagId], references: [id])
+
+  @@unique([menuId, tagId])
+  @@index([tagId])
+  @@map("menu_tag")
 }
 
 model MenuFoto {
@@ -443,6 +474,13 @@ enum SumberReservasi {
 enum StatusVoucher {
   aktif
   nonaktif
+}
+
+enum JenisTagMenu {
+  bahan
+  rasa
+  karakter
+  lainnya
 }
 
 enum LokasiStok {

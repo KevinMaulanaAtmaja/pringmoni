@@ -181,6 +181,11 @@ export interface CustomerMenu {
   porsiTersedia?: number
   /** Bahan yang stoknya paling menentukan porsiTersedia */
   bahanPembatas?: string[]
+  /** Detail masakan bebas dari form menu (mis. "petai, udang, berkuah") */
+  detailMenu?: string | null
+  /** Tag menu yang melekat pada menu ini */
+  tagIds?: number[]
+  tags?: { id: number; namaTag: string; slug: string }[]
 }
 
 export type StatusPesanan = 'menunggu' | 'diproses' | 'selesai' | 'dibatalkan' | 'refund'
@@ -420,14 +425,30 @@ export interface RincianSkor {
   stok: number
 }
 
+export interface TagRekomendasi {
+  id: number
+  namaTag: string
+  slug: string
+}
+
+export interface StatistikRekomendasi {
+  jumlahKandidat: number
+  cfAktif: boolean
+  rataRata: RincianSkor
+  bobot: { cbf: number; cf: number; stok: number }
+}
+
 export interface RekomendasiMenu {
   menuId: number
   skor: number
   rincian: RincianSkor
+  alasanSingkat?: string
 }
 
 export interface VoiceRecommendation {
   mood: string
   alasan: string
   rekomendasi: RekomendasiMenu[]
+  statistik?: StatistikRekomendasi
+  tagDipakai?: TagRekomendasi[]
 }

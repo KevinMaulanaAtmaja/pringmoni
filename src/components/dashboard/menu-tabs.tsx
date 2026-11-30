@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { MenuManagement } from '@/components/dashboard/menu-management';
 import { VoucherManagement } from '@/components/dashboard/voucher-management';
-import { UtensilsCrossed, Ticket } from 'lucide-react';
+import { TagMenuManagement } from '@/components/dashboard/tag-menu-management';
+import { UtensilsCrossed, Ticket, Tags } from 'lucide-react';
 
 /**
  * Halaman Menu memuat dua tab: pengelolaan menu dan pengelolaan voucher.
@@ -15,12 +16,25 @@ export function MenuTabs() {
   const [tab, setTab] = useState('menu');
 
   const tabs = (
-    <TabsList className="rounded-xl bg-muted p-1">
-      <TabsTrigger value="menu" className="gap-1.5 rounded-lg px-4 data-active:bg-background">
+    <TabsList className="rounded-xl border bg-muted p-1">
+      <TabsTrigger
+        value="menu"
+        className="gap-1.5 rounded-lg px-4 text-muted-foreground data-active:bg-background data-[state=active]:bg-white data-[state=active]:text-[#9a5a16] data-[state=active]:shadow-sm"
+      >
         <UtensilsCrossed className="size-4" />
         Menu
       </TabsTrigger>
-      <TabsTrigger value="voucher" className="gap-1.5 rounded-lg px-4 data-active:bg-background">
+      <TabsTrigger
+        value="tag"
+        className="gap-1.5 rounded-lg px-4 text-muted-foreground data-active:bg-background data-[state=active]:bg-white data-[state=active]:text-[#9a5a16] data-[state=active]:shadow-sm"
+      >
+        <Tags className="size-4" />
+        Tag Menu
+      </TabsTrigger>
+      <TabsTrigger
+        value="voucher"
+        className="gap-1.5 rounded-lg px-4 text-muted-foreground data-active:bg-background data-[state=active]:bg-white data-[state=active]:text-[#9a5a16] data-[state=active]:shadow-sm"
+      >
         <Ticket className="size-4" />
         Voucher
       </TabsTrigger>
@@ -29,7 +43,13 @@ export function MenuTabs() {
 
   return (
     <Tabs value={tab} onValueChange={setTab} className="w-full gap-0">
-      {tab === 'menu' ? <MenuManagement tabs={tabs} /> : <VoucherManagement tabs={tabs} />}
+      {tab === 'menu' ? (
+        <MenuManagement tabs={tabs} />
+      ) : tab === 'tag' ? (
+        <TagMenuManagement tabs={tabs} />
+      ) : (
+        <VoucherManagement tabs={tabs} />
+      )}
     </Tabs>
   );
 }

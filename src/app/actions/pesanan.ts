@@ -10,7 +10,7 @@ import { createLog } from "@/lib/log"
 import { requireShiftAktif, shiftAktifSlotSekarang } from "@/lib/shift"
 import { triggerPusher, ORDERS_CHANNEL, PESANAN_EVENTS } from "@/lib/pusher"
 import { Prisma, StatusPesanan, StatusBayar, StatusMeja, MetodePembayaran, StatusAntar } from "@prisma/client"
-import { getKategoriMenus } from "./menu"
+import { getKategoriMenus, getTagMenus } from "./menu"
 import { potongStokDapur } from "@/lib/stok"
 import { finalizeReservasiUntukMeja } from "@/lib/reservasi"
 import { refreshMatriksSimilarity } from "@/lib/spk/refresh-similarity"
@@ -106,6 +106,14 @@ export async function getMenusForCustomer() {
       harga: true,
       statusMenu: true,
       stokManual: true,
+      detailMenu: true,
+      menuTags: {
+        select: {
+          tag: {
+            select: { id: true, namaTag: true, slug: true, aktif: true, deletedAt: true },
+          },
+        },
+      },
       kategori: {
         select: {
           namaKategori: true,
@@ -135,6 +143,13 @@ export async function getMenusForCustomer() {
       lokasi: menu.kategori.lokasi,
       pilihanSuhu: menu.kategori.pilihanSuhu,
       statusMenu: menu.statusMenu as "tersedia" | "habis" | "nonaktif",
+      detailMenu: menu.detailMenu,
+      tagIds: menu.menuTags
+        .filter((item) => item.tag.aktif && !item.tag.deletedAt)
+        .map((item) => item.tag.id),
+      tags: menu.menuTags
+        .filter((item) => item.tag.aktif && !item.tag.deletedAt)
+        .map((item) => ({ id: item.tag.id, namaTag: item.tag.namaTag, slug: item.tag.slug })),
       fotoUrl: menu.menuFoto[0]?.fotoUrl || null,
       menuFoto: menu.menuFoto.map(f => ({ id: f.id, fotoUrl: f.fotoUrl })),
       adaResep: false,
@@ -148,15 +163,16 @@ export async function getMenusForCustomer() {
 export const getCustomerMenuData = cache(async (tokenMeja: string) => {
   const meja = await getMejaByToken(tokenMeja)
   if (!meja) {
-    return { meja: null, menus: [], kategoris: [] }
+    return { meja: null, menus: [], kategoris: [], tags: [] }
   }
 
-  const [menus, kategoris] = await Promise.all([
+  const [menus, kategoris, tags] = await Promise.all([
     getMenusForCustomer(),
     getKategoriMenus(),
+    getTagMenus(),
   ])
 
-  return { meja, menus, kategoris }
+  return { meja, menus, kategoris, tags }
 })
 
 export async function createPesanan(data: CreatePesananData) {

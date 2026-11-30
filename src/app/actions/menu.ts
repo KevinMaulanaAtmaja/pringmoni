@@ -1,13 +1,21 @@
 'use server';
 
 import prisma from '@/lib/prisma';
-import { KategoriMenu, LokasiMenu, StatusMenu } from '@prisma/client';
+import { JenisTagMenu, KategoriMenu, LokasiMenu, StatusMenu } from '@prisma/client';
 import { Prisma } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/auth';
 import { deleteAllMenuFotos } from './menu-foto';
 import { createLog } from '@/lib/log';
 
+
+export type TagMenuInfo = {
+  id: number;
+  namaTag: string;
+  slug: string;
+  jenis: JenisTagMenu;
+  aktif?: boolean;
+};
 
 export type MenuWithKategori = {
   id: number;
@@ -17,6 +25,9 @@ export type MenuWithKategori = {
   kategoriId: number;
   statusMenu: StatusMenu;
   stokManual?: number;
+  detailMenu?: string | null;
+  tagIds?: number[];
+  tags?: TagMenuInfo[];
   createdAt: Date;
   updatedAt: Date | null;
   deletedAt: Date | null;
@@ -36,6 +47,8 @@ export type CreateMenuInput = {
   kategoriId: number;
   statusMenu?: StatusMenu;
   stokManual?: number;
+  detailMenu?: string | null;
+  tagIds?: number[];
 };
 
 export type UpdateMenuInput = Partial<CreateMenuInput> & { id: number };
@@ -59,6 +72,12 @@ export async function getMenus(): Promise<MenuWithKategori[]> {
       updatedAt: true,
       deletedAt: true,
       kategori: true,
+      detailMenu: true,
+      menuTags: {
+        select: {
+          tag: { select: { id: true, namaTag: true, slug: true, jenis: true } },
+        },
+      },
       menuFoto: {
         select: {
           id: true,
@@ -74,6 +93,9 @@ export async function getMenus(): Promise<MenuWithKategori[]> {
     return {
       ...m,
       harga: Number(m.harga),
+      detailMenu: m.detailMenu,
+      tagIds: m.menuTags.map((item) => item.tag.id),
+      tags: m.menuTags.map((item) => item.tag),
       fotoUrl: m.menuFoto[0]?.fotoUrl || null,
       fotoUrls: m.menuFoto.map(f => f.fotoUrl),
       adaResep: false,
@@ -109,6 +131,107 @@ async function requireOwnerOrKitchen() {
   return session
 }
 
+async function tagIdsValid(tagIds: number[] | undefined): Promise<number[]> {
+  if (!Array.isArray(tagIds) || tagIds.length === 0) return []
+  const unik = [...new Set(tagIds.filter((id) => Number.isInteger(id) && id > 0))].slice(0, 20)
+  if (unik.length === 0) return []
+  const aktif = await prisma.tagMenu.findMany({
+    where: { id: { in: unik }, aktif: true, deletedAt: null },
+    select: { id: true },
+  })
+  const tersedia = new Set(aktif.map((tag) => tag.id))
+  return unik.filter((id) => tersedia.has(id))
+}
+
+export async function getTagMenus(): Promise<TagMenuInfo[]> {
+  return prisma.tagMenu.findMany({
+    where: { aktif: true, deletedAt: null },
+    select: { id: true, namaTag: true, slug: true, jenis: true },
+    orderBy: { namaTag: 'asc' },
+  })
+}
+
+function slugTag(nama: string): string {
+  return nama
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40)
+}
+
+export async function createTagMenu(data: { namaTag: string; jenis?: JenisTagMenu }) {
+  await requireOwner()
+  const namaTag = data.namaTag?.trim()
+  if (!namaTag) return { error: 'Nama tag wajib diisi' }
+  if (namaTag.length > 40) return { error: 'Nama tag maksimal 40 karakter' }
+
+  const slug = slugTag(namaTag)
+  if (!slug) return { error: 'Nama tag tidak valid' }
+
+  const existing = await prisma.tagMenu.findFirst({
+    where: { OR: [{ namaTag }, { slug }] },
+  })
+  if (existing && existing.aktif && !existing.deletedAt) {
+    return { error: 'Tag dengan nama ini sudah ada. Pilih tag tersebut di form menu.' }
+  }
+
+  if (existing) {
+    await prisma.tagMenu.update({
+      where: { id: existing.id },
+      data: { namaTag, slug, jenis: data.jenis ?? 'lainnya', aktif: true, deletedAt: null },
+    })
+  } else {
+    await prisma.tagMenu.create({
+      data: { namaTag, slug, jenis: data.jenis ?? 'lainnya' },
+    })
+  }
+
+  revalidatePath('/dashboard/menu')
+  return { success: true }
+}
+
+export async function updateTagMenu(id: number, data: { namaTag: string; jenis?: JenisTagMenu; aktif?: boolean }) {
+  await requireOwner()
+  const namaTag = data.namaTag?.trim()
+  if (!namaTag) return { error: 'Nama tag wajib diisi' }
+  if (namaTag.length > 40) return { error: 'Nama tag maksimal 40 karakter' }
+
+  const slug = slugTag(namaTag)
+  if (!slug) return { error: 'Nama tag tidak valid' }
+
+  const duplicate = await prisma.tagMenu.findFirst({
+    where: { id: { not: id }, OR: [{ namaTag }, { slug }] },
+  })
+  if (duplicate) {
+    return { error: 'Tag dengan nama atau slug ini sudah ada. Pilih tag tersebut atau gunakan nama lain.' }
+  }
+
+  await prisma.tagMenu.update({
+    where: { id },
+    data: {
+      namaTag,
+      slug,
+      jenis: data.jenis ?? 'lainnya',
+      aktif: data.aktif ?? true,
+      deletedAt: data.aktif === false ? new Date() : null,
+    },
+  })
+  revalidatePath('/dashboard/menu')
+  return { success: true }
+}
+
+export async function deleteTagMenu(id: number) {
+  await requireOwner()
+  await prisma.tagMenu.update({
+    where: { id },
+    data: { deletedAt: new Date(), aktif: false },
+  })
+  revalidatePath('/dashboard/menu')
+  return { success: true }
+}
+
 export async function createMenu(data: CreateMenuInput) {
   await requireOwnerOrKitchen()
   // Validation
@@ -126,15 +249,25 @@ export async function createMenu(data: CreateMenuInput) {
     ? (stokManual > 0 ? 'tersedia' : 'habis')
     : (data.statusMenu || 'tersedia')
 
-  const menu = await prisma.menu.create({
-    data: {
-      namaMenu: data.namaMenu,
-      deskripsi: data.deskripsi,
-      harga: new Prisma.Decimal(data.harga),
-      kategoriId: data.kategoriId,
-      statusMenu,
-      stokManual,
-    },
+  const tagIds = await tagIdsValid(data.tagIds)
+  const menu = await prisma.$transaction(async (tx) => {
+    const dibuat = await tx.menu.create({
+      data: {
+        namaMenu: data.namaMenu,
+        deskripsi: data.deskripsi,
+        harga: new Prisma.Decimal(data.harga),
+        kategoriId: data.kategoriId,
+        statusMenu,
+        stokManual,
+        detailMenu: data.detailMenu?.trim() || null,
+      },
+    })
+    if (tagIds.length > 0) {
+      await tx.menuTag.createMany({
+        data: tagIds.map((tagId) => ({ menuId: dibuat.id, tagId })),
+      })
+    }
+    return dibuat
   });
   revalidatePath('/dashboard/menu');
   // Jangan return row Prisma mentah: `harga` bertipe Decimal dan tidak bisa
@@ -144,7 +277,7 @@ export async function createMenu(data: CreateMenuInput) {
 
 export async function updateMenu(data: UpdateMenuInput) {
   await requireOwnerOrKitchen()
-  const { id, namaMenu, deskripsi, kategoriId, statusMenu, harga, stokManual } = data;
+  const { id, namaMenu, deskripsi, kategoriId, statusMenu, harga, stokManual, detailMenu, tagIds } = data;
 
   // Validation
   if (namaMenu !== undefined && !namaMenu?.trim()) {
@@ -161,16 +294,30 @@ export async function updateMenu(data: UpdateMenuInput) {
     ? (nextStok > 0 ? 'tersedia' : 'habis')
     : statusMenu
 
-  await prisma.menu.update({
-    where: { id },
-    data: {
-      namaMenu,
-      deskripsi,
-      kategoriId,
-      statusMenu: nextStatus,
-      harga: harga !== undefined ? new Prisma.Decimal(harga) : undefined,
-      stokManual: nextStok,
-    },
+  const tagIdsValidated = tagIds === undefined ? undefined : await tagIdsValid(tagIds)
+
+  await prisma.$transaction(async (tx) => {
+    await tx.menu.update({
+      where: { id },
+      data: {
+        namaMenu,
+        deskripsi,
+        kategoriId,
+        statusMenu: nextStatus,
+        harga: harga !== undefined ? new Prisma.Decimal(harga) : undefined,
+        stokManual: nextStok,
+        detailMenu: detailMenu !== undefined ? (detailMenu?.trim() || null) : undefined,
+      },
+    })
+
+    if (tagIdsValidated) {
+      await tx.menuTag.deleteMany({ where: { menuId: id } })
+      if (tagIdsValidated.length > 0) {
+        await tx.menuTag.createMany({
+          data: tagIdsValidated.map((tagId) => ({ menuId: id, tagId })),
+        })
+      }
+    }
   });
   revalidatePath('/dashboard/menu');
 }

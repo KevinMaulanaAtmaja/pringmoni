@@ -32,8 +32,10 @@ Dokumen ini menjelaskan **arsitektur teknis** dari **Pringmoni Resto POS & Monit
 | KasKeluar | Pengeluaran kas selama shift | -> ShiftKasir, Users |
 | Meja | Meja restoran + token QR | -> TipeMeja |
 | TipeMeja | Tipe meja (Kursi, Lesehan, Camping, dst): mode 1 customer / pool Meja Bebas + prefix nomor & token (dulu model `KriteriaMeja`, sudah direname) | -> Meja |
-| Menu | Menu makanan/minuman | -> KategoriMenu |
+| Menu | Menu makanan/minuman + `detailMenu` bebas | -> KategoriMenu, MenuTag |
 | MenuFoto | Foto menu (multi-gambar) | -> Menu |
+| TagMenu | Master tag global (bahan/rasa/karakter/lainnya, soft delete) | -> MenuTag |
+| MenuTag | Relasi many-to-many Menu ↔ TagMenu | -> Menu, TagMenu |
 | KategoriMenu | Kategori menu | - |
 | Pesanan | Pesanan customer | -> Users, Meja, DetailPesanan, Voucher |
 | DetailPesanan | Item dalam pesanan | -> Pesanan, Menu |
@@ -102,7 +104,7 @@ src/app/
 | `reservasi-customer.ts` | Link reservasi publik: daftar meja kosong, buat reservasi online + DP |
 | `meja.ts` | getMejas (dengan `reservasiAktif` terbaru per meja), createMeja, updateMeja, getMejaByToken, kosongkanMeja |
 | `tipe-meja.ts` | CRUD Tipe Meja (dulu `kriteria-meja.ts`, model `KriteriaMeja` → `TipeMeja`): nama + mode `khususSatuCustomer` / `modeBebas` (mutual eksklusif di UI, unik di server), token & prefix nomor dibuat otomatis; tipe Bebas boleh punya **alias token** (`tokenTipeAlias`, mis. `BEBAS12`) — token asli tetap tersimpan & tak pernah berubah |
-| `menu.ts` | getMenus, createMenu, updateMenu, deleteMenu, aturStokHarian (+ per kategori) |
+| `menu.ts` | getMenus, createMenu, updateMenu, deleteMenu, aturStokHarian (+ per kategori), getTagMenus + CRUD TagMenu (OWNER) |
 | `menu-foto.ts` | kelola foto menu (tambah/hapus/urutan) |
 | `stok-bahan.ts` | getStokBahanList, getBahanDapurList, CRUD bahan, restockBahan, transferStokBahan, getRiwayatStok (semua via `requireGudang`) |
 | `pesanan.ts` | getPesanan, createPesanan, updateStatusPesanan, prosesPembayaran, pindahMeja |
@@ -117,6 +119,12 @@ src/app/
 | `login.ts` / `logout.ts` | loginAction (validasi kredensial + deteksi sesi perangkat lain), logout |
 | `forgot-password.ts` / `reset-password*.ts` | alur reset password |
 | `upload.ts` | helper UploadThing |
+
+### 4.0 Rekomendasi Voice Order
+
+- `POST /api/rekomendasi` menerima `{ transkrip, tokenMeja, tagIds? }` (maks 10 tag aktif) dan mengembalikan 8 kandidat + `statistik` + `alasanSingkat`.
+- CBF membaca kriteria NLU, chip tag (`tag:<slug>`), `detailMenu`, dan token nama tag; CF tetap dari matriks similarity pesanan; bobot 60/30/10.
+- UI customer hanya merender 4 kartu teratas; ke-8 kandidat dipakai panel statistik. Tidak ada angka sisa stok mentah yang dikirim ke klien.
 
 ### 4.1 Shift Kasir & Serah Terima Kas
 

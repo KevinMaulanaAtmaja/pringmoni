@@ -220,10 +220,22 @@
 
 > Catatan PBI-10.x: Management voucher berada sebagai tab **Voucher** di halaman Menu (`/dashboard/menu`) — tidak menambah menu sidebar. Customer memilih voucher lewat pemilih kartu di panel keranjang `xl` / sheet keranjang mobile (nama, kode, diskon, minimal belanja, status "Belum cukup"/"Dipakai", input kode opsional); kartu voucher di halaman menu sudah dihapus agar tidak memakan ruang. Diskon hanya untuk voucher berstatus aktif, minimal belanja & kode voucher divalidasi ulang di server saat pesanan dibuat (client tidak dipercaya). Nilai diskon disimpan di `pesanan.diskon_voucher` dan `pesanan.voucher_id`.
 
+### Modul 11: Rekomendasi Menu Berbasis Tag & Detail Masakan
+
+| PBI | Deskripsi | Status |
+|-----|----------|--------|
+| PBI-11.1 | Master tag menu global (bahan/rasa/karakter/lainnya) dikelola OWNER via tombol Tambah Tag di Menu Management / tab Tag Menu | Done |
+| PBI-11.2 | Menu punya `detailMenu` bebas + relasi many-to-many ke tag; dipilih OWNER/KITCHEN saat buat/edit menu | Done |
+| PBI-11.3 | Customer memilih chip tag + ucapan; sistem menghitung 8 kandidat dan menampilkan 4 kartu | Done |
+| PBI-11.4 | Panel statistik terpisah menampilkan ke-8 skor + rata-rata CBF/CF/Stok (tanpa angka sisa stok) | Done |
+| PBI-11.5 | Tag & detail masakan ikut memperkaya CBF; bobot hybrid tetap 60/30/10 | Done |
+
+> Detail rencana & acceptance: `.opencode/REKOMENDASI_TAG_PLAN.md`. Migration additive `20261129000000_tambah_tag_detail_menu` sudah di-apply ke database.
+
 ## 4. Definition of Done
 
-- [ ] Semua PBI Modul 1-10 selesai
-- [x] Database schema dengan 16 model + relasi
+- [ ] Semua PBI Modul 1-11 selesai
+- [x] Database schema dengan 18 model + relasi
 - [x] Auth system dengan NextAuth v5
 - [x] Server Actions untuk semua operasi CRUD
 - [x] Customer self-order flow end-to-end

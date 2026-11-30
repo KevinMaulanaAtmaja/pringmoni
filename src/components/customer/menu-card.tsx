@@ -36,6 +36,9 @@ interface Menu {
   resepLengkap?: boolean;
   porsiTersedia?: number;
   bahanPembatas?: string[];
+  detailMenu?: string | null;
+  tagIds?: number[];
+  tags?: { id: number; namaTag: string; slug: string }[];
 }
 
 interface MenuCardProps {
@@ -220,6 +223,21 @@ export function MenuCard({ menu, onTambah, onSuccess, jumlahDipesan }: MenuCardP
           </p>
           {menu.deskripsi && (
             <p className="text-sm text-muted-foreground mt-2">{menu.deskripsi}</p>
+          )}
+          {(menu.tags?.length ?? 0) > 0 && (
+            <div className="flex flex-wrap gap-1.5 mt-2">
+              {menu.tags?.map((tag) => (
+                <Badge key={tag.id} variant="outline" className="border-[#e78828]/40 bg-[#e78828]/10 text-[#9a5a16] text-[10px]">
+                  {tag.namaTag}
+                </Badge>
+              ))}
+            </div>
+          )}
+          {menu.detailMenu && (
+            <div className="mt-3 rounded-lg border border-dashed px-3 py-2">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Detail masakan</p>
+              <p className="text-xs text-stone-600 mt-0.5">{menu.detailMenu}</p>
+            </div>
           )}
 
           {adaResep && (menu.bahanPembatas?.length ?? 0) > 0 && (
