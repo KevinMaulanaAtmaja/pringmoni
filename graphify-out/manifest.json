@@ -720,9 +720,9 @@
     "semantic_hash": ""
   },
   ".opencode/ARCHITECTURE.md": {
-    "mtime": 1795962294.2371836,
-    "seen": 1795962483.2544324,
-    "ast_hash": "ca8477d02b433d37e7aeafbb3916d57c",
+    "mtime": 1796029010.9075172,
+    "seen": 1796029573.5808644,
+    "ast_hash": "3d789922ddb6ffcb64a5b37241a8e500",
     "semantic_hash": ""
   },
   ".opencode/CONVENTIONS.md": {
@@ -738,9 +738,9 @@
     "semantic_hash": ""
   },
   ".opencode/PRD.md": {
-    "mtime": 1795968297.1213055,
-    "seen": 1795968891.4868846,
-    "ast_hash": "97eab4eeda522a759d654142be283daf",
+    "mtime": 1796029003.5384142,
+    "seen": 1796029573.5808644,
+    "ast_hash": "5d301daecbdfa19ff6cbc95c0bcd784f",
     "semantic_hash": ""
   },
   ".opencode/SECURITY.md": {
@@ -1044,9 +1044,9 @@
     "semantic_hash": ""
   },
   ".opencode/PROGRESS.md": {
-    "mtime": 1796007991.847606,
-    "seen": 1796008995.721576,
-    "ast_hash": "1a6acadc4ed1f49b9e32052fc2d4e7a4",
+    "mtime": 1796029022.5548635,
+    "seen": 1796029573.5808644,
+    "ast_hash": "92dac7231085f62f9c53ac8d7e9a05a1",
     "semantic_hash": ""
   },
   "src/app/actions/stok-bahan.ts": {
@@ -1158,15 +1158,15 @@
     "semantic_hash": ""
   },
   "src/app/dashboard/shift/page.tsx": {
-    "mtime": 1795653684.834677,
-    "seen": 1795705853.1872394,
-    "ast_hash": "dc1d6b77ebb7df990d05a68e95bfe460",
+    "mtime": 1796028764.4455187,
+    "seen": 1796029573.5786705,
+    "ast_hash": "fd53a53d5c9e830beccd8d68ae4d6058",
     "semantic_hash": ""
   },
   "src/components/kasir/ShiftKasirPanel.tsx": {
-    "mtime": 1795653684.9079933,
-    "seen": 1795705853.1872394,
-    "ast_hash": "a0c637f1dd126f3ba8c6702744679d17",
+    "mtime": 1796028694.741229,
+    "seen": 1796029573.5792885,
+    "ast_hash": "47dcfb2494ebdd83c3ddd147deab0569",
     "semantic_hash": ""
   },
   "src/components/kasir/ShiftSidebarStatus.tsx": {
@@ -2201,18 +2201,6 @@
     "ast_hash": "35f9af756f8ce1a64ef8848e43462270",
     "semantic_hash": ""
   },
-  ".opencode/AI-PLAN.md": {
-    "mtime": 1795874855.3546655,
-    "seen": 1795875842.7399108,
-    "ast_hash": "458d5228b74fdf47963a78d24483f5f4",
-    "semantic_hash": ""
-  },
-  ".opencode/AI-RESEARCH.md": {
-    "mtime": 1795874855.357154,
-    "seen": 1795875842.7399108,
-    "ast_hash": "7153240191a25c63a82506f32793b473",
-    "semantic_hash": ""
-  },
   "src/components/customer/floating-cart-panel.tsx": {
     "mtime": 1795874855.6862211,
     "seen": 1795875842.738143,
@@ -2343,6 +2331,12 @@
     "mtime": 1796009279.4340456,
     "seen": 1796009415.0161738,
     "ast_hash": "ba6da3b3585d185f32ab0cfb240383f1",
+    "semantic_hash": ""
+  },
+  ".opencode/SHIFT_UX_PLAN.md": {
+    "mtime": 1796028906.7845955,
+    "seen": 1796029573.5808644,
+    "ast_hash": "572a9b7b817443e5f6c32b8e19259e5f",
     "semantic_hash": ""
   }
 }

@@ -85,7 +85,7 @@ src/app/
 │   ├── stok-bahan/page.tsx           # Stok bahan internal (khusus role GUDANG)
 │   ├── meja/page.tsx                 # Kelola meja
 │   ├── users/page.tsx                # Kelola user
-│   ├── shift/page.tsx                # Shift (tab jadwal [owner] + riwayat shift)
+│   ├── shift/page.tsx                # Shift (tab Jadwal/Riwayat [owner], Riwayat [kasir])
 │   ├── logging/page.tsx              # Log aktivitas
 │   └── laporan/page.tsx              # Laporan
 ├── api/auth/[...nextauth]/route.ts   # Auth API

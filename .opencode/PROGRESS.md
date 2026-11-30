@@ -782,3 +782,14 @@
 - Rencana lengkap: `.opencode/REKOMENDASI_TAG_PLAN.md`.
 - Uji live saat dev server aktif: `GET /api/cron/similarity` → 200 (28 menu, 52 pasangan, tersimpan); `POST /api/rekomendasi` → 200 (mood `panas`, 4 rekomendasi).
 - Belum: uji manual precision@4 dengan data pesanan nyata.
+
+## 2026-11-30 — UI/UX Jadwal & Riwayat Shift
+- Halaman `/dashboard/shift` direkerja: tab menjadi **Jadwal / Riwayat** (owner) dan **Riwayat** (kasir) memakai komponen `Tabs` Radix (navigasi keyboard + `aria` bawaan).
+- Hak akses diselaraskan dengan PRD: OWNER hanya atur jadwal + monitoring, tidak membuka/menutup shift kasir; buka/tutup tetap lewat panel Kasir.
+- `alert`/`confirm`/`prompt` diganti `Dialog`; pesan sukses/error memakai `role="status"`/`role="alert"`.
+- Riwayat tidak lagi duplikat kartu+tabel: satu daftar kartu responsif dengan ringkasan **Aktif / Transaksi / Tunai / Selisih**, status berikon+teks, filter periode `aria-pressed`, dan paginasi berlabel.
+- Form jadwal dan konfirmasi hapus lewat dialog dengan label/input jelas; submit dibungkus `try/catch/finally` agar tombol tidak stuck saat gagal.
+- `ShiftKasirPanel`: saran uang awal diringkas jadi tombol pilihan, duplikat kartu saran dihapus, label/ringkasan dipangkas, error memakai `role="alert"`.
+- Perhitungan uang akhir panel kasir mengurangi `totalKasKeluar`, mengikuti helper server `uangHarapAkhir`.
+- Dokumen usang `.opencode/AI-PLAN.md` dan `.opencode/AI-RESEARCH.md` dihapus; `.opencode/VOICE_ORDER_PLAN.md` dan `.opencode/REKOMENDASI_TAG_PLAN.md` tetap dipertahankan sebagai spesifikasi SPK aktif.
+- Rencana: `.opencode/SHIFT_UX_PLAN.md`. Verifikasi: `npm run lint -- --quiet` 0 error (44 warning lama), `npx tsc --noEmit` bersih, `npm run graph:update` sukses. `npm run build` sengaja dilewati karena dev server aktif di port 3000 (user memilih commit tanpa build).

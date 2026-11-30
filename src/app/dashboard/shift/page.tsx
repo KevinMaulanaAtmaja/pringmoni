@@ -1,18 +1,57 @@
 "use client"
 
-import { useState, useEffect, useCallback } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { useSession } from "next-auth/react"
 import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { CardGridSkeleton, TableBodySkeleton } from "@/components/ui/page-skeleton"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Badge } from "@/components/ui/badge"
-import { CardGridSkeleton, TableBodySkeleton } from "@/components/ui/page-skeleton"
-import { History, Calendar, Edit, Trash2, Plus, Save, X } from "lucide-react"
-import { getJadwalShift, simpanJadwalShift, updateJadwalShift, hapusJadwalShift, getRiwayatShift, getDaftarKasir, getDaftarKasirLengkap, bukaShift, tutupShift } from "@/app/actions/shift"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import {
+  ArrowLeft,
+  ArrowRight,
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  Edit,
+  History,
+  Plus,
+  Save,
+  Trash2,
+} from "lucide-react"
+import {
+  getDaftarKasir,
+  getJadwalShift,
+  getRiwayatShift,
+  hapusJadwalShift,
+  simpanJadwalShift,
+  updateJadwalShift,
+} from "@/app/actions/shift"
 import { formatJam, jamDariTeks } from "@/lib/jadwal"
 import type { JadwalShift, ShiftRiwayat } from "@/types"
+
+type TabShift = "jadwal" | "riwayat"
+type Pesan = { teks: string; tone: "sukses" | "error" }
+
+const FORM_AWAL = {
+  nama: "",
+  jamMulai: "08:00",
+  jamSelesai: "16:00",
+  jamSelesaiTengahMalam: false,
+  urutan: 1,
+  aktif: true,
+}
 
 const rupiah = (n: number) => `Rp${Math.round(n).toLocaleString("id-ID")}`
 
@@ -20,20 +59,7 @@ function tanggalLabel(iso: string): string {
   const d = new Date(iso)
   return new Date(
     Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())
-  ).toLocaleDateString("id-ID", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  })
-}
-
-function tanggalSingkat(iso: string | Date): string {
-  const d = iso instanceof Date ? iso : new Date(iso)
-  return d.toLocaleDateString("id-ID", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  })
+  ).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })
 }
 
 function jamSingkat(iso: string | null): string {
@@ -45,14 +71,14 @@ function jamSingkat(iso: string | null): string {
   })
 }
 
+function tanggalSingkat(iso: string | Date): string {
+  const d = iso instanceof Date ? iso : new Date(iso)
+  return d.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })
+}
+
 function tanggalJamSingkat(iso: string | null): string {
   if (!iso) return "-"
-  const d = new Date(iso)
-  return `${tanggalSingkat(d)} · ${d.toLocaleTimeString("id-ID", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  })}`
+  return `${tanggalSingkat(iso)} · ${jamSingkat(iso)}`
 }
 
 function durasiShift(waktuMasuk: string, waktuKeluar: string | null): string {
@@ -61,101 +87,92 @@ function durasiShift(waktuMasuk: string, waktuKeluar: string | null): string {
   return `${Math.floor(menit / 60)}j ${menit % 60}m`
 }
 
-function isDifferentDay(a: string, b: string | null): boolean {
-  if (!b) return false
-  const da = new Date(a)
-  const db = new Date(b)
+function bedaHari(masuk: string, keluar: string | null): boolean {
+  if (!keluar) return false
+  const a = new Date(masuk)
+  const b = new Date(keluar)
+  return a.getFullYear() !== b.getFullYear() || a.getMonth() !== b.getMonth() || a.getDate() !== b.getDate()
+}
+
+function infoSelisih(selisih: number, aktif: boolean) {
+  if (aktif) return { teks: "-", kelas: "text-gray-400" }
+  if (selisih === 0) return { teks: "Sesuai", kelas: "text-emerald-700" }
+  return {
+    teks: `${selisih > 0 ? "+" : "-"}${rupiah(Math.abs(selisih))}`,
+    kelas: selisih > 0 ? "text-blue-700" : "text-red-600",
+  }
+}
+
+function PesanBox({ pesan }: { pesan: Pesan | null }) {
+  if (!pesan) return null
   return (
-    da.getFullYear() !== db.getFullYear() ||
-    da.getMonth() !== db.getMonth() ||
-    da.getDate() !== db.getDate()
+    <div
+      role={pesan.tone === "error" ? "alert" : "status"}
+      className={`rounded-lg border px-3 py-2 text-sm ${
+        pesan.tone === "error"
+          ? "border-red-200 bg-red-50 text-red-700"
+          : "border-emerald-200 bg-emerald-50 text-emerald-800"
+      }`}
+    >
+      {pesan.teks}
+    </div>
   )
 }
 
-function RiwayatShiftCard({ s }: { s: ShiftRiwayat }) {
-  const selisih = s.selisihKas ?? 0
-  const aktif = s.statusShift === "ACTIVE"
-  const durasiTeks = durasiShift(s.waktuMasuk, s.waktuKeluar)
-  const bedaHari = isDifferentDay(s.waktuMasuk, s.waktuKeluar)
+function KartuRiwayat({ shift }: { shift: ShiftRiwayat }) {
+  const aktif = shift.statusShift === "ACTIVE"
+  const selisih = infoSelisih(shift.selisihKas ?? 0, aktif)
+  const waktu = bedaHari(shift.waktuMasuk, shift.waktuKeluar)
+    ? `${tanggalJamSingkat(shift.waktuMasuk)} → ${tanggalJamSingkat(shift.waktuKeluar)}`
+    : `${tanggalLabel(shift.tanggal)} · ${jamSingkat(shift.waktuMasuk)} → ${aktif ? "sekarang" : jamSingkat(shift.waktuKeluar)}`
 
   return (
-    <div className="min-w-0 rounded-xl border bg-white p-3 space-y-2">
-      <div className="flex items-start justify-between gap-3">
+    <li className="rounded-xl border bg-white p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-medium truncate">{s.kasirUsername}</span>
-            {aktif ? (
-              <Badge className="border-green-300 bg-green-100 px-1.5 py-0 text-[10px] text-green-800">
-                Aktif
-              </Badge>
-            ) : (
-              <Badge className="border-gray-300 bg-gray-100 px-1.5 py-0 text-[10px] text-gray-600">
-                Tutup
-              </Badge>
-            )}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-medium">{shift.kasirUsername}</span>
+            <Badge
+              variant={aktif ? "default" : "secondary"}
+              className={aktif ? "border-emerald-300 bg-emerald-100 text-emerald-800" : ""}
+            >
+              {aktif ? <Clock className="mr-1 size-3" aria-hidden="true" /> : <CheckCircle2 className="mr-1 size-3" aria-hidden="true" />}
+              {aktif ? "Aktif" : "Selesai"}
+            </Badge>
           </div>
-          <p className="mt-0.5 text-xs text-gray-500">
-            {bedaHari ? (
-              <>
-                {tanggalJamSingkat(s.waktuMasuk)} → {tanggalJamSingkat(s.waktuKeluar)} · {durasiTeks}
-              </>
-            ) : (
-              <>
-                {tanggalLabel(s.tanggal)} · {jamSingkat(s.waktuMasuk)}
-                {aktif ? " → sekarang" : ` → ${jamSingkat(s.waktuKeluar)}`} · {durasiTeks}
-              </>
-            )}
+          <p className="mt-1 text-xs text-gray-500">
+            {waktu} · {durasiShift(shift.waktuMasuk, shift.waktuKeluar)}
           </p>
-          {s.sumberShiftKasir && (
-            <p className="mt-0.5 text-xs font-medium text-amber-700">
-              Modal dari {s.sumberShiftKasir}
-            </p>
-          )}
         </div>
-        <div className="shrink-0 text-right">
+        <div className="text-right">
           <p className="text-[10px] uppercase tracking-wide text-gray-400">Selisih</p>
-          <p
-            className={`text-sm font-medium ${
-              aktif
-                ? "text-gray-400"
-                : selisih === 0
-                  ? "text-green-700"
-                  : selisih > 0
-                    ? "text-blue-600"
-                    : "text-red-600"
-            }`}
-          >
-            {aktif
-              ? "-"
-              : selisih === 0
-                ? "Sesuai"
-                : selisih > 0
-                  ? `+${rupiah(selisih)}`
-                  : `-${rupiah(Math.abs(selisih))}`}
-          </p>
+          <p className={`text-sm font-medium ${selisih.kelas}`}>{selisih.teks}</p>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
+      <dl className="mt-3 grid grid-cols-2 gap-3 border-t pt-3 text-xs sm:grid-cols-4">
         <div>
-          <p className="text-gray-400">Kas awal</p>
-          <p className="font-medium">{rupiah(s.uangAwal)}</p>
+          <dt className="text-gray-500">Awal</dt>
+          <dd className="font-medium">{rupiah(shift.uangAwal)}</dd>
         </div>
         <div>
-          <p className="text-gray-400">Tunai masuk</p>
-          <p className="font-medium text-green-700">+{rupiah(s.totalTunai)}</p>
+          <dt className="text-gray-500">Tunai</dt>
+          <dd className="font-medium text-emerald-700">+{rupiah(shift.totalTunai)}</dd>
         </div>
         <div>
-          <p className="text-gray-400">Uang akhir</p>
-          <p className="font-medium">{aktif ? "-" : rupiah(s.uangAkhir ?? 0)}</p>
+          <dt className="text-gray-500">Transaksi</dt>
+          <dd className="font-medium">{shift.totalTransaksi}</dd>
         </div>
-      </div>
+        <div>
+          <dt className="text-gray-500">Akhir</dt>
+          <dd className="font-medium">{aktif ? "-" : rupiah(shift.uangAkhir ?? 0)}</dd>
+        </div>
+      </dl>
 
-      <p className="text-xs text-gray-500">
-        {s.totalTransaksi} transaksi · pendapatan {rupiah(s.totalPendapatan)} · seharusnya{" "}
-        {rupiah(s.uangHarapAkhir)}
-      </p>
-    </div>
+      {shift.sumberShiftKasir && (
+        <p className="mt-2 text-xs text-amber-700">Modal dari {shift.sumberShiftKasir}</p>
+      )}
+    </li>
   )
 }
 
@@ -167,39 +184,26 @@ export default function ShiftPage() {
   const [shifts, setShifts] = useState<ShiftRiwayat[]>([])
   const [loadingJadwal, setLoadingJadwal] = useState(true)
   const [loadingRiwayat, setLoadingRiwayat] = useState(true)
-  const [showForm, setShowForm] = useState(false)
+  const [activeTab, setActiveTab] = useState<TabShift>("riwayat")
+  const [pesan, setPesan] = useState<Pesan | null>(null)
+  const [actionLoading, setActionLoading] = useState(false)
+
+  const [formData, setFormData] = useState(FORM_AWAL)
+  const [dialogJadwal, setDialogJadwal] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
-  const [formData, setFormData] = useState({
-    nama: "",
-    jamMulai: "08:00",
-    jamSelesai: "16:00",
-    jamSelesaiTengahMalam: false,
-    urutan: 1,
-    aktif: true,
-  })
+  const [dialogHapus, setDialogHapus] = useState<number | null>(null)
 
   const [period, setPeriod] = useState<"all" | "today" | "week" | "month">("all")
-  const [activeTab, setActiveTab] = useState<"jadwal" | "riwayat" | "atur">("riwayat")
   const [filterKasir, setFilterKasir] = useState("all")
   const [daftarKasir, setDaftarKasir] = useState<string[]>([])
-  const [daftarKasirLengkap, setDaftarKasirLengkap] = useState<Array<{ id: number; username: string }>>([])
   const [page, setPage] = useState(1)
   const perPage = 10
-  const [showAturModal, setShowAturModal] = useState(false)
-  const [selectedKasirId, setSelectedKasirId] = useState<number | "">("")
-  const [selectedJadwalId, setSelectedJadwalId] = useState<number | "">("")
-  const [uangAwalAtur, setUangAwalAtur] = useState("")
-  const [actionLoading, setActionLoading] = useState(false)
 
   const fetchJadwal = useCallback(async () => {
     setLoadingJadwal(true)
     try {
       const result = await getJadwalShift()
-      if (!("error" in result)) {
-        setJadwalList(result.jadwal)
-      }
-    } catch (error) {
-      console.error("Error fetching jadwal:", error)
+      if (!("error" in result)) setJadwalList(result.jadwal)
     } finally {
       setLoadingJadwal(false)
     }
@@ -214,95 +218,62 @@ export default function ShiftPage() {
       })
       if ("error" in result) {
         setShifts([])
+        setPesan({ teks: result.error, tone: "error" })
       } else {
         setShifts(result.shifts)
       }
-    } catch (error) {
-      console.error("Error fetching riwayat:", error)
     } finally {
       setLoadingRiwayat(false)
     }
   }, [period, filterKasir, isOwner])
 
   useEffect(() => {
-    // Jadwal shift hanya boleh diakses owner — kasir tidak perlu memanggilnya.
-    if (isOwner) {
-      fetchJadwal()
-      getDaftarKasir().then((hasil) => {
-        if (!("error" in hasil)) setDaftarKasir(hasil.kasir)
-      })
-      getDaftarKasirLengkap().then((hasil) => {
-        if (!("error" in hasil)) setDaftarKasirLengkap(hasil.kasir)
-      })
-    }
+    if (status === "loading") return
     fetchRiwayat()
-  }, [fetchJadwal, fetchRiwayat, isOwner])
+  }, [status, fetchRiwayat])
 
   useEffect(() => {
     if (!isOwner) return
+    fetchJadwal()
     getDaftarKasir().then((hasil) => {
       if (!("error" in hasil)) setDaftarKasir(hasil.kasir)
     })
-    getDaftarKasirLengkap().then((hasil) => {
-      if (!("error" in hasil)) setDaftarKasirLengkap(hasil.kasir)
-    })
+  }, [isOwner, fetchJadwal])
+
+  useEffect(() => {
+    if (isOwner) setActiveTab("jadwal")
   }, [isOwner])
 
   useEffect(() => {
-    if (isOwner) setActiveTab("atur")
-  }, [isOwner])
+    setPage(1)
+  }, [period, filterKasir, shifts.length])
 
-  const resetForm = () => {
-    setFormData({
-      nama: "",
-      jamMulai: "08:00",
-      jamSelesai: "16:00",
-      jamSelesaiTengahMalam: false,
-      urutan: 1,
-      aktif: true,
-    })
+  const ringkasan = useMemo(() => {
+    const selesai = shifts.filter((s) => s.statusShift !== "ACTIVE")
+    return [
+      { label: "Aktif", nilai: String(shifts.filter((s) => s.statusShift === "ACTIVE").length) },
+      { label: "Transaksi", nilai: String(shifts.reduce((n, s) => n + s.totalTransaksi, 0)) },
+      { label: "Tunai", nilai: rupiah(shifts.reduce((n, s) => n + s.totalTunai, 0)) },
+      { label: "Selisih", nilai: rupiah(selesai.reduce((n, s) => n + (s.selisihKas ?? 0), 0)) },
+    ]
+  }, [shifts])
+
+  const totalPages = Math.ceil(shifts.length / perPage) || 1
+  const paginated = shifts.slice((page - 1) * perPage, page * perPage)
+
+  function tutupForm() {
+    setFormData(FORM_AWAL)
     setEditingId(null)
-    setShowForm(false)
+    setDialogJadwal(false)
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    const jamMulai = jamDariTeks(formData.jamMulai)
-    const jamSelesai = formData.jamSelesaiTengahMalam
-      ? 1440
-      : jamDariTeks(formData.jamSelesai)
-
-    if (jamMulai === null) {
-      alert("Format jam mulai tidak valid")
+  function bukaForm(jadwal?: JadwalShift) {
+    setPesan(null)
+    if (!jadwal) {
+      tutupForm()
+      setDialogJadwal(true)
       return
     }
-    if (jamSelesai === null) {
-      alert("Format jam selesai tidak valid")
-      return
-    }
-
-    try {
-      const payload = {
-        nama: formData.nama,
-        jamMulai,
-        jamSelesai,
-        urutan: formData.urutan || 1,
-        aktif: formData.aktif,
-      }
-      if (editingId) {
-        await updateJadwalShift(editingId, payload)
-      } else {
-        await simpanJadwalShift(payload)
-      }
-      resetForm()
-      fetchJadwal()
-    } catch (error) {
-      console.error("Error saving jadwal:", error)
-      alert("Gagal menyimpan jadwal")
-    }
-  }
-
-  const handleEdit = (jadwal: JadwalShift) => {
     const tengahMalam = jadwal.jamSelesai === 1440
     setFormData({
       nama: jadwal.nama,
@@ -313,27 +284,64 @@ export default function ShiftPage() {
       aktif: jadwal.aktif,
     })
     setEditingId(jadwal.id)
-    setShowForm(true)
+    setDialogJadwal(true)
   }
 
-  const handleDelete = async (id: number) => {
-    if (!confirm("Yakin hapus jadwal ini?")) return
+  async function simpanForm(e: React.FormEvent) {
+    e.preventDefault()
+    const jamMulai = jamDariTeks(formData.jamMulai)
+    const jamSelesai = formData.jamSelesaiTengahMalam ? 1440 : jamDariTeks(formData.jamSelesai)
+    if (jamMulai === null || jamSelesai === null) {
+      setPesan({ teks: "Jam tidak valid.", tone: "error" })
+      return
+    }
+
+    setActionLoading(true)
+    setPesan(null)
     try {
-      await hapusJadwalShift(id)
+      const payload = {
+        nama: formData.nama,
+        jamMulai,
+        jamSelesai,
+        urutan: formData.urutan || 1,
+        aktif: formData.aktif,
+      }
+      const hasil = editingId
+        ? await updateJadwalShift(editingId, payload)
+        : await simpanJadwalShift(payload)
+      if ("error" in hasil) {
+        setPesan({ teks: hasil.error, tone: "error" })
+        return
+      }
+      tutupForm()
+      setPesan({ teks: "Jadwal tersimpan.", tone: "sukses" })
       fetchJadwal()
-    } catch (error) {
-      console.error("Error deleting jadwal:", error)
-      alert("Gagal menghapus jadwal")
+    } catch {
+      setPesan({ teks: "Gagal menyimpan jadwal.", tone: "error" })
+    } finally {
+      setActionLoading(false)
     }
   }
 
-  const filtered = shifts
-  const totalPages = Math.ceil(filtered.length / perPage) || 1
-  const paginated = filtered.slice((page - 1) * perPage, page * perPage)
-
-  useEffect(() => {
-    setPage(1)
-  }, [filtered.length, period, filterKasir])
+  async function jalankanHapus() {
+    if (dialogHapus === null) return
+    setActionLoading(true)
+    setPesan(null)
+    try {
+      const hasil = await hapusJadwalShift(dialogHapus)
+      if ("error" in hasil) {
+        setPesan({ teks: hasil.error, tone: "error" })
+        return
+      }
+      setDialogHapus(null)
+      setPesan({ teks: "Jadwal dihapus.", tone: "sukses" })
+      fetchJadwal()
+    } catch {
+      setPesan({ teks: "Gagal menghapus jadwal.", tone: "error" })
+    } finally {
+      setActionLoading(false)
+    }
+  }
 
   if (status === "loading") {
     return (
@@ -348,662 +356,282 @@ export default function ShiftPage() {
   }
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-6xl space-y-6">
+    <div className="mx-auto w-full min-w-0 max-w-6xl space-y-4">
       <h1 className="text-2xl font-bold text-gray-800">Shift</h1>
+      <PesanBox pesan={pesan} />
 
-      <div className="mb-6 flex flex-wrap gap-2 border-b border-gray-200 pb-4">
-      {isOwner && (
-        <>
-          <Button
-            onClick={() => setActiveTab("atur")}
-            variant={activeTab === "atur" ? "default" : "outline"}
-            aria-pressed={activeTab === "atur"}
-            className={
-              activeTab === "atur"
-                ? "bg-green-700 text-white hover:bg-green-800"
-                : "hover:bg-green-100 hover:text-green-800 hover:border-green-300"
-            }
-          >
-            <Edit className="w-4 h-4 mr-2" /> Atur Shift Kasir
-          </Button>
-          <Button
-            onClick={() => setActiveTab("jadwal")}
-            variant={activeTab === "jadwal" ? "default" : "outline"}
-            aria-pressed={activeTab === "jadwal"}
-            className={
-              activeTab === "jadwal"
-                ? "bg-green-700 text-white hover:bg-green-800"
-                : "hover:bg-green-100 hover:text-green-800 hover:border-green-300"
-            }
-          >
-            <Calendar className="w-4 h-4 mr-2" /> Jadwal Shift
-          </Button>
-        </>
-      )}
-        <Button
-          onClick={() => setActiveTab("riwayat")}
-          variant={activeTab === "riwayat" ? "default" : "outline"}
-          aria-pressed={activeTab === "riwayat"}
-          className={
-            activeTab === "riwayat"
-              ? "bg-green-700 text-white hover:bg-green-800"
-              : "hover:bg-green-100 hover:text-green-800 hover:border-green-300"
-          }
-        >
-          <History className="w-4 h-4 mr-2" /> Riwayat Shift
-        </Button>
-      </div>
-
-      {activeTab === "atur" && isOwner && (
-        <div className="space-y-6">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="text-xl font-semibold">Atur Shift Kasir</h2>
-              <p className="text-sm text-gray-600">Atur penugasan kasir ke slot jadwal. Pilih kasir dan slot jadwal untuk mengatur shift.</p>
-            </div>
-            <Button onClick={() => { setShowAturModal(true); setSelectedKasirId(""); setSelectedJadwalId(""); setUangAwalAtur("") }}>
-              <Plus className="w-4 h-4 mr-2" />
-              Atur Shift Kasir
-            </Button>
-          </div>
-
-          <div className="bg-white rounded-xl border shadow-sm p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold">Shift Aktif Saat Ini</h3>
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" onClick={() => { fetchJadwal(); fetchRiwayat() }}>Refresh</Button>
-              </div>
-            </div>
-            {shifts.filter((s) => s.statusShift === "ACTIVE").length === 0 ? (
-              <p className="text-sm text-gray-500">Tidak ada shift kasir yang sedang aktif.</p>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {shifts
-                  .filter((s) => s.statusShift === "ACTIVE")
-                  .map((s) => (
-                    <div key={s.id} className="rounded-lg border p-4 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="font-medium">{s.kasirUsername}</p>
-                          <p className="text-xs text-gray-500">
-                            Masuk {jamSingkat(s.waktuMasuk)} · {s.namaJadwal || "-"}
-                          </p>
-                        </div>
-                        <Badge className="border-green-300 bg-green-100 text-green-800">Aktif</Badge>
-                      </div>
-                      <div className="grid grid-cols-2 gap-2 text-xs">
-                        <div>
-                          <p className="text-gray-400">Uang awal</p>
-                          <p className="font-medium">{rupiah(s.uangAwal)}</p>
-                        </div>
-                        <div>
-                          <p className="text-gray-400">Tunai masuk</p>
-                          <p className="font-medium text-green-700">+{rupiah(s.totalTunai)}</p>
-                        </div>
-                      </div>
-                      <Button
-                        size="sm"
-                        variant="destructive"
-                        disabled={actionLoading}
-                        onClick={async () => {
-                          const uangAkhirStr = prompt(`Tutup shift ${s.kasirUsername}. Masukkan uang akhir fisik (Rp):`)
-                          if (uangAkhirStr === null) return
-                          const uangAkhir = Number(uangAkhirStr.replace(/[^0-9]/g, ""))
-                          if (!Number.isFinite(uangAkhir) || uangAkhir <= 0) {
-                            alert("Nominal tidak valid")
-                            return
-                          }
-                      setActionLoading(true)
-                      try {
-                        const res = await tutupShift(uangAkhir, "Ditutup oleh Owner", true, s.kasirId)
-                        if ("error" in res) {
-                          alert(res.error)
-                        } else if ("warning" in res) {
-                          if (confirm(res.warning)) {
-                            const res2 = await tutupShift(uangAkhir, "Ditutup oleh Owner", true, s.kasirId)
-                            if ("error" in res2) alert(res2.error)
-                            else alert("Shift berhasil ditutup")
-                          }
-                        } else {
-                          alert("Shift berhasil ditutup")
-                        }
-                        fetchRiwayat()
-                      } catch (e) {
-                        console.error(e)
-                        alert("Gagal menutup shift")
-                      } finally {
-                        setActionLoading(false)
-                      }
-                        }}
-                      >
-                        Tutup Shift
-                      </Button>
-                    </div>
-                  ))}
-              </div>
-            )}
-          </div>
-
-          {showAturModal && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-              <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-lg space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-semibold">Atur Shift Kasir</h3>
-                  <Button variant="ghost" size="icon" onClick={() => setShowAturModal(false)}>
-                    <X className="w-4 h-4" />
-                  </Button>
-                </div>
-                <div className="space-y-3">
-                  <div>
-                    <Label>Pilih Kasir</Label>
-                    <Select value={selectedKasirId === "" ? "" : String(selectedKasirId)} onValueChange={(v) => setSelectedKasirId(v ? Number(v) : "")}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Pilih kasir" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {daftarKasirLengkap.map((k) => (
-                          <SelectItem key={k.id} value={String(k.id)}>
-                            {k.username}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label>Pilih Jadwal Shift</Label>
-                    <Select value={selectedJadwalId === "" ? "" : String(selectedJadwalId)} onValueChange={(v) => setSelectedJadwalId(v ? Number(v) : "")}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Pilih slot jadwal" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {jadwalList
-                          .filter((j) => j.aktif)
-                          .map((j) => (
-                            <SelectItem key={j.id} value={String(j.id)}>
-                              {j.nama} ({formatJam(j.jamMulai)} - {j.jamSelesai === 1440 ? "24:00" : formatJam(j.jamSelesai)})
-                            </SelectItem>
-                          ))}
-                      </SelectContent>
-                    </Select>
-                    <p className="text-xs text-gray-500 mt-1">Tentukan kasir untuk jadwal shift ini.</p>
-                  </div>
-                  <div>
-                    <Label>Uang Awal</Label>
-                    <Input
-                      value={uangAwalAtur}
-                      onChange={(e) => setUangAwalAtur(e.target.value.replace(/[^0-9]/g, ""))}
-                      placeholder="Kosongkan jika ingin otomatis"
-                      inputMode="numeric"
-                    />
-                    <p className="text-xs text-gray-500 mt-1">Bisa dikosongkan, sistem akan mengambil saran uang awal.</p>
-                  </div>
-                </div>
-                <div className="flex gap-2">
-                    <Button
-                    disabled={actionLoading || selectedKasirId === "" || selectedJadwalId === ""}
-                    onClick={async () => {
-                      setActionLoading(true)
-                      try {
-                    const uangAwalVal = uangAwalAtur ? Number(uangAwalAtur) : 0
-                    const jadwalTarget = selectedJadwalId === "" ? null : (selectedJadwalId as number)
-                    const res = await bukaShift(uangAwalVal, null, false, selectedKasirId as number, jadwalTarget)
-                    if ("error" in res) {
-                      alert(res.error)
-                    } else if ("perluKonfirmasiReopen" in res) {
-                      if (confirm(res.pesan)) {
-                        const res2 = await bukaShift(uangAwalVal, null, true, selectedKasirId as number, jadwalTarget)
-                        if ("error" in res2) alert(res2.error)
-                        else {
-                          alert("Shift berhasil dibuka")
-                          setShowAturModal(false)
-                          setSelectedKasirId("")
-                          setSelectedJadwalId("")
-                          setUangAwalAtur("")
-                          fetchRiwayat()
-                        }
-                      }
-                    } else {
-                      alert("Shift berhasil dibuka")
-                      setShowAturModal(false)
-                      setSelectedKasirId("")
-                      setSelectedJadwalId("")
-                      setUangAwalAtur("")
-                      fetchRiwayat()
-                    }
-                      } catch (e) {
-                        console.error(e)
-                        alert("Gagal membuka shift")
-                      } finally {
-                        setActionLoading(false)
-                      }
-                    }}
-                  >
-                    Buka Shift
-                  </Button>
-                  <Button variant="outline" onClick={() => setShowAturModal(false)}>Batal</Button>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {activeTab === "jadwal" && isOwner && (
-        <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold">Kelola Jadwal Shift</h2>
-            <Button onClick={() => { resetForm(); setShowForm(true); }}>
-              <Plus className="w-4 h-4 mr-2" />
-              Tambah Slot
-            </Button>
-          </div>
-
-              {showForm && (
-                <div className="bg-white rounded-xl border shadow-sm p-6">
-                  <h3 className="text-lg font-semibold mb-4 flex items-center justify-between">
-                    {editingId ? "Edit Jadwal Shift" : "Tambah Jadwal Shift"}
-                    <Button variant="ghost" size="icon" onClick={resetForm}><X className="w-4 h-4" /></Button>
-                  </h3>
-                  <form onSubmit={handleSubmit} className="space-y-4">
-                    <div className="grid grid-cols-1 gap-4">
-                      <div>
-                        <Label htmlFor="nama">Nama Slot</Label>
-                        <Input
-                          id="nama"
-                          value={formData.nama}
-                          onChange={(e) => setFormData({ ...formData, nama: e.target.value })}
-                          placeholder="Contoh: Pagi, Sore, Malam"
-                          required
-                        />
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <Label htmlFor="jamMulai">Jam Mulai</Label>
-                        <div className="flex items-center gap-2">
-                          <Input
-                            id="jamMulai"
-                            type="time"
-                            step="900"
-                            lang="id-ID"
-                            inputMode="numeric"
-                            value={formData.jamMulai}
-                            onChange={(e) => setFormData({ ...formData, jamMulai: e.target.value })}
-                            required
-                            className="flex-1"
-                          />
-                          <span className="text-xs text-gray-500 whitespace-nowrap">
-                            {(() => {
-                              const [hStr] = formData.jamMulai.split(":")
-                              const h = Number(hStr)
-                              if (Number.isNaN(h) || hStr.length !== 2) return ""
-                              if (h >= 5 && h < 11) return "Pagi"
-                              if (h >= 11 && h < 15) return "Siang"
-                              if (h >= 15 && h < 18) return "Sore"
-                              if (h >= 18 && h < 24) return "Malam"
-                              return "Dini Hari"
-                            })()}
-                          </span>
-                        </div>
-                      </div>
-                      <div>
-                        <Label htmlFor="jamSelesai">Jam Selesai</Label>
-                        <div className="flex items-center gap-2">
-                          <Input
-                            id="jamSelesai"
-                            type="time"
-                            step="900"
-                            lang="id-ID"
-                            inputMode="numeric"
-                            value={formData.jamSelesaiTengahMalam ? "23:59" : formData.jamSelesai}
-                            onChange={(e) => setFormData({ ...formData, jamSelesai: e.target.value, jamSelesaiTengahMalam: false })}
-                            disabled={formData.jamSelesaiTengahMalam}
-                            required
-                            className="flex-1"
-                          />
-                          {!formData.jamSelesaiTengahMalam && (
-                            <span className="text-xs text-gray-500 whitespace-nowrap">
-                              {(() => {
-                                const [hStr] = formData.jamSelesai.split(":")
-                                const h = Number(hStr)
-                                if (Number.isNaN(h) || hStr.length !== 2) return ""
-                                if (h >= 5 && h < 11) return "Pagi"
-                                if (h >= 11 && h < 15) return "Siang"
-                                if (h >= 15 && h < 18) return "Sore"
-                                if (h >= 18 && h < 24) return "Malam"
-                                return "Dini Hari"
-                              })()}
-                            </span>
-                          )}
-                          {formData.jamSelesaiTengahMalam && (
-                            <span className="text-xs text-gray-500 whitespace-nowrap">Malam/Tengah Malam</span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-2 mt-2">
-                          <input
-                            type="checkbox"
-                            id="jamSelesaiTengahMalam"
-                            checked={formData.jamSelesaiTengahMalam}
-                            onChange={(e) => setFormData({ ...formData, jamSelesaiTengahMalam: e.target.checked })}
-                            className="w-4 h-4 rounded border-gray-300 text-green-700 focus:ring-green-500"
-                          />
-                          <Label htmlFor="jamSelesaiTengahMalam" className="cursor-pointer text-xs text-gray-600">
-                            Sampai tengah malam (24:00)
-                          </Label>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        id="aktif"
-                        checked={formData.aktif}
-                        onChange={(e) => setFormData({ ...formData, aktif: e.target.checked })}
-                        className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                      />
-                      <Label htmlFor="aktif" className="cursor-pointer">Aktif</Label>
-                    </div>
-                    <div className="flex gap-2 pt-2">
-                      <Button type="submit">
-                        <Save className="w-4 h-4 mr-2" />
-                        {editingId ? "Simpan Perubahan" : "Simpan"}
-                      </Button>
-                      <Button type="button" variant="outline" onClick={resetForm}>Batal</Button>
-                    </div>
-                  </form>
-                </div>
-              )}
-
-              <div className="bg-white rounded-xl border overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Nama</TableHead>
-                      <TableHead>Jam Mulai</TableHead>
-                      <TableHead>Jam Selesai</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Aksi</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                      {loadingJadwal ? (
-                        <TableBodySkeleton columns={5} rows={4} />
-                      ) : jadwalList.length === 0 ? (
-                        <TableRow>
-                          <TableCell colSpan={5} className="text-center py-8 text-gray-500">
-                            Belum ada jadwal shift. Klik &quot;Tambah Slot&quot; untuk membuat.
-                          </TableCell>
-                        </TableRow>
-                      ) : (
-                        jadwalList.map((j) => (
-                          <TableRow key={j.id}>
-                            <TableCell className="font-medium">{j.nama}</TableCell>
-                            <TableCell>{formatJam(j.jamMulai)}</TableCell>
-                            <TableCell>{formatJam(j.jamSelesai)}</TableCell>
-                            <TableCell>
-                              <Badge variant={j.aktif ? "default" : "secondary"}>
-                                {j.aktif ? "Aktif" : "Nonaktif"}
-                              </Badge>
-                            </TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex items-center justify-end gap-2">
-                              <Button variant="ghost" size="icon" onClick={() => handleEdit(j)}>
-                                <Edit className="w-4 h-4" />
-                              </Button>
-                              <Button variant="ghost" size="icon" onClick={() => handleDelete(j.id)} className="text-red-600 hover:text-red-700">
-                                <Trash2 className="w-4 h-4" />
-                              </Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-
-              <p className="text-xs text-gray-500">
-                * Jam disimpan sebagai menit dari tengah malam (00:00). Contoh: 480 = 08:00, 960 = 16:00, 1320 = 22:00
-              </p>
-        </div>
-      )}
-
-      {activeTab === "riwayat" && (
-        <div className="min-w-0 space-y-4">
+      <Tabs value={activeTab} onValueChange={(nilai) => setActiveTab(nilai as TabShift)} className="gap-4">
+        <TabsList variant="line" aria-label="Bagian shift">
           {isOwner && (
-            <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-              <h2 className="text-xl font-semibold">Riwayat Shift Kasir</h2>
-              <p className="text-sm text-gray-600 sm:max-w-md sm:text-right">
-                Monitoring shift seluruh kasir. Buka/tutup shift hanya bisa dilakukan oleh kasir yang bersangkutan.
-              </p>
-            </div>
+            <TabsTrigger value="jadwal">
+              <CalendarDays aria-hidden="true" /> Jadwal
+            </TabsTrigger>
           )}
+          <TabsTrigger value="riwayat">
+            <History aria-hidden="true" /> Riwayat
+          </TabsTrigger>
+        </TabsList>
 
-            {!isOwner && (
-              <p className="text-sm text-gray-600">
-                Riwayat shift milikmu sendiri. Membuka/menutup shift hanya bisa dilakukan lewat halaman Kasir.
-              </p>
-            )}
-
-            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-              <div className="flex flex-wrap gap-1">
-                {([
-                  ["all", "Semua"],
-                  ["today", "Hari Ini"],
-                  ["week", "Minggu Ini"],
-                  ["month", "Bulan Ini"],
-                ] as const).map(([value, label]) => (
-                  <Button
-                    key={value}
-                    size="sm"
-                    variant={period === value ? "default" : "outline"}
-                    onClick={() => setPeriod(value)}
-                  >
-                    {label}
-                  </Button>
-                ))}
-              </div>
-
-              {isOwner && (
-                <Select value={filterKasir} onValueChange={setFilterKasir}>
-                  <SelectTrigger className="h-9 w-full sm:w-44">
-                    <SelectValue placeholder="Semua kasir" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Semua Kasir</SelectItem>
-                    {daftarKasir.map((k) => (
-                      <SelectItem key={k} value={k}>{k}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
+        {isOwner && (
+          <TabsContent value="jadwal" className="mt-0 space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-lg font-semibold">Jadwal shift</h2>
+              <Button onClick={() => bukaForm()}>
+                <Plus aria-hidden="true" /> Tambah slot
+              </Button>
             </div>
 
-            {loadingRiwayat ? (
-              <CardGridSkeleton
-                title={false}
-                cards={2}
-                cardHeight="h-64"
-                gridClassName="grid gap-4 md:grid-cols-2"
-              />
-            ) : shifts.length === 0 ? (
-              <div className="text-center py-20 text-gray-500 bg-white rounded-lg border">
-                <History className="w-16 h-16 mx-auto mb-4 text-gray-300" />
-                <p className="text-lg font-medium">Belum ada data shift</p>
-                <p className="text-sm mt-1">
-                  Shift akan muncul di sini setelah kasir membuka shift pertamanya.
-                </p>
-              </div>
-            ) : (
-              <>
-                <div className="space-y-2 md:hidden">
-                  {paginated.map((s) => (
-                    <RiwayatShiftCard key={s.id} s={s} />
-                  ))}
-                </div>
-                <div className="hidden w-full min-w-0 overflow-x-auto rounded-xl border bg-white md:block">
-                <Table>
-                  <TableHeader>
+            <div className="overflow-hidden rounded-xl border bg-white">
+              <Table>
+                <caption className="sr-only">Daftar slot jadwal shift</caption>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Nama</TableHead>
+                    <TableHead>Jam</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Aksi</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {loadingJadwal ? (
+                    <TableBodySkeleton columns={4} rows={4} />
+                  ) : jadwalList.length === 0 ? (
                     <TableRow>
-                      <TableHead className="whitespace-nowrap px-3 text-xs uppercase tracking-wide text-gray-500">
-                        Kasir
-                      </TableHead>
-                      <TableHead className="whitespace-nowrap px-3 text-xs uppercase tracking-wide text-gray-500">
-                        Waktu
-                      </TableHead>
-                      <TableHead
-                        className="whitespace-nowrap px-3 text-right text-xs uppercase tracking-wide text-gray-500"
-                        title="Uang awal (modal) dan kas tunai masuk"
-                      >
-                        Kas (awal / tunai)
-                      </TableHead>
-                      <TableHead className="whitespace-nowrap px-3 text-right text-xs uppercase tracking-wide text-gray-500">
-                        Transaksi
-                      </TableHead>
-                      <TableHead className="whitespace-nowrap px-3 text-right text-xs uppercase tracking-wide text-gray-500">
-                        Uang Akhir
-                      </TableHead>
-                      <TableHead className="whitespace-nowrap px-3 text-right text-xs uppercase tracking-wide text-gray-500">
-                        Selisih
-                      </TableHead>
+                      <TableCell colSpan={4} className="py-8 text-center text-sm text-gray-500">
+                        Belum ada jadwal.
+                      </TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {paginated.map((s) => {
-                      const selisih = s.selisihKas ?? 0
-                      const durasiTeks = durasiShift(s.waktuMasuk, s.waktuKeluar)
-                      const aktif = s.statusShift === "ACTIVE"
+                  ) : (
+                    jadwalList.map((j) => (
+                      <TableRow key={j.id}>
+                        <TableCell className="font-medium">{j.nama}</TableCell>
+                        <TableCell className="whitespace-nowrap">
+                          {formatJam(j.jamMulai)}–{formatJam(j.jamSelesai)}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={j.aktif ? "default" : "secondary"}>
+                            {j.aktif ? "Aktif" : "Nonaktif"}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex justify-end gap-1">
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              onClick={() => bukaForm(j)}
+                              aria-label={`Edit jadwal ${j.nama}`}
+                            >
+                              <Edit aria-hidden="true" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              className="text-red-600 hover:text-red-700"
+                              onClick={() => {
+                                setPesan(null)
+                                setDialogHapus(j.id)
+                              }}
+                              aria-label={`Hapus jadwal ${j.nama}`}
+                            >
+                              <Trash2 aria-hidden="true" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </TabsContent>
+        )}
 
-                      return (
-                        <TableRow key={s.id}>
-                          <TableCell className="px-3 py-3 align-top">
-                            <div className="flex items-center gap-1.5">
-                              <span className="font-medium">{s.kasirUsername}</span>
-                              {aktif ? (
-                                <Badge className="border-green-300 bg-green-100 px-1.5 py-0 text-[10px] text-green-800">
-                                  Aktif
-                                </Badge>
-                              ) : (
-                                <Badge className="border-gray-300 bg-gray-100 px-1.5 py-0 text-[10px] text-gray-600">
-                                  Tutup
-                                </Badge>
-                              )}
-                            </div>
-                            {s.sumberShiftKasir ? (
-                              <p className="mt-1 whitespace-nowrap text-xs font-medium text-amber-700">
-                                Modal dari {s.sumberShiftKasir}
-                              </p>
-                            ) : (
-                              <p className="mt-1 text-xs text-gray-400">Modal sendiri</p>
-                            )}
-                          </TableCell>
-                            <TableCell className="px-3 py-3 align-top">
-                              {isDifferentDay(s.waktuMasuk, s.waktuKeluar) ? (
-                                <>
-                                  <p className="whitespace-nowrap text-sm">
-                                    {tanggalJamSingkat(s.waktuMasuk)}
-                                  </p>
-                                  <p className="whitespace-nowrap text-xs text-gray-500">
-                                    {aktif ? "→ sekarang" : `→ ${tanggalJamSingkat(s.waktuKeluar)}`}
-                                    {" · "}
-                                    {durasiTeks}
-                                  </p>
-                                </>
-                              ) : (
-                                <>
-                                  <p className="whitespace-nowrap text-sm">
-                                    {tanggalLabel(s.tanggal)} · {jamSingkat(s.waktuMasuk)}
-                                  </p>
-                                  <p className="whitespace-nowrap text-xs text-gray-500">
-                                    {aktif ? "→ sekarang" : `→ ${jamSingkat(s.waktuKeluar)}`}
-                                    {" · "}
-                                    {durasiTeks}
-                                  </p>
-                                </>
-                              )}
-                            </TableCell>
-                          <TableCell className="px-3 py-3 text-right align-top">
-                            <p className="whitespace-nowrap text-sm">{rupiah(s.uangAwal)}</p>
-                            <p className="whitespace-nowrap text-xs text-green-700">
-                              +{rupiah(s.totalTunai)}
-                            </p>
-                          </TableCell>
-                          <TableCell className="px-3 py-3 text-right align-top">
-                            <p className="text-sm">{s.totalTransaksi}</p>
-                            <p className="whitespace-nowrap text-xs text-gray-500">
-                              {rupiah(s.totalPendapatan)}
-                            </p>
-                          </TableCell>
-                          <TableCell className="px-3 py-3 text-right align-top">
-                            {aktif ? (
-                              <p className="text-sm text-gray-400">-</p>
-                            ) : (
-                              <>
-                                <p className="whitespace-nowrap text-sm font-medium">
-                                  {rupiah(s.uangAkhir ?? 0)}
-                                </p>
-                                <p className="whitespace-nowrap text-xs text-gray-500">
-                                  harusnya {rupiah(s.uangHarapAkhir)}
-                                </p>
-                              </>
-                            )}
-                          </TableCell>
-                          <TableCell className="px-3 py-3 text-right align-top">
-                            {aktif ? (
-                              <span className="text-sm text-gray-400">-</span>
-                            ) : (
-                              <span
-                                className={`whitespace-nowrap text-sm font-medium ${
-                                  selisih === 0
-                                    ? "text-green-700"
-                                    : selisih > 0
-                                      ? "text-blue-600"
-                                      : "text-red-600"
-                                }`}
-                              >
-                                {selisih === 0
-                                  ? "Sesuai"
-                                  : selisih > 0
-                                    ? `+${rupiah(selisih)}`
-                                    : `-${rupiah(Math.abs(selisih))}`}
-                              </span>
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      )
-                    })}
-                  </TableBody>
-                </Table>
-                </div>
-              </>
-            )}
+        <TabsContent value="riwayat" className="mt-0 min-w-0 space-y-4">
+          <h2 className="text-lg font-semibold">Riwayat shift</h2>
 
-            {shifts.length > perPage && (
-              <div className="flex items-center justify-center gap-4 pt-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={page <= 1}
-                >
-                  Prev
-                </Button>
-                <span className="text-sm text-gray-500">
-                  {page} / {totalPages}
-                </span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={page >= totalPages}
-                >
-                  Next
-                </Button>
+          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {ringkasan.map((item) => (
+              <div key={item.label} className="rounded-xl border bg-white px-3 py-2">
+                <dt className="text-[10px] uppercase tracking-wide text-gray-500">{item.label}</dt>
+                <dd className="text-sm font-medium">{item.nilai}</dd>
               </div>
+            ))}
+          </dl>
+
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap gap-1" role="group" aria-label="Filter periode">
+              {(["all", "today", "week", "month"] as const).map((nilai, i) => (
+                <Button
+                  key={nilai}
+                  size="sm"
+                  variant={period === nilai ? "default" : "outline"}
+                  aria-pressed={period === nilai}
+                  onClick={() => setPeriod(nilai)}
+                >
+                  {["Semua", "Hari ini", "Minggu ini", "Bulan ini"][i]}
+                </Button>
+              ))}
+            </div>
+            {isOwner && (
+              <Select value={filterKasir} onValueChange={setFilterKasir}>
+                <SelectTrigger className="h-9 w-full sm:w-44" aria-label="Filter kasir">
+                  <SelectValue placeholder="Semua kasir" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Semua kasir</SelectItem>
+                  {daftarKasir.map((k) => (
+                    <SelectItem key={k} value={k}>
+                      {k}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             )}
           </div>
 
-      )}
+          {loadingRiwayat ? (
+            <CardGridSkeleton title={false} cards={2} cardHeight="h-56" gridClassName="grid gap-3" />
+          ) : shifts.length === 0 ? (
+            <div className="rounded-xl border bg-white py-14 text-center">
+              <History className="mx-auto mb-3 size-10 text-gray-300" aria-hidden="true" />
+              <p className="font-medium">Belum ada shift</p>
+              <p className="mt-1 text-sm text-gray-500">Data muncul setelah shift dibuka.</p>
+            </div>
+          ) : (
+            <ul className="grid gap-3">
+              {paginated.map((s) => (
+                <KartuRiwayat key={s.id} shift={s} />
+              ))}
+            </ul>
+          )}
+
+          {totalPages > 1 && (
+            <div className="flex items-center justify-center gap-3">
+              <Button
+                variant="outline"
+                size="icon-sm"
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page <= 1}
+                aria-label="Halaman sebelumnya"
+              >
+                <ArrowLeft aria-hidden="true" />
+              </Button>
+              <span className="text-sm text-gray-500">
+                Halaman {page} dari {totalPages}
+              </span>
+              <Button
+                variant="outline"
+                size="icon-sm"
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={page >= totalPages}
+                aria-label="Halaman berikutnya"
+              >
+                <ArrowRight aria-hidden="true" />
+              </Button>
+            </div>
+          )}
+        </TabsContent>
+      </Tabs>
+
+      <Dialog
+        open={dialogJadwal}
+        onOpenChange={(buka) => {
+          if (!buka) tutupForm()
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{editingId ? "Edit jadwal" : "Tambah jadwal"}</DialogTitle>
+            <DialogDescription>Atur nama dan jam slot shift.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={simpanForm} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="nama-slot">Nama slot</Label>
+              <Input
+                id="nama-slot"
+                value={formData.nama}
+                onChange={(e) => setFormData({ ...formData, nama: e.target.value })}
+                placeholder="Pagi"
+                required
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label htmlFor="jam-mulai">Mulai</Label>
+                <Input
+                  id="jam-mulai"
+                  type="time"
+                  step="900"
+                  value={formData.jamMulai}
+                  onChange={(e) => setFormData({ ...formData, jamMulai: e.target.value })}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="jam-selesai">Selesai</Label>
+                <Input
+                  id="jam-selesai"
+                  type="time"
+                  step="900"
+                  value={formData.jamSelesaiTengahMalam ? "23:59" : formData.jamSelesai}
+                  onChange={(e) => setFormData({ ...formData, jamSelesai: e.target.value, jamSelesaiTengahMalam: false })}
+                  disabled={formData.jamSelesaiTengahMalam}
+                  required
+                />
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-4 text-sm">
+              <label htmlFor="tengah-malam" className="flex items-center gap-2">
+                <input
+                  id="tengah-malam"
+                  type="checkbox"
+                  className="size-4 accent-emerald-700"
+                  checked={formData.jamSelesaiTengahMalam}
+                  onChange={(e) => setFormData({ ...formData, jamSelesaiTengahMalam: e.target.checked })}
+                />
+                Sampai 24:00
+              </label>
+              <label htmlFor="slot-aktif" className="flex items-center gap-2">
+                <input
+                  id="slot-aktif"
+                  type="checkbox"
+                  className="size-4 accent-emerald-700"
+                  checked={formData.aktif}
+                  onChange={(e) => setFormData({ ...formData, aktif: e.target.checked })}
+                />
+                Aktif
+              </label>
+            </div>
+            <PesanBox pesan={pesan} />
+            <DialogFooter className="gap-2">
+              <Button type="button" variant="outline" onClick={tutupForm}>
+                Batal
+              </Button>
+              <Button type="submit" disabled={actionLoading}>
+                <Save aria-hidden="true" /> Simpan
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={dialogHapus !== null} onOpenChange={(buka) => !buka && setDialogHapus(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Hapus jadwal?</DialogTitle>
+            <DialogDescription>Slot yang sudah dipakai riwayat tidak bisa dihapus.</DialogDescription>
+          </DialogHeader>
+          <PesanBox pesan={pesan} />
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setDialogHapus(null)}>
+              Batal
+            </Button>
+            <Button variant="destructive" onClick={jalankanHapus} disabled={actionLoading}>
+              Hapus
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
