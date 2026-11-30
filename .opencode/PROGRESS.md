@@ -793,3 +793,9 @@
 - Perhitungan uang akhir panel kasir mengurangi `totalKasKeluar`, mengikuti helper server `uangHarapAkhir`.
 - Dokumen usang `.opencode/AI-PLAN.md` dan `.opencode/AI-RESEARCH.md` dihapus; `.opencode/VOICE_ORDER_PLAN.md` dan `.opencode/REKOMENDASI_TAG_PLAN.md` tetap dipertahankan sebagai spesifikasi SPK aktif.
 - Rencana: `.opencode/SHIFT_UX_PLAN.md`. Verifikasi: `npm run lint -- --quiet` 0 error (44 warning lama), `npx tsc --noEmit` bersih, `npm run graph:update` sukses. `npm run build` sengaja dilewati karena dev server aktif di port 3000 (user memilih commit tanpa build).
+
+## 2026-11-30 — Revisi feedback `/dashboard/shift`
+- Tab Radix dihapus karena tampil menyamping dan membingungkan. Owner melihat dua bagian berurutan: **Atur jadwal** lalu **Riwayat shift**; kasir hanya **Riwayat shift**.
+- Tombol utama owner menjadi **Tambah jadwal manual**. Dialog memakai placeholder contoh, label jam mulai/selesai, bantuan singkat untuk 24:00, dan penjelasan status slot.
+- `ShiftKasirPanel`: saran uang awal dipindah seluruhnya ke dalam dialog buka shift sebagai pilihan opsional; input utama diberi label **Uang di laci** dan duplikat nominal dihapus.
+- Hak akses dan logika server tidak berubah. Verifikasi: `npm run lint -- --quiet` 0 error (44 warning lama), `npx tsc --noEmit` bersih, `npm run graph:update` sukses. `npm run build` tetap dilewati karena dev server aktif.

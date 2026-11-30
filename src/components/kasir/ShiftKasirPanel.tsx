@@ -189,6 +189,7 @@ export function ShiftKasirPanel({
   const uangHarapAkhir = shift ? shift.uangAwal + shift.totalTunai - shift.totalKasKeluar : 0
   const saran = data.saranUangAwal
   const modalDariSaran = saran !== null && sumberShiftId === saran.shiftId
+  const pakaiSendiri = !pakaiSisaSebelumnya && sumberShiftId === null
   const saranSendiri = data.saranUangAwalSendiri
   const shiftLainAktif = data.shiftLainAktif
 
@@ -470,34 +471,6 @@ export function ShiftKasirPanel({
               </p>
             </div>
           )}
-
-          {(saran || saranSendiri) && !shiftLainAktif && (
-            <div className="rounded-lg border border-emerald-300 bg-white p-3">
-              <p className="text-sm font-medium text-emerald-900">Uang awal disarankan</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {saran && (
-                  <Button
-                    size="sm"
-                    onClick={() => bukaDialogBuka(true)}
-                    className="bg-amber-600 text-white hover:bg-amber-700"
-                  >
-                    <Banknote className="mr-1 size-4" aria-hidden="true" />
-                    Dari {saran.dariKasir} · {rupiah(saran.nominal)}
-                  </Button>
-                )}
-                {saranSendiri && !saran && (
-                  <Button
-                    size="sm"
-                    onClick={() => bukaDialogBuka(false)}
-                    className="bg-emerald-700 text-white hover:bg-emerald-800"
-                  >
-                    <Banknote className="mr-1 size-4" aria-hidden="true" />
-                    Uang sendiri · {rupiah(saranSendiri.nominal)}
-                  </Button>
-                )}
-              </div>
-            </div>
-          )}
         </div>
       )}
 
@@ -506,12 +479,12 @@ export function ShiftKasirPanel({
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Buka shift</DialogTitle>
-            <DialogDescription>Masukkan uang fisik di laci sebelum bertransaksi.</DialogDescription>
+            <DialogDescription>Isi uang di laci, lalu konfirmasi.</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-2">
             <div className="space-y-2">
-              <Label htmlFor="uangAwal">Uang awal</Label>
+              <Label htmlFor="uangAwal">Uang di laci</Label>
               <div className="relative">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm">
                   Rp
@@ -532,33 +505,28 @@ export function ShiftKasirPanel({
                   autoFocus
                 />
               </div>
-              {uangAwal && <p className="text-sm text-gray-500">{rupiah(Number(uangAwal))}</p>}
             </div>
 
             {(saran || saranSendiri) && (
               <div className="space-y-2">
-                <p className="text-xs font-medium text-gray-600">Saran uang awal</p>
+                <p className="text-xs text-gray-500">Atau salin saran:</p>
                 <div className="flex flex-wrap gap-2">
                   {saran && (
                     <Button type="button" size="sm" onClick={pilihSaran} aria-pressed={modalDariSaran}>
-                      {modalDariSaran ? (
-                        <CheckCircle2 className="mr-1 size-4" aria-hidden="true" />
-                      ) : (
-                        <Banknote className="mr-1 size-4" aria-hidden="true" />
-                      )}
-                      {saran.dariKasir} · {rupiah(saran.nominal)}
+                      {modalDariSaran && <CheckCircle2 className="mr-1 size-4" aria-hidden="true" />}
+                      Dari {saran.dariKasir} · {rupiah(saran.nominal)}
                     </Button>
                   )}
                   {saranSendiri && (
                     <Button
                       type="button"
                       size="sm"
-                      variant={!modalDariSaran ? "default" : "outline"}
+                      variant={pakaiSendiri ? "default" : "outline"}
                       onClick={pilihSaranSendiri}
-                      aria-pressed={!pakaiSisaSebelumnya && sumberShiftId === null}
+                      aria-pressed={pakaiSendiri}
                     >
-                      <Wallet className="mr-1 size-4" aria-hidden="true" />
-                      Sendiri · {rupiah(saranSendiri.nominal)}
+                      {pakaiSendiri && <CheckCircle2 className="mr-1 size-4" aria-hidden="true" />}
+                      Uang sendiri · {rupiah(saranSendiri.nominal)}
                     </Button>
                   )}
                 </div>

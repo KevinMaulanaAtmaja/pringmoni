@@ -17,11 +17,9 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   ArrowLeft,
   ArrowRight,
-  CalendarDays,
   CheckCircle2,
   Clock,
   Edit,
@@ -41,7 +39,6 @@ import {
 import { formatJam, jamDariTeks } from "@/lib/jadwal"
 import type { JadwalShift, ShiftRiwayat } from "@/types"
 
-type TabShift = "jadwal" | "riwayat"
 type Pesan = { teks: string; tone: "sukses" | "error" }
 
 const FORM_AWAL = {
@@ -184,7 +181,6 @@ export default function ShiftPage() {
   const [shifts, setShifts] = useState<ShiftRiwayat[]>([])
   const [loadingJadwal, setLoadingJadwal] = useState(true)
   const [loadingRiwayat, setLoadingRiwayat] = useState(true)
-  const [activeTab, setActiveTab] = useState<TabShift>("riwayat")
   const [pesan, setPesan] = useState<Pesan | null>(null)
   const [actionLoading, setActionLoading] = useState(false)
 
@@ -239,10 +235,6 @@ export default function ShiftPage() {
       if (!("error" in hasil)) setDaftarKasir(hasil.kasir)
     })
   }, [isOwner, fetchJadwal])
-
-  useEffect(() => {
-    if (isOwner) setActiveTab("jadwal")
-  }, [isOwner])
 
   useEffect(() => {
     setPage(1)
@@ -356,182 +348,184 @@ export default function ShiftPage() {
   }
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-6xl space-y-4">
-      <h1 className="text-2xl font-bold text-gray-800">Shift</h1>
+    <div className="mx-auto w-full min-w-0 max-w-6xl space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-gray-800">Shift</h1>
+        <p className="mt-1 text-sm text-gray-500">
+          {isOwner ? "Atur jadwal shift dan pantau shift kasir." : "Lihat riwayat shift Anda."}
+        </p>
+      </div>
       <PesanBox pesan={pesan} />
 
-      <Tabs value={activeTab} onValueChange={(nilai) => setActiveTab(nilai as TabShift)} className="gap-4">
-        <TabsList variant="line" aria-label="Bagian shift">
-          {isOwner && (
-            <TabsTrigger value="jadwal">
-              <CalendarDays aria-hidden="true" /> Jadwal
-            </TabsTrigger>
-          )}
-          <TabsTrigger value="riwayat">
-            <History aria-hidden="true" /> Riwayat
-          </TabsTrigger>
-        </TabsList>
-
-        {isOwner && (
-          <TabsContent value="jadwal" className="mt-0 space-y-4">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-lg font-semibold">Jadwal shift</h2>
-              <Button onClick={() => bukaForm()}>
-                <Plus aria-hidden="true" /> Tambah slot
-              </Button>
+      {isOwner && (
+        <section className="space-y-4" aria-labelledby="judul-jadwal">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 id="judul-jadwal" className="text-lg font-semibold text-gray-800">
+                Atur jadwal
+              </h2>
+              <p className="text-sm text-gray-500">Buat slot shift manual untuk dipakai kasir.</p>
             </div>
-
-            <div className="overflow-hidden rounded-xl border bg-white">
-              <Table>
-                <caption className="sr-only">Daftar slot jadwal shift</caption>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Nama</TableHead>
-                    <TableHead>Jam</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Aksi</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {loadingJadwal ? (
-                    <TableBodySkeleton columns={4} rows={4} />
-                  ) : jadwalList.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={4} className="py-8 text-center text-sm text-gray-500">
-                        Belum ada jadwal.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    jadwalList.map((j) => (
-                      <TableRow key={j.id}>
-                        <TableCell className="font-medium">{j.nama}</TableCell>
-                        <TableCell className="whitespace-nowrap">
-                          {formatJam(j.jamMulai)}–{formatJam(j.jamSelesai)}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={j.aktif ? "default" : "secondary"}>
-                            {j.aktif ? "Aktif" : "Nonaktif"}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex justify-end gap-1">
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              onClick={() => bukaForm(j)}
-                              aria-label={`Edit jadwal ${j.nama}`}
-                            >
-                              <Edit aria-hidden="true" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              className="text-red-600 hover:text-red-700"
-                              onClick={() => {
-                                setPesan(null)
-                                setDialogHapus(j.id)
-                              }}
-                              aria-label={`Hapus jadwal ${j.nama}`}
-                            >
-                              <Trash2 aria-hidden="true" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-          </TabsContent>
-        )}
-
-        <TabsContent value="riwayat" className="mt-0 min-w-0 space-y-4">
-          <h2 className="text-lg font-semibold">Riwayat shift</h2>
-
-          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {ringkasan.map((item) => (
-              <div key={item.label} className="rounded-xl border bg-white px-3 py-2">
-                <dt className="text-[10px] uppercase tracking-wide text-gray-500">{item.label}</dt>
-                <dd className="text-sm font-medium">{item.nilai}</dd>
-              </div>
-            ))}
-          </dl>
-
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-wrap gap-1" role="group" aria-label="Filter periode">
-              {(["all", "today", "week", "month"] as const).map((nilai, i) => (
-                <Button
-                  key={nilai}
-                  size="sm"
-                  variant={period === nilai ? "default" : "outline"}
-                  aria-pressed={period === nilai}
-                  onClick={() => setPeriod(nilai)}
-                >
-                  {["Semua", "Hari ini", "Minggu ini", "Bulan ini"][i]}
-                </Button>
-              ))}
-            </div>
-            {isOwner && (
-              <Select value={filterKasir} onValueChange={setFilterKasir}>
-                <SelectTrigger className="h-9 w-full sm:w-44" aria-label="Filter kasir">
-                  <SelectValue placeholder="Semua kasir" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Semua kasir</SelectItem>
-                  {daftarKasir.map((k) => (
-                    <SelectItem key={k} value={k}>
-                      {k}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
+            <Button onClick={() => bukaForm()} className="shrink-0 bg-emerald-700 hover:bg-emerald-800">
+              <Plus aria-hidden="true" /> Tambah jadwal manual
+            </Button>
           </div>
 
-          {loadingRiwayat ? (
-            <CardGridSkeleton title={false} cards={2} cardHeight="h-56" gridClassName="grid gap-3" />
-          ) : shifts.length === 0 ? (
-            <div className="rounded-xl border bg-white py-14 text-center">
-              <History className="mx-auto mb-3 size-10 text-gray-300" aria-hidden="true" />
-              <p className="font-medium">Belum ada shift</p>
-              <p className="mt-1 text-sm text-gray-500">Data muncul setelah shift dibuka.</p>
-            </div>
-          ) : (
-            <ul className="grid gap-3">
-              {paginated.map((s) => (
-                <KartuRiwayat key={s.id} shift={s} />
-              ))}
-            </ul>
-          )}
+          <div className="overflow-hidden rounded-xl border bg-white">
+            <Table>
+              <caption className="sr-only">Daftar slot jadwal shift</caption>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Nama slot</TableHead>
+                  <TableHead>Jam</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Aksi</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loadingJadwal ? (
+                  <TableBodySkeleton columns={4} rows={4} />
+                ) : jadwalList.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={4} className="py-8 text-center text-sm text-gray-500">
+                      Belum ada jadwal. Klik <span className="font-medium">Tambah jadwal manual</span> untuk membuat slot.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  jadwalList.map((j) => (
+                    <TableRow key={j.id}>
+                      <TableCell className="font-medium">{j.nama}</TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        {formatJam(j.jamMulai)}–{formatJam(j.jamSelesai)}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={j.aktif ? "default" : "secondary"}>
+                          {j.aktif ? "Aktif" : "Nonaktif"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => bukaForm(j)}
+                            aria-label={`Edit jadwal ${j.nama}`}
+                          >
+                            <Edit aria-hidden="true" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            className="text-red-600 hover:text-red-700"
+                            onClick={() => {
+                              setPesan(null)
+                              setDialogHapus(j.id)
+                            }}
+                            aria-label={`Hapus jadwal ${j.nama}`}
+                          >
+                            <Trash2 aria-hidden="true" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </section>
+      )}
 
-          {totalPages > 1 && (
-            <div className="flex items-center justify-center gap-3">
-              <Button
-                variant="outline"
-                size="icon-sm"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page <= 1}
-                aria-label="Halaman sebelumnya"
-              >
-                <ArrowLeft aria-hidden="true" />
-              </Button>
-              <span className="text-sm text-gray-500">
-                Halaman {page} dari {totalPages}
-              </span>
-              <Button
-                variant="outline"
-                size="icon-sm"
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={page >= totalPages}
-                aria-label="Halaman berikutnya"
-              >
-                <ArrowRight aria-hidden="true" />
-              </Button>
+      <section className="min-w-0 space-y-4" aria-labelledby="judul-riwayat">
+        <div>
+          <h2 id="judul-riwayat" className="text-lg font-semibold text-gray-800">
+            Riwayat shift
+          </h2>
+          <p className="text-sm text-gray-500">Ringkasan seluruh shift yang pernah dibuka.</p>
+        </div>
+
+        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {ringkasan.map((item) => (
+            <div key={item.label} className="rounded-xl border bg-white px-3 py-2">
+              <dt className="text-[10px] uppercase tracking-wide text-gray-500">{item.label}</dt>
+              <dd className="text-sm font-medium">{item.nilai}</dd>
             </div>
+          ))}
+        </dl>
+
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap gap-1" role="group" aria-label="Filter periode">
+            {(["all", "today", "week", "month"] as const).map((nilai, i) => (
+              <Button
+                key={nilai}
+                size="sm"
+                variant={period === nilai ? "default" : "outline"}
+                aria-pressed={period === nilai}
+                onClick={() => setPeriod(nilai)}
+              >
+                {["Semua", "Hari ini", "Minggu ini", "Bulan ini"][i]}
+              </Button>
+            ))}
+          </div>
+          {isOwner && (
+            <Select value={filterKasir} onValueChange={setFilterKasir}>
+              <SelectTrigger className="h-9 w-full sm:w-44" aria-label="Filter kasir">
+                <SelectValue placeholder="Semua kasir" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Semua kasir</SelectItem>
+                {daftarKasir.map((k) => (
+                  <SelectItem key={k} value={k}>
+                    {k}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           )}
-        </TabsContent>
-      </Tabs>
+        </div>
+
+        {loadingRiwayat ? (
+          <CardGridSkeleton title={false} cards={2} cardHeight="h-56" gridClassName="grid gap-3" />
+        ) : shifts.length === 0 ? (
+          <div className="rounded-xl border bg-white py-14 text-center">
+            <History className="mx-auto mb-3 size-10 text-gray-300" aria-hidden="true" />
+            <p className="font-medium">Belum ada shift</p>
+            <p className="mt-1 text-sm text-gray-500">Data muncul setelah shift dibuka.</p>
+          </div>
+        ) : (
+          <ul className="grid gap-3">
+            {paginated.map((s) => (
+              <KartuRiwayat key={s.id} shift={s} />
+            ))}
+          </ul>
+        )}
+
+        {totalPages > 1 && (
+          <div className="flex items-center justify-center gap-3">
+            <Button
+              variant="outline"
+              size="icon-sm"
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page <= 1}
+              aria-label="Halaman sebelumnya"
+            >
+              <ArrowLeft aria-hidden="true" />
+            </Button>
+            <span className="text-sm text-gray-500">
+              Halaman {page} dari {totalPages}
+            </span>
+            <Button
+              variant="outline"
+              size="icon-sm"
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              disabled={page >= totalPages}
+              aria-label="Halaman berikutnya"
+            >
+              <ArrowRight aria-hidden="true" />
+            </Button>
+          </div>
+        )}
+      </section>
 
       <Dialog
         open={dialogJadwal}
@@ -541,8 +535,10 @@ export default function ShiftPage() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editingId ? "Edit jadwal" : "Tambah jadwal"}</DialogTitle>
-            <DialogDescription>Atur nama dan jam slot shift.</DialogDescription>
+            <DialogTitle>{editingId ? "Edit jadwal" : "Tambah jadwal manual"}</DialogTitle>
+            <DialogDescription>
+              Isi nama slot, jam mulai, dan jam selesai. Simpan agar kasir bisa memilih slot ini.
+            </DialogDescription>
           </DialogHeader>
           <form onSubmit={simpanForm} className="space-y-4">
             <div className="space-y-2">
@@ -551,13 +547,14 @@ export default function ShiftPage() {
                 id="nama-slot"
                 value={formData.nama}
                 onChange={(e) => setFormData({ ...formData, nama: e.target.value })}
-                placeholder="Pagi"
+                placeholder="Contoh: Shift Pagi"
                 required
               />
+              <p className="text-xs text-gray-500">Contoh lain: Siang, Malam, 24 jam.</p>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
-                <Label htmlFor="jam-mulai">Mulai</Label>
+                <Label htmlFor="jam-mulai">Jam mulai</Label>
                 <Input
                   id="jam-mulai"
                   type="time"
@@ -568,7 +565,7 @@ export default function ShiftPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="jam-selesai">Selesai</Label>
+                <Label htmlFor="jam-selesai">Jam selesai</Label>
                 <Input
                   id="jam-selesai"
                   type="time"
@@ -580,26 +577,32 @@ export default function ShiftPage() {
                 />
               </div>
             </div>
-            <div className="flex flex-wrap gap-4 text-sm">
-              <label htmlFor="tengah-malam" className="flex items-center gap-2">
+            <div className="space-y-2">
+              <label htmlFor="tengah-malam" className="flex items-start gap-2 text-sm">
                 <input
                   id="tengah-malam"
                   type="checkbox"
-                  className="size-4 accent-emerald-700"
+                  className="mt-0.5 size-4 accent-emerald-700"
                   checked={formData.jamSelesaiTengahMalam}
                   onChange={(e) => setFormData({ ...formData, jamSelesaiTengahMalam: e.target.checked })}
                 />
-                Sampai 24:00
+                <span>
+                  Selesai tepat pukul 24:00
+                  <span className="block text-xs text-gray-500">Centang untuk shift yang berakhir di akhir hari.</span>
+                </span>
               </label>
-              <label htmlFor="slot-aktif" className="flex items-center gap-2">
+              <label htmlFor="slot-aktif" className="flex items-start gap-2 text-sm">
                 <input
                   id="slot-aktif"
                   type="checkbox"
-                  className="size-4 accent-emerald-700"
+                  className="mt-0.5 size-4 accent-emerald-700"
                   checked={formData.aktif}
                   onChange={(e) => setFormData({ ...formData, aktif: e.target.checked })}
                 />
-                Aktif
+                <span>
+                  Slot aktif
+                  <span className="block text-xs text-gray-500">Nonaktifkan jika belum dipakai.</span>
+                </span>
               </label>
             </div>
             <PesanBox pesan={pesan} />
@@ -607,8 +610,8 @@ export default function ShiftPage() {
               <Button type="button" variant="outline" onClick={tutupForm}>
                 Batal
               </Button>
-              <Button type="submit" disabled={actionLoading}>
-                <Save aria-hidden="true" /> Simpan
+              <Button type="submit" disabled={actionLoading} className="bg-emerald-700 hover:bg-emerald-800">
+                <Save aria-hidden="true" /> Simpan jadwal
               </Button>
             </DialogFooter>
           </form>

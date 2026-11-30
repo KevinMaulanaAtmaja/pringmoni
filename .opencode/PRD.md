@@ -165,8 +165,8 @@
 > - **CASHIER** — hanya boleh **buka/tutup shift sendiri** dan **melihat riwayat shift sendiri** (read-only). Tidak bisa mengatur jadwal shift maupun melihat/mengubah shift kasir lain.
 > - **OWNER** — configuring jadwal shift (tambah/edit/hapus slot) + monitoring seluruh riwayat shift (read-only, termasuk filter per kasir). Tidak membuka/menutup shift kasir.
 > - **WAITER** — **tidak punya akses shift sama sekali** (menu disembunyikan, route `/dashboard/shift` diblokir proxy, aksi shift menolak role ini). Alasan: shift melacak uang awal/akhir kas (drawer) yang dipegang kasir.
-> - Jadwal shift & riwayat shift berada di satu halaman `/dashboard/shift` (tab terpisah). Menu sidebar owner: "Shift" (mobile & desktop) — sebelumnya ada link `/dashboard/jadwal-shift` yang **404**.
-> - Tampilan shift (`2026-11-30`): tab ringkas **Jadwal / Riwayat** untuk owner dan **Riwayat** untuk kasir; owner hanya mengatur jadwal + monitoring (tidak membuka/menutup shift). Dialog menggantikan `alert`/`confirm`/`prompt`; riwayat memakai satu daftar kartu responsif dengan ringkasan 4 angka, status berikon/teks, dan label tombol aksesibel. Rencana: `.opencode/SHIFT_UX_PLAN.md`.
+> - Jadwal shift & riwayat shift berada di satu halaman `/dashboard/shift` (dua bagian berurutan, tanpa tab). Menu sidebar owner: "Shift" (mobile & desktop) — sebelumnya ada link `/dashboard/jadwal-shift` yang **404**.
+> - Tampilan shift (`2026-11-30`, revisi feedback): tab dihapus; owner melihat bagian **Atur jadwal** + **Tambah jadwal manual** lalu **Riwayat shift**, kasir hanya **Riwayat shift**. Owner hanya mengatur jadwal + monitoring (tidak membuka/menutup shift). Dialog menggantikan `alert`/`confirm`/`prompt`; riwayat memakai satu daftar kartu responsif dengan ringkasan 4 angka, status berikon/teks, dan label tombol aksesibel. Rencana: `.opencode/SHIFT_UX_PLAN.md`.
 
 ### Modul 8: Notifikasi, QR & Backup
 *Fitur prioritas. Detail user story & spesifikasi menyusul.*
