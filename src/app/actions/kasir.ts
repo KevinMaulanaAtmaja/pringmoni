@@ -25,8 +25,8 @@ export interface KasirPesananItem {
   jumlahBayar: number | null
   kembalian: number
   midtransOrderId: string | null
-  createdAt: Date
-  updatedAt: Date
+  createdAt: string
+  updatedAt?: string
   waiterUsername: string | null
   kasirUsername?: string | null
   namaPelanggan?: string | null
@@ -91,7 +91,7 @@ async function ambilPesananBelumBayar() {
     jumlahBayar: p.jumlahBayar ? Number(p.jumlahBayar) : null,
     kembalian: Number(p.kembalian),
     midtransOrderId: p.midtransOrderId,
-    createdAt: p.createdAt,
+    createdAt: p.createdAt.toISOString(),
     waiterUsername: p.waiter?.username || null,
     namaPelanggan: p.namaPelanggan || null,
     items: p.detailPesanan.map(item => ({
@@ -223,8 +223,8 @@ async function ambilPesananRiwayatKasir(whereClause: Prisma.PesananWhereInput) {
       metodePembayaran: p.metodePembayaran as MetodePembayaran,
       jumlahBayar: Number(p.jumlahBayar),
       kembalian: Number(p.kembalian),
-      createdAt: p.createdAt,
-      updatedAt: p.updatedAt,
+      createdAt: p.createdAt.toISOString(),
+      updatedAt: p.updatedAt?.toISOString() ?? p.createdAt.toISOString(),
       waiterUsername: p.waiter?.username || null,
       kasirUsername: p.kasir?.username || null,
       namaPelanggan: p.namaPelanggan || null,
