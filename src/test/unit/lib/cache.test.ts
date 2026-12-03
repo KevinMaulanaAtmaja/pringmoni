@@ -124,6 +124,34 @@ describe('bumpVersi', () => {
     expect(redisMock.incr).toHaveBeenNthCalledWith(2, 'pringmoni:cache:ver:laporan')
   })
 
+  it('menginvalidasi dashboard saat menu berubah', async () => {
+    aktifkanUpstash()
+    const { bumpVersi } = await muatCache()
+
+    await bumpVersi('menu')
+
+    expect(redisMock.incr).toHaveBeenCalledTimes(3)
+    expect(redisMock.incr).toHaveBeenNthCalledWith(1, 'pringmoni:cache:ver:menu')
+    expect(redisMock.incr).toHaveBeenNthCalledWith(2, 'pringmoni:cache:ver:laporan')
+    expect(redisMock.incr).toHaveBeenNthCalledWith(3, 'pringmoni:cache:ver:dashboard')
+  })
+
+  it('menginvalidasi cache yang menampilkan username saat user berubah', async () => {
+    aktifkanUpstash()
+    const { bumpVersi } = await muatCache()
+
+    await bumpVersi('users')
+
+    expect(redisMock.incr.mock.calls.map(([key]) => key)).toEqual([
+      'pringmoni:cache:ver:users',
+      'pringmoni:cache:ver:laporan',
+      'pringmoni:cache:ver:logs',
+      'pringmoni:cache:ver:shift',
+      'pringmoni:cache:ver:reservasi',
+      'pringmoni:cache:ver:pesanan',
+    ])
+  })
+
   it('tidak menggandakan domain yang sama', async () => {
     aktifkanUpstash()
     const { bumpVersi } = await muatCache()

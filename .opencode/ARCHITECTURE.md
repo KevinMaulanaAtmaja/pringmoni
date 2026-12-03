@@ -241,7 +241,7 @@ Fokus: mengurangi query DB berulang dari server actions yang dipanggil di `useEf
 
 - Key: `pringmoni:cache:<domain>:v<versi>:<key>`.
 - Invalidasi: `bumpVersi(domain)` menaikkan `pringmoni:cache:ver:<domain>` di Redis + memo lokal 5 detik; key lama otomatis tidak terpakai. Data volatil juga memakai TTL pendek.
-- Domain turunan: `pesanan`, `menu`, `kategori`, `meja`, dan `users` otomatis ikut menaikkan versi `laporan`.
+- Domain turunan: `pesanan`/`menu`/`kategori`/`meja`/`users` ikut `laporan`; `menu`/`meja` ikut `dashboard`; `users` ikut `logs`/`shift`/`reservasi`/`pesanan`; `voucher` ikut `reservasi`; `tipeMeja` ikut `pesanan`.
 - Status L3: teruji runtime dengan Upstash asli (`PING`/`PONG`, `SET`/`GET`/`DEL`); invalidasi lintas klien lolos. Test unit: `src/test/unit/lib/cache.test.ts`.
 - Auth selalu di luar cache: `auth()`/`cookies()` dicek dulu, lalu argumen (`role`, filter, token) masuk key.
 - Domain yang di-cache: `menu`, `kategori`, `tag`, `voucher`, `pesanan`, `dashboard`, `kasir` (domain `pesanan`), `users`, `meja`, `tipeMeja`, `stok`, `logs`, `shift`, `reservasi`, `laporan`, `pengaturan`.

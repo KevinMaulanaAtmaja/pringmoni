@@ -32,7 +32,7 @@ Status lapis:
 Invalidasi:
 - `bumpVersi(domain)` → `INCR pringmoni:cache:ver:<domain>` di Upstash + update memo lokal (5 detik) → seluruh instance miss pada key versi baru.
 - Data volatil (pesanan/dashboard) memakai TTL pendek agar tetap segar walau tanpa bump eksplisit.
-- Domain turunan: perubahan `pesanan`, `menu`, `kategori`, `meja`, atau `users` otomatis ikut menaikkan versi `laporan` agar laporan tidak menampilkan nama/data lama sampai TTL habis.
+- Domain turunan: `pesanan`/`menu`/`kategori`/`meja`/`users` ikut menaikkan versi `laporan`; `menu`/`meja` ikut `dashboard`; `users` ikut `logs`/`shift`/`reservasi`/`pesanan` (username tampil di sana); `voucher` ikut `reservasi`; `tipeMeja` ikut `pesanan`.
 
 ### Kenapa bukan `cacheComponents` / `"use cache"`
 Migrasi ke `cacheComponents: true` mengubah model render (data uncached wajib Suspense) — terlalu berisiko untuk app ini. `unstable_cache` masih resmi berfungsi dan cukup. Alternatif lanjutan: `cacheHandlers` (plural) → Upstash untuk `revalidateTag` global, tetapi implementasi handler (stream/tag/soft-tag) jauh lebih kompleks.

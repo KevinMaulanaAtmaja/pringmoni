@@ -720,9 +720,9 @@
     "semantic_hash": ""
   },
   ".opencode/ARCHITECTURE.md": {
-    "mtime": 1796276530.2637932,
-    "seen": 1796276609.5431297,
-    "ast_hash": "94a5a191519d40568a9ddf3d34734d36",
+    "mtime": 1796278175.3499563,
+    "seen": 1796278331.4958203,
+    "ast_hash": "02e520d922289a8472a69a4f7f7a79fe",
     "semantic_hash": ""
   },
   ".opencode/CONVENTIONS.md": {
@@ -1044,9 +1044,9 @@
     "semantic_hash": ""
   },
   ".opencode/PROGRESS.md": {
-    "mtime": 1796276520.0261538,
-    "seen": 1796276609.5431297,
-    "ast_hash": "2e9700420cb1cff606495a118ca8a400",
+    "mtime": 1796278176.6110919,
+    "seen": 1796278331.4958203,
+    "ast_hash": "693c5a2ba1396a22b03aa593ecd763e6",
     "semantic_hash": ""
   },
   "src/app/actions/stok-bahan.ts": {
@@ -2340,21 +2340,21 @@
     "semantic_hash": ""
   },
   "src/lib/cache.ts": {
-    "mtime": 1796274778.5499246,
-    "seen": 1796276609.5431297,
-    "ast_hash": "520a9fc503de01e1a05fa521fce1767a",
+    "mtime": 1796278137.3750658,
+    "seen": 1796278331.494821,
+    "ast_hash": "ec15e36bd3ac05dcd706454925dd76ed",
     "semantic_hash": ""
   },
   ".opencode/CACHING_PLAN.md": {
-    "mtime": 1796276510.2837267,
-    "seen": 1796276609.5431297,
-    "ast_hash": "362c5b96e1791739ee405552d5166dcd",
+    "mtime": 1796278173.9607513,
+    "seen": 1796278331.4958203,
+    "ast_hash": "f17a594af6c8e9696b211273f660a1bb",
     "semantic_hash": ""
   },
   "src/test/unit/lib/cache.test.ts": {
-    "mtime": 1796274878.8385632,
-    "seen": 1796276609.5431297,
-    "ast_hash": "9ea802afdb18eb99a05ddbff1c26413d",
+    "mtime": 1796278150.8883739,
+    "seen": 1796278331.4958203,
+    "ast_hash": "4b364b7478b619d86b88f4d49f4bd01b",
     "semantic_hash": ""
   }
 }

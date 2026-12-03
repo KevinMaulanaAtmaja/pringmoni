@@ -808,7 +808,7 @@
 - `.env.example` ditambah `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` (opsional); dependency `@upstash/redis` ditambahkan.
 - Verifikasi: `npx tsc --noEmit` bersih, ESLint file yang diubah bersih, `npm run build` sukses saat dev server mati, `.next` dibersihkan, `npm run graph:update` sukses.
 - Lanjutan 2026-12-03: L3 diuji runtime dengan Upstash asli (`PING`/`PONG`, `SET`/`GET`/`DEL`), invalidasi lintas klien Redis lolos (versi naik, key baru miss), dan `src/test/unit/lib/cache.test.ts` ditambahkan (miss, hit, fail-open, dependency `laporan`, dedup domain; 6 test).
-- Dependency invalidasi: perubahan `pesanan`, `menu`, `kategori`, `meja`, atau `users` ikut menaikkan versi `laporan`.
+- Dependency invalidasi: `pesanan`/`menu`/`kategori`/`meja`/`users` ikut `laporan`; `menu`/`meja` ikut `dashboard`; `users` ikut `logs`/`shift`/`reservasi`/`pesanan`; `voucher` ikut `reservasi`; `tipeMeja` ikut `pesanan`.
 - Phase 2: `getDashboardStats` + `getDashboardCharts` diparallelkan via `Promise.allSettled`; polling kasir satu action tidak lagi memakai `Promise.all`.
 - Verifikasi akhir: `npx tsc --noEmit` bersih, `npm run lint -- --quiet` 0 error (43 warning), `npx vitest run` 696 passed/1 skipped.
 - Belum: verifikasi manual aplikasi penuh di dev server dan evaluasi hit rate/TTL di produksi.

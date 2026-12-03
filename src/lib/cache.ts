@@ -65,15 +65,20 @@ async function bacaVersi(domain: string): Promise<number> {
 
 /**
  * Domain turunan yang ikut invalid saat domain utama berubah.
- * Laporan merangkum pesanan, menu, kategori, meja, dan user, sehingga cache-nya
- * tidak boleh bertahan setelah salah satu sumber berubah.
+ * - laporan merangkum pesanan/menu/kategori/meja/user.
+ * - dashboard menampilkan nama menu (top menu) dan hitungan status meja.
+ * - log/shift/reservasi/pesanan menampilkan username, jadi rename user ikut invalid.
+ * - reservasi menampilkan kode/nama voucher.
+ * - pesanan menampilkan nama tipe meja.
  */
 const DEPENDENSI_DOMAIN: Record<string, readonly string[]> = {
   pesanan: ["laporan"],
-  menu: ["laporan"],
+  menu: ["laporan", "dashboard"],
   kategori: ["laporan"],
-  meja: ["laporan"],
-  users: ["laporan"],
+  meja: ["laporan", "dashboard"],
+  users: ["laporan", "logs", "shift", "reservasi", "pesanan"],
+  voucher: ["reservasi"],
+  tipeMeja: ["pesanan"],
 }
 
 function perluasDomain(domains: string[]): string[] {

@@ -1,7 +1,7 @@
 # Graph Report - pringmoni  (2026-12-03)
 
 ## Corpus Check
-- 369 files · ~396,717 words
+- 369 files · ~396,815 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
@@ -10,7 +10,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `45fb78f0`
+- Built from commit: `555938da`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -943,7 +943,7 @@ Nodes (3): PROGRESS - Sesi 2026-11-17 (Badge status meja), SELESAI, VERIFIKASI
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `cn()` connect `cn` to `dashboard/loading.tsx`, `page-skeleton.tsx`, `StaleNotificationBell.tsx`, `cart-sheet.tsx`, `[kodeAkses]/page.tsx`, `stok-bahan/page.tsx`, `pindah-meja-sheet.tsx`, `menu-management.tsx`, `app/layout.tsx`, `DashboardClient.tsx`, `pesanan/[id]/page.tsx`?**
-  _High betweenness centrality (0.017) - this node is a cross-community bridge._
+  _High betweenness centrality (0.018) - this node is a cross-community bridge._
 - **Why does `bumpVersi()` connect `bumpVersi` to `stok-bahan.ts`, `logs.ts`, `actions/shift.ts`, `jadwal.ts`, `lib/shift.ts`, `tipe-meja.ts`, `dashboard.ts`, `createLog`, `users.test.ts`, `src_lib_auth_auth`, `actions/voucher.ts`, `actions/refund.ts`, `reservasi-customer.ts`, `ShiftPage`, `menu.ts`, `pesanan.ts`, `meja.ts`?**
   _High betweenness centrality (0.013) - this node is a cross-community bridge._
 - **Why does `createLog()` connect `createLog` to `lib/shift.ts`, `logout.ts`, `actions/shift.ts`, `jadwal.ts`, `tipe-meja.ts`, `dashboard.ts`, `prisma-mock.ts`, `login.ts`, `actions/voucher.ts`, `actions/refund.ts`, `prisma.ts`, `menu.ts`, `pesanan.ts`, `bumpVersi`, `meja.ts`?**
