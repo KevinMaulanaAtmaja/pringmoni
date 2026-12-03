@@ -258,9 +258,9 @@
     "semantic_hash": "18f20267fb11009e3b0be709fa19bcbf"
   },
   "src/app/dashboard/kasir/page.tsx": {
-    "mtime": 1795653684.750828,
-    "seen": 1795705853.1872394,
-    "ast_hash": "5c0b905b7693ade5727710b9104c217a",
+    "mtime": 1796274929.202877,
+    "seen": 1796276609.5431297,
+    "ast_hash": "a3e3c8bea20a5441607f4dd9a89f6e09",
     "semantic_hash": ""
   },
   "src/app/dashboard/kasir/pesanan-baru/[id]/page.tsx": {
@@ -312,9 +312,9 @@
     "semantic_hash": ""
   },
   "src/app/dashboard/page.tsx": {
-    "mtime": 1795861736.537135,
-    "seen": 1795870096.8146708,
-    "ast_hash": "d93a17b5ad80211937097c583e2a61bb",
+    "mtime": 1796274920.0164683,
+    "seen": 1796276609.5431297,
+    "ast_hash": "700a76efd726059f5ade968fd6b6b0b2",
     "semantic_hash": ""
   },
   "src/app/dashboard/pesanan/[id]/page.tsx": {
@@ -720,9 +720,9 @@
     "semantic_hash": ""
   },
   ".opencode/ARCHITECTURE.md": {
-    "mtime": 1796259934.530794,
-    "seen": 1796268625.1215808,
-    "ast_hash": "d1e9ad8d18033d0a86bc57a4481b5f55",
+    "mtime": 1796276530.2637932,
+    "seen": 1796276609.5431297,
+    "ast_hash": "94a5a191519d40568a9ddf3d34734d36",
     "semantic_hash": ""
   },
   ".opencode/CONVENTIONS.md": {
@@ -1044,9 +1044,9 @@
     "semantic_hash": ""
   },
   ".opencode/PROGRESS.md": {
-    "mtime": 1796259956.2950675,
-    "seen": 1796268625.1215808,
-    "ast_hash": "dfe5d8b38d69ade01ab2e0e3c5c1d153",
+    "mtime": 1796276520.0261538,
+    "seen": 1796276609.5431297,
+    "ast_hash": "2e9700420cb1cff606495a118ca8a400",
     "semantic_hash": ""
   },
   "src/app/actions/stok-bahan.ts": {
@@ -2340,15 +2340,21 @@
     "semantic_hash": ""
   },
   "src/lib/cache.ts": {
-    "mtime": 1796141046.1309066,
-    "seen": 1796142332.4762886,
-    "ast_hash": "01786369cfc2260dda0a09a1eff54789",
+    "mtime": 1796274778.5499246,
+    "seen": 1796276609.5431297,
+    "ast_hash": "520a9fc503de01e1a05fa521fce1767a",
     "semantic_hash": ""
   },
   ".opencode/CACHING_PLAN.md": {
-    "mtime": 1796259979.28062,
-    "seen": 1796268625.1215808,
-    "ast_hash": "9d39ac680e828c18526cba676e13c4ce",
+    "mtime": 1796276510.2837267,
+    "seen": 1796276609.5431297,
+    "ast_hash": "362c5b96e1791739ee405552d5166dcd",
+    "semantic_hash": ""
+  },
+  "src/test/unit/lib/cache.test.ts": {
+    "mtime": 1796274878.8385632,
+    "seen": 1796276609.5431297,
+    "ast_hash": "9ea802afdb18eb99a05ddbff1c26413d",
     "semantic_hash": ""
   }
 }

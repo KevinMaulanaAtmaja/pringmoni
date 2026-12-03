@@ -1,6 +1,6 @@
 # CACHING PLAN — Pringmoni
 
-> Status: **implementasi selesai** (branch `feature/be-caching-upstash`). Env Upstash (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`) **opsional**; tanpa env, sistem tetap berjalan (fail-open) memakai cache memori Next.js per-instance.
+> Status: **implementasi selesai + L3 tervalidasi** (branch `feature/be-caching-upstash`). Env Upstash (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`) **opsional**; tanpa env, sistem tetap berjalan (fail-open) memakai cache memori Next.js per-instance.
 >
 > Tujuan: mengurangi beban query DB berulang saat halaman yang sama dikunjungi ulang, terutama di deploy serverless (Vercel) di mana cache proses tidak andal.
 
@@ -27,11 +27,12 @@ Status lapis:
 |-------|--------|---------|
 | L1 React `cache()` | ✅ sebagian | Dipakai untuk dedup per-request `getCustomerMenuData`; bukan wrapper generik karena butuh fungsi stabil. |
 | L2 `unstable_cache` | ✅ semua `cachedJSON` | Aktif tanpa env tambahan. |
-| L3 Upstash Redis | ✅ kode siap, ⚠ belum diuji runtime | Aktif otomatis bila kedua env diisi; perlu uji hit/miss + invalidasi lintas-instance. |
+| L3 Upstash Redis | ✅ aktif, ⚠ sudah diuji runtime | Aktif otomatis bila kedua env diisi; PING/set/get/del dan invalidasi lintas klien sudah lolos. |
 
 Invalidasi:
 - `bumpVersi(domain)` → `INCR pringmoni:cache:ver:<domain>` di Upstash + update memo lokal (5 detik) → seluruh instance miss pada key versi baru.
 - Data volatil (pesanan/dashboard) memakai TTL pendek agar tetap segar walau tanpa bump eksplisit.
+- Domain turunan: perubahan `pesanan`, `menu`, `kategori`, `meja`, atau `users` otomatis ikut menaikkan versi `laporan` agar laporan tidak menampilkan nama/data lama sampai TTL habis.
 
 ### Kenapa bukan `cacheComponents` / `"use cache"`
 Migrasi ke `cacheComponents: true` mengubah model render (data uncached wajib Suspense) — terlalu berisiko untuk app ini. `unstable_cache` masih resmi berfungsi dan cukup. Alternatif lanjutan: `cacheHandlers` (plural) → Upstash untuk `revalidateTag` global, tetapi implementasi handler (stream/tag/soft-tag) jauh lebih kompleks.
@@ -116,9 +117,14 @@ Tanpa env: `cachedJSON` fallback ke query DB (tetap benar, hanya tidak secepat d
 - `npm run graph:update`
 - Manual: muat ulang halaman pesanan/dashboard/customer → query DB hanya pada cache miss; edit menu → katalog customer berubah setelah bump versi.
 - `next build` hanya saat dev server mati.
+- Runtime L3 (2026-12-03): `PING` → `PONG`, `SET`/`GET`/`DEL` key uji berhasil.
+- Invalidasi lintas klien: klien A menyimpan key versi lama, klien B menaikkan versi, klien A membaca versi baru dan key baru miss. Key lama dibersihkan setelah uji.
+- Test cache otomatis: `src/test/unit/lib/cache.test.ts` mencakup miss, hit, fail-open, dependency `laporan`, dan dedup domain.
+- Manual aplikasi (muat ulang halaman + edit menu) belum dijalankan karena membutuhkan dev server aktif; langkahnya tetap di atas.
 
 ## 7. Follow-up
 
-1. Phase 2 selesai; lanjut evaluasi produksi dengan Upstash asli (hit rate, TTL, invalidasi lintas instance).
-2. Optimasi waterfall: gabungkan/parallelkan beberapa action di `useEffect` halaman.
-3. Opsional: `cacheHandlers` → Upstash untuk invalidasi global berbasis tag.
+1. Evaluasi produksi dengan Upstash asli: hit rate, TTL, jumlah command, dan invalidasi lintas instance nyata.
+2. Phase 2 selesai: `getDashboardStats` + `getDashboardCharts` diparallelkan; polling kasir satu action tidak lagi dibungkus `Promise.all`.
+3. Verifikasi manual di dev server: muat ulang dashboard/pesanan/customer dan edit menu untuk memastikan hit/miss + invalidasi bekerja di aplikasi penuh.
+4. Opsional: `cacheHandlers` → Upstash untuk invalidasi global berbasis tag.

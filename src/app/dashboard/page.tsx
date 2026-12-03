@@ -21,29 +21,28 @@ export default async function DashboardPage() {
     }
   } catch {}
 
-  let stats
-  try {
-    stats = await getDashboardStats()
-  } catch {
-    stats = {
-      pesananHariIni: 0,
-      totalPendapatan: 0,
-      mejaKosong: 0,
-      mejaTerpakai: 0,
-      pesananMenunggu: 0,
-      pesananDiproses: 0,
-      itemTerjual: 0,
-      showMeja: true,
-      showPesananDiproses: true,
-    }
-  }
+  const [statsResult, chartsResult] = await Promise.allSettled([
+    getDashboardStats(),
+    getDashboardCharts(),
+  ])
 
-  let charts: Record<string, unknown> = {}
-  try {
-    charts = await getDashboardCharts()
-  } catch {
-    charts = {}
-  }
+  const stats = statsResult.status === "fulfilled"
+    ? statsResult.value
+    : {
+        pesananHariIni: 0,
+        totalPendapatan: 0,
+        mejaKosong: 0,
+        mejaTerpakai: 0,
+        pesananMenunggu: 0,
+        pesananDiproses: 0,
+        itemTerjual: 0,
+        showMeja: true,
+        showPesananDiproses: true,
+      }
+
+  const charts: Record<string, unknown> = chartsResult.status === "fulfilled"
+    ? chartsResult.value
+    : {}
 
   return (
     <div>

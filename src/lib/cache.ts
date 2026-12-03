@@ -63,11 +63,37 @@ async function bacaVersi(domain: string): Promise<number> {
   }
 }
 
+/**
+ * Domain turunan yang ikut invalid saat domain utama berubah.
+ * Laporan merangkum pesanan, menu, kategori, meja, dan user, sehingga cache-nya
+ * tidak boleh bertahan setelah salah satu sumber berubah.
+ */
+const DEPENDENSI_DOMAIN: Record<string, readonly string[]> = {
+  pesanan: ["laporan"],
+  menu: ["laporan"],
+  kategori: ["laporan"],
+  meja: ["laporan"],
+  users: ["laporan"],
+}
+
+function perluasDomain(domains: string[]): string[] {
+  const hasil = new Set<string>()
+
+  const tambah = (domain: string) => {
+    if (hasil.has(domain)) return
+    hasil.add(domain)
+    for (const turunan of DEPENDENSI_DOMAIN[domain] ?? []) tambah(turunan)
+  }
+
+  for (const domain of domains) tambah(domain)
+  return [...hasil]
+}
+
 /** Naikkan versi satu/lebih domain sehingga semua key lama otomatis tidak terpakai. */
 export async function bumpVersi(...domains: string[]): Promise<void> {
   const redis = getRedis()
 
-  for (const domain of domains) {
+  for (const domain of perluasDomain(domains)) {
     let baru = (memoVersi.get(domain)?.nilai ?? 0) + 1
 
     if (redis) {
