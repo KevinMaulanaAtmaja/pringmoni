@@ -21,7 +21,7 @@ vi.mock('@/lib/pusher', () => ({
   ORDERS_CHANNEL: 'orders',
   PESANAN_EVENTS: { orderUpdated: 'order-updated' },
 }))
-vi.mock('next/cache', () => ({ revalidatePath: revalidatePathMock }))
+vi.mock('next/cache', () => ({ revalidatePath: revalidatePathMock, unstable_cache: (fn: unknown) => fn }))
 vi.mock('uploadthing/server', () => ({
   UTApi: class {
     deleteFiles(fileKey: string) {
@@ -49,6 +49,7 @@ function pesananRefund(overrides: Record<string, unknown> = {}) {
       statusPembayaran: 'berhasil',
       statusPesanan: 'diproses',
       totalHarga: 50000,
+      createdAt: new Date(),
     }),
     meja: { nomorMeja: 'K01' },
     refundedBy: { username: 'kasir1' },

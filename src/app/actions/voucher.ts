@@ -4,6 +4,7 @@ import prisma from '@/lib/prisma';
 import { StatusVoucher } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/auth';
+import { cachedJSON, bumpVersi } from '@/lib/cache';
 import { createLog } from '@/lib/log';
 import { hitungPotonganDiskon } from '@/lib/voucher';
 
@@ -77,43 +78,53 @@ function validasiInput(data: VoucherInput): string | null {
 /** Daftar voucher untuk halaman management owner. */
 export async function getVoucherList(): Promise<VoucherWithUsage[]> {
   await requireOwner();
-  const vouchers = await prisma.voucher.findMany({
-    where: { deletedAt: null },
-    include: { _count: { select: { pesanan: true } } },
-    orderBy: { createdAt: 'desc' },
-  });
-  return vouchers.map((v) => ({
-    id: v.id,
-    kode: v.kode,
-    namaVoucher: v.namaVoucher,
-    deskripsi: v.deskripsi,
-    diskonPersen: v.diskonPersen,
-    minimalBelanja: Number(v.minimalBelanja),
-    statusVoucher: v.statusVoucher,
-    createdAt: v.createdAt,
-    updatedAt: v.updatedAt,
-    jumlahDipakai: v._count.pesanan,
-  }));
+  return cachedJSON(
+    { domain: 'voucher', key: 'list', ttl: 120 },
+    async () => {
+      const vouchers = await prisma.voucher.findMany({
+        where: { deletedAt: null },
+        include: { _count: { select: { pesanan: true } } },
+        orderBy: { createdAt: 'desc' },
+      });
+      return vouchers.map((v) => ({
+        id: v.id,
+        kode: v.kode,
+        namaVoucher: v.namaVoucher,
+        deskripsi: v.deskripsi,
+        diskonPersen: v.diskonPersen,
+        minimalBelanja: Number(v.minimalBelanja),
+        statusVoucher: v.statusVoucher,
+        createdAt: v.createdAt,
+        updatedAt: v.updatedAt,
+        jumlahDipakai: v._count.pesanan,
+      }));
+    }
+  );
 }
 
 /** Voucher aktif yang bisa dipilih customer (publik, tanpa auth). */
 export async function getVoucherAktif(): Promise<VoucherPublik[]> {
-  const vouchers = await prisma.voucher.findMany({
-    where: { deletedAt: null, statusVoucher: 'aktif' },
-    select: {
-      id: true,
-      kode: true,
-      namaVoucher: true,
-      deskripsi: true,
-      diskonPersen: true,
-      minimalBelanja: true,
-    },
-    orderBy: { createdAt: 'desc' },
-  });
-  return vouchers.map((v) => ({
-    ...v,
-    minimalBelanja: Number(v.minimalBelanja),
-  }));
+  return cachedJSON(
+    { domain: 'voucher', key: 'aktif', ttl: 120 },
+    async () => {
+      const vouchers = await prisma.voucher.findMany({
+        where: { deletedAt: null, statusVoucher: 'aktif' },
+        select: {
+          id: true,
+          kode: true,
+          namaVoucher: true,
+          deskripsi: true,
+          diskonPersen: true,
+          minimalBelanja: true,
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+      return vouchers.map((v) => ({
+        ...v,
+        minimalBelanja: Number(v.minimalBelanja),
+      }));
+    }
+  );
 }
 
 /**
@@ -190,6 +201,7 @@ export async function createVoucher(data: VoucherInput) {
 
   revalidatePath('/dashboard/menu');
   revalidatePath('/', 'layout');
+  await bumpVersi('voucher');
   return { success: true, id: voucher.id };
 }
 
@@ -223,6 +235,7 @@ export async function updateVoucher(id: number, data: VoucherInput) {
 
   revalidatePath('/dashboard/menu');
   revalidatePath('/', 'layout');
+  await bumpVersi('voucher');
   return { success: true, id: voucher.id };
 }
 
@@ -241,6 +254,7 @@ export async function setStatusVoucher(id: number, status: StatusVoucher) {
 
   revalidatePath('/dashboard/menu');
   revalidatePath('/', 'layout');
+  await bumpVersi('voucher');
   return { success: true };
 }
 
@@ -256,5 +270,6 @@ export async function deleteVoucher(id: number) {
 
   revalidatePath('/dashboard/menu');
   revalidatePath('/', 'layout');
+  await bumpVersi('voucher');
   return { success: true };
 }

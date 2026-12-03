@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const { authMock } = vi.hoisted(() => ({ authMock: vi.fn() }))
 
 vi.mock('@/lib/auth', () => ({ auth: authMock }))
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), unstable_cache: (fn: unknown) => fn }))
 vi.mock('@/lib/prisma', async () => {
   const { prismaMock } = await import('@/test/helpers/prisma-mock')
   return { default: prismaMock }

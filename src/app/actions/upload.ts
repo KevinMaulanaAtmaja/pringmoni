@@ -3,6 +3,7 @@
 import prisma from "@/lib/prisma"
 import { auth } from "@/lib/auth"
 import { revalidatePath } from "next/cache"
+import { bumpVersi } from "@/lib/cache"
 import sharp from "sharp"
 import { v4 as uuidv4 } from "uuid"
 
@@ -83,6 +84,7 @@ export async function uploadMenuFoto(menuId: number, formData: FormData) {
     `
 
     revalidatePath("/dashboard/menu")
+    await bumpVersi('menu')
     return { success: true, fotoUrl }
   } catch (error) {
     console.error("Upload error:", error)

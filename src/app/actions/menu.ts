@@ -5,6 +5,7 @@ import { JenisTagMenu, KategoriMenu, LokasiMenu, StatusMenu } from '@prisma/clie
 import { Prisma } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/auth';
+import { cachedJSON, bumpVersi } from '@/lib/cache';
 import { deleteAllMenuFotos } from './menu-foto';
 import { createLog } from '@/lib/log';
 
@@ -58,6 +59,13 @@ export async function getMenus(): Promise<MenuWithKategori[]> {
   if (!session?.user) {
     throw new Error("Unauthorized")
   }
+  return cachedJSON(
+    { domain: 'menu', key: 'dashboard-list', ttl: 60 },
+    ambilMenus
+  )
+}
+
+async function ambilMenus(): Promise<MenuWithKategori[]> {
   const menus = await prisma.menu.findMany({
     where: { deletedAt: null },
     select: {
@@ -107,10 +115,14 @@ export async function getMenus(): Promise<MenuWithKategori[]> {
 }
 
 export async function getKategoriMenus(): Promise<KategoriMenu[]> {
-  return prisma.kategoriMenu.findMany({
-    where: { deletedAt: null },
-    orderBy: { namaKategori: 'asc' },
-  });
+  return cachedJSON(
+    { domain: 'kategori', key: 'list', ttl: 300 },
+    () =>
+      prisma.kategoriMenu.findMany({
+        where: { deletedAt: null },
+        orderBy: { namaKategori: 'asc' },
+      })
+  );
 }
 
 async function requireOwner() {
@@ -144,11 +156,15 @@ async function tagIdsValid(tagIds: number[] | undefined): Promise<number[]> {
 }
 
 export async function getTagMenus(): Promise<TagMenuInfo[]> {
-  return prisma.tagMenu.findMany({
-    where: { aktif: true, deletedAt: null },
-    select: { id: true, namaTag: true, slug: true, jenis: true },
-    orderBy: { namaTag: 'asc' },
-  })
+  return cachedJSON(
+    { domain: 'tag', key: 'aktif', ttl: 300 },
+    () =>
+      prisma.tagMenu.findMany({
+        where: { aktif: true, deletedAt: null },
+        select: { id: true, namaTag: true, slug: true, jenis: true },
+        orderBy: { namaTag: 'asc' },
+      })
+  );
 }
 
 function slugTag(nama: string): string {
@@ -189,6 +205,7 @@ export async function createTagMenu(data: { namaTag: string; jenis?: JenisTagMen
   }
 
   revalidatePath('/dashboard/menu')
+  await bumpVersi('tag', 'menu')
   return { success: true }
 }
 
@@ -219,6 +236,7 @@ export async function updateTagMenu(id: number, data: { namaTag: string; jenis?:
     },
   })
   revalidatePath('/dashboard/menu')
+  await bumpVersi('tag', 'menu')
   return { success: true }
 }
 
@@ -229,6 +247,7 @@ export async function deleteTagMenu(id: number) {
     data: { deletedAt: new Date(), aktif: false },
   })
   revalidatePath('/dashboard/menu')
+  await bumpVersi('tag', 'menu')
   return { success: true }
 }
 
@@ -270,6 +289,7 @@ export async function createMenu(data: CreateMenuInput) {
     return dibuat
   });
   revalidatePath('/dashboard/menu');
+  await bumpVersi('menu', 'tag');
   // Jangan return row Prisma mentah: `harga` bertipe Decimal dan tidak bisa
   // diserialisasi ke Client Component ("Decimal objects are not supported").
   return { id: menu.id };
@@ -320,6 +340,7 @@ export async function updateMenu(data: UpdateMenuInput) {
     }
   });
   revalidatePath('/dashboard/menu');
+  await bumpVersi('menu', 'tag');
 }
 
 export async function deleteMenu(id: number) {
@@ -333,6 +354,7 @@ export async function deleteMenu(id: number) {
       data: { deletedAt: new Date() },
     });
     revalidatePath('/dashboard/menu');
+    await bumpVersi('menu');
     return { success: true }
   } catch (error) {
     return { error: error instanceof Error ? error.message : "Gagal menghapus menu" }
@@ -346,6 +368,7 @@ export async function toggleStatusMenu(id: number, status: StatusMenu) {
     data: { statusMenu: status },
   });
   revalidatePath('/dashboard/menu');
+  await bumpVersi('menu');
 }
 
 export async function createKategori(data: { namaKategori: string; lokasi?: LokasiMenu; icon?: string | null; pilihanSuhu?: boolean }) {
@@ -384,6 +407,7 @@ export async function createKategori(data: { namaKategori: string; lokasi?: Loka
   }
   
   revalidatePath('/dashboard/menu');
+  await bumpVersi('kategori', 'menu');
   return { success: true };
 }
 
@@ -413,6 +437,7 @@ export async function updateKategori(id: number, data: { namaKategori: string; l
     },
   });
   revalidatePath('/dashboard/menu');
+  await bumpVersi('kategori', 'menu');
   return { success: true };
 }
 
@@ -436,6 +461,7 @@ export async function deleteKategori(id: number) {
     data: { deletedAt: new Date() },
   });
   revalidatePath('/dashboard/menu');
+  await bumpVersi('kategori', 'menu');
   return { success: true };
 }
 
@@ -469,6 +495,7 @@ export async function updateStokMenuHarian(menuId: number, jumlah: number) {
 
   revalidatePath('/dashboard/menu')
   revalidatePath('/dashboard')
+  await bumpVersi('menu')
   return { success: true }
 }
 
@@ -512,6 +539,7 @@ async function applyStokHarian(jumlah: number, kategoriId?: number) {
 
   revalidatePath('/dashboard/menu')
   revalidatePath('/dashboard')
+  await bumpVersi('menu')
   return { success: true }
 }
 

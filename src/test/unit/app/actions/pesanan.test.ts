@@ -28,12 +28,15 @@ vi.mock('@/lib/shift', () => ({
   requireShiftAktif: vi.fn(),
   shiftAktifSlotSekarang: vi.fn(),
 }))
-vi.mock('next/cache', () => ({ revalidatePath: revalidatePathMock }))
+vi.mock('next/cache', () => ({ revalidatePath: revalidatePathMock, unstable_cache: (fn: unknown) => fn }))
 vi.mock('react', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react')>()
   return { ...actual, cache: (fn: unknown) => fn }
 })
-vi.mock('@/app/actions/menu', () => ({ getKategoriMenus: vi.fn() }))
+vi.mock('@/app/actions/menu', () => ({ getKategoriMenus: vi.fn(), getTagMenus: vi.fn() }))
+vi.mock('@/lib/spk/refresh-similarity', () => ({
+  refreshMatriksSimilarity: vi.fn().mockResolvedValue(undefined),
+}))
 vi.mock('@/lib/prisma', async () => {
   const { prismaMock } = await import('@/test/helpers/prisma-mock')
   return { default: prismaMock }
@@ -48,7 +51,7 @@ import {
   pesananFixture,
   voucherFixture,
 } from '@/test/helpers/fixtures'
-import { getKategoriMenus } from '@/app/actions/menu'
+import { getKategoriMenus, getTagMenus } from '@/app/actions/menu'
 import { requireShiftAktif, shiftAktifSlotSekarang } from '@/lib/shift'
 import {
   cancelExpiredOrders,
@@ -586,8 +589,8 @@ describe('getMejaTersediaPindah', () => {
   it('mengembalikan daftar meja kosong dengan tipe dari tipe', async () => {
     prismaMock.pesanan.findFirst.mockResolvedValue({ id: 1 })
     prismaMock.meja.findMany.mockResolvedValue([
-      { id: 2, nomorMeja: 'L01', kapasitas: 6, tokenMeja: 'TOKEN02' },
-      { id: 3, nomorMeja: 'K02', kapasitas: 4, tokenMeja: 'TOKEN03' },
+      { id: 2, nomorMeja: 'L01', kapasitas: 6, tokenMeja: 'TOKEN02', tipeMeja: { namaTipe: 'Lesehan' } },
+      { id: 3, nomorMeja: 'K02', kapasitas: 4, tokenMeja: 'TOKEN03', tipeMeja: { namaTipe: 'Kursi' } },
     ])
 
     const hasil = await getMejaTersediaPindah('TOKEN01')
@@ -731,6 +734,7 @@ describe('getMenusForCustomer', () => {
         statusMenu: 'tersedia',
         stokManual: 5,
         kategori: { namaKategori: 'Makanan', lokasi: 'dapur', pilihanSuhu: 'panas' },
+        menuTags: [],
         menuFoto: [
           { id: 1, fotoUrl: 'a.jpg' },
           { id: 2, fotoUrl: 'b.jpg' },
@@ -744,6 +748,7 @@ describe('getMenusForCustomer', () => {
         statusMenu: 'tersedia',
         stokManual: null,
         kategori: { namaKategori: 'Minuman', lokasi: 'bar', pilihanSuhu: 'dingin' },
+        menuTags: [],
         menuFoto: [],
       },
       {
@@ -754,6 +759,7 @@ describe('getMenusForCustomer', () => {
         statusMenu: 'habis',
         stokManual: 0,
         kategori: { namaKategori: 'Makanan', lokasi: 'dapur', pilihanSuhu: 'panas' },
+        menuTags: [],
         menuFoto: [],
       },
     ])
@@ -783,19 +789,21 @@ describe('getCustomerMenuData', () => {
 
     const hasil = await getCustomerMenuData('TOKEN-X')
 
-    expect(hasil).toEqual({ meja: null, menus: [], kategoris: [] })
+    expect(hasil).toEqual({ meja: null, menus: [], kategoris: [], tags: [] })
     expect(prismaMock.menu.findMany).not.toHaveBeenCalled()
   })
 
   it('menggabungkan meja, menu, dan kategori', async () => {
     prismaMock.menu.findMany.mockResolvedValue([])
     vi.mocked(getKategoriMenus).mockResolvedValue([{ id: 1, namaKategori: 'Makanan' }] as never)
+    vi.mocked(getTagMenus).mockResolvedValue([])
 
     const hasil = await getCustomerMenuData('TOKEN01')
 
     expect(hasil.meja).toMatchObject({ nomorMeja: 'K01' })
     expect(hasil.menus).toEqual([])
     expect(hasil.kategoris).toEqual([{ id: 1, namaKategori: 'Makanan' }])
+    expect(hasil.tags).toEqual([])
   })
 })
 
@@ -817,7 +825,7 @@ describe('getPesananForDashboard', () => {
       barisPesanan({
         id: 2,
         mejaId: 2,
-        meja: { nomorMeja: 'K02' },
+        meja: { nomorMeja: 'K02', tipeMeja: { namaTipe: 'Kursi' } },
         waiter: { username: 'waiter1' },
         kasir: null,
         createdAt: new Date('2026-11-05T02:00:00.000Z'),
@@ -848,7 +856,7 @@ describe('getPesananForDashboard', () => {
       namaPelanggan: null,
     })
     expect(daftar[1]).toMatchObject({
-      tipeMeja: 'kursi',
+      tipeMeja: 'Kursi',
       waiterUsername: 'waiter1',
       kasirUsername: null,
       updatedAt: '2026-11-05T02:30:00.000Z',

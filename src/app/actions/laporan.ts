@@ -3,6 +3,7 @@
 import prisma from "@/lib/prisma"
 import { Prisma } from "@prisma/client"
 import { auth } from "@/lib/auth"
+import { cachedJSON } from "@/lib/cache"
 import type { ItemLaporanPesanan, MenuTerlaris, GrafikPoint, PerbandinganData, KategoriAnalisis, AnalisisTambahan, BandingData } from "@/types"
 
 type PesananWithRelations = Prisma.PesananGetPayload<{
@@ -594,6 +595,13 @@ export async function getLaporanAll(
     }
   }
 
+  return cachedJSON(
+    { domain: 'laporan', key: `all:${periode}:${dateStr}`, ttl: 120 },
+    () => ambilLaporanAll(periode, dateStr)
+  )
+}
+
+async function ambilLaporanAll(periode: string, dateStr: string) {
   const [pendapatan, menus, kasir, grafik, perbandingan, kategori, analisis] = await Promise.all([
     getLaporanPendapatan(periode, dateStr),
     getLaporanMenuTerlaris(periode, dateStr),
@@ -630,6 +638,21 @@ export async function getLaporanBanding(
     return { periode1: kosong, periode2: kosong }
   }
 
+  return cachedJSON(
+    {
+      domain: 'laporan',
+      key: `banding:${periode}:${dateStr1}:${dateStr2}`,
+      ttl: 300,
+    },
+    () => ambilLaporanBanding(periode, dateStr1, dateStr2)
+  )
+}
+
+async function ambilLaporanBanding(
+  periode: string,
+  dateStr1: string,
+  dateStr2: string
+): Promise<{ periode1: BandingData; periode2: BandingData }> {
   const fetchOne = async (dateStr: string) => {
     const { startDate, endDate, label } = getDateRange(periode, dateStr)
     const prev = getPreviousDateRange(periode, dateStr)

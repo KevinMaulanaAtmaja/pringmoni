@@ -799,3 +799,12 @@
 - Tombol utama owner menjadi **Tambah jadwal manual**. Dialog memakai placeholder contoh, label jam mulai/selesai, bantuan singkat untuk 24:00, dan penjelasan status slot.
 - `ShiftKasirPanel`: saran uang awal dipindah seluruhnya ke dalam dialog buka shift sebagai pilihan opsional; input utama diberi label **Uang di laci** dan duplikat nominal dihapus.
 - Hak akses dan logika server tidak berubah. Verifikasi: `npm run lint -- --quiet` 0 error (44 warning lama), `npx tsc --noEmit` bersih, `npm run graph:update` sukses. `npm run build` tetap dilewati karena dev server aktif.
+
+## 2026-12-03 - Caching server actions (L1/L2/L3)
+- `src/lib/cache.ts`: `cachedJSON` (L2 `unstable_cache` + L3 Upstash opsional) dan `bumpVersi`/versi domain; fail-open tanpa env Upstash.
+- Domain ter-cache: menu/kategori/tag/voucher, pesanan/dashboard/kasir, users, meja/tipeMeja, stok, logs, shift, reservasi, laporan, pengaturan.
+- Invalidasi ditambahkan pada mutasi terkait, termasuk bump `meja` saat status meja berubah dan bump `voucher` saat pesanan dibuat.
+- Fungsi yang sengaja tidak di-cache didokumentasikan di `.opencode/CACHING_PLAN.md` (validasi voucher, lookup meja by token, info pembayaran, shift/kas, notifikasi berside-effect, data reservasi customer).
+- `.env.example` ditambah `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` (opsional); dependency `@upstash/redis` ditambahkan.
+- Verifikasi: `npx tsc --noEmit` bersih, ESLint file yang diubah bersih, `npm run build` sukses saat dev server mati, `.next` dibersihkan, `npm run graph:update` sukses.
+- Belum: uji runtime dengan Upstash asli, uji invalidasi lintas-instance, dan test caching (test tidak dibuat/dijalankan sesuai batasan).

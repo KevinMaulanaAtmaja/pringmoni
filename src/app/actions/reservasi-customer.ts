@@ -13,6 +13,7 @@ import {
 import prisma from "@/lib/prisma"
 import { hitungRincianDp } from "@/lib/dp"
 import { createLogNoSession } from "@/lib/log"
+import { bumpVersi } from "@/lib/cache"
 import { triggerPusher, ORDERS_CHANNEL } from "@/lib/pusher"
 import {
   getExpiryJam,
@@ -574,6 +575,7 @@ export async function createReservasiCustomer(data: CreateReservasiCustomerInput
 
   revalidatePath("/dashboard/reservasi")
   revalidatePath("/dashboard/meja")
+  await bumpVersi('reservasi', 'meja')
 
   return {
     success: true as const,

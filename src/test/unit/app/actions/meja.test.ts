@@ -9,7 +9,7 @@ const { authMock, createLogMock, revalidatePathMock, randomUuidMock } = vi.hoist
 
 vi.mock('@/lib/auth', () => ({ auth: authMock }))
 vi.mock('@/lib/log', () => ({ createLog: createLogMock }))
-vi.mock('next/cache', () => ({ revalidatePath: revalidatePathMock }))
+vi.mock('next/cache', () => ({ revalidatePath: revalidatePathMock, unstable_cache: (fn: unknown) => fn }))
 vi.mock('@/lib/prisma', async () => {
   const { prismaMock } = await import('@/test/helpers/prisma-mock')
   return { default: prismaMock }

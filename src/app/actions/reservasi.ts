@@ -3,6 +3,7 @@
 import prisma from "@/lib/prisma"
 import { revalidatePath } from "next/cache"
 import { auth } from "@/lib/auth"
+import { cachedJSON, bumpVersi } from "@/lib/cache"
 import { createLog } from "@/lib/log"
 import { expireReservasiLazy, getExpiryJam } from "@/lib/reservasi"
 import {
@@ -218,6 +219,7 @@ export async function createReservasi(data: CreateReservasiData) {
   )
 
   revalidatePath("/dashboard/reservasi")
+  await bumpVersi('reservasi', 'meja')
   revalidatePath("/dashboard/kasir")
   revalidatePath("/dashboard/meja")
   revalidatePath("/dashboard/pesanan")
@@ -236,6 +238,13 @@ export async function getReservasi(filters?: { status?: string }) {
   const authResult = await requireReservasiRole()
   if ("error" in authResult) return authResult
 
+  return cachedJSON(
+    { domain: 'reservasi', key: `list:${filters?.status ?? 'all'}`, ttl: 15 },
+    () => ambilReservasi(filters)
+  )
+}
+
+async function ambilReservasi(filters?: { status?: string }) {
   const where: Prisma.ReservasiWhereInput = {}
   if (filters?.status && filters.status !== "all") {
     where.statusReservasi = filters.status as StatusReservasi
@@ -460,6 +469,7 @@ export async function confirmKedatanganReservasi(reservasiId: number) {
   await triggerPusher(ORDERS_CHANNEL, PESANAN_EVENTS.newOrder, {})
 
   revalidatePath("/dashboard/reservasi")
+  await bumpVersi('reservasi', 'meja', 'pesanan', 'dashboard')
   revalidatePath("/dashboard/kasir")
   revalidatePath("/dashboard/meja")
   revalidatePath("/dashboard/pesanan")
@@ -519,6 +529,7 @@ export async function cancelReservasi(reservasiId: number, alasan?: string) {
   )
 
   revalidatePath("/dashboard/reservasi")
+  await bumpVersi('reservasi', 'meja')
   revalidatePath("/dashboard/kasir")
   revalidatePath("/dashboard/meja")
   revalidatePath("/dashboard/pesanan")
@@ -538,6 +549,7 @@ export async function expireReservasi() {
   )
 
   revalidatePath("/dashboard/reservasi")
+  await bumpVersi('reservasi', 'meja')
   revalidatePath("/dashboard/meja")
 
   return { success: true, count }
@@ -581,6 +593,7 @@ export async function verifikasiDpCustomer(reservasiId: number) {
   )
 
   revalidatePath("/dashboard/reservasi")
+  await bumpVersi('reservasi', 'meja')
   return { success: true }
 }
 
@@ -588,6 +601,13 @@ export async function getMejaUntukReservasi() {
   const authResult = await requireReservasiRole()
   if ("error" in authResult) return authResult
 
+  return cachedJSON(
+    { domain: 'reservasi', key: 'meja', ttl: 15 },
+    ambilMejaUntukReservasi
+  )
+}
+
+async function ambilMejaUntukReservasi() {
   const meja = await prisma.meja.findMany({
     where: { deletedAt: null, statusMeja: StatusMeja.kosong },
     orderBy: { nomorMeja: "asc" },

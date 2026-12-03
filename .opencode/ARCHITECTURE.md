@@ -228,3 +228,20 @@ Komponen `ConnectionGuard` dipasang sekali di root layout (`src/app/layout.tsx`)
 | `src/app/global-error.tsx` | Fallback root layout (memakai inline style karena menggantikan layout + CSS). |
 
 Alur: koneksi putus / server action gagal → `laporkanKoneksiPutus()` atau event browser → `ConnectionGuard` membuka dialog. Error render yang tidak tertangkap ditangani `error.tsx` → fallback ramah pengguna, bukan halaman error Next.js. Halaman customer membedakan token tidak valid (dialog "Token Tidak Valid" dengan scan QR / input manual) dari kegagalan jaringan (popup koneksi). Halaman reservasi (form, DP upload, cek status) memakai pola yang sama.
+
+## 10. Caching Layer
+
+Fokus: mengurangi query DB berulang dari server actions yang dipanggil di `useEffect` (action = POST, sehingga tidak memakai Data Cache/Router Cache Next.js secara otomatis).
+
+| Lapis | Implementasi | Cakupan |
+|-------|--------------|---------|
+| L1 | React `cache()` | Dedup per-request untuk read murni, mis. `getCustomerMenuData` yang dipanggil SSR + effect pada request yang sama. |
+| L2 | `unstable_cache` (`src/lib/cache.ts`) | Cache lintas-request per-instance; key memuat versi domain. |
+| L3 | Upstash Redis (`@upstash/redis`, opsional) | Cache bersama lintas-instance/cold start; aktif bila `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` diisi. Tanpa env, fail-open ke L2/DB. |
+
+- Key: `pringmoni:cache:<domain>:v<versi>:<key>`.
+- Invalidasi: `bumpVersi(domain)` menaikkan `pringmoni:cache:ver:<domain>` di Redis + memo lokal 5 detik; key lama otomatis tidak terpakai. Data volatil juga memakai TTL pendek.
+- Auth selalu di luar cache: `auth()`/`cookies()` dicek dulu, lalu argumen (`role`, filter, token) masuk key.
+- Domain yang di-cache: `menu`, `kategori`, `tag`, `voucher`, `pesanan`, `dashboard`, `kasir` (domain `pesanan`), `users`, `meja`, `tipeMeja`, `stok`, `logs`, `shift`, `reservasi`, `laporan`, `pengaturan`.
+- Sengaja tidak di-cache: validasi voucher, lookup meja by token, ketersediaan meja pindah, info pembayaran, shift aktif/kas keluar/sisa pesanan, notifikasi yang memanggil sweep, dan data reservasi customer (akurasi/privasi/side-effect). Detail: `.opencode/CACHING_PLAN.md`.
+- Catatan: `Date` yang masuk cache terserialisasi menjadi string; konsumen yang memakai field Date harus menerima `Date | string` atau memformat ulang.

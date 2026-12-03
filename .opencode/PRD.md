@@ -201,13 +201,15 @@
 
 | PBI | Deskripsi | Status |
 |-----|----------|--------|
-| PBI-9.1 | Caching | Todo |
+| PBI-9.1 | Caching | Done |
 | PBI-9.2 | Realtime | Todo |
 | PBI-9.3 | Pengujian Ramadhan (50 orang) | Todo |
 | PBI-9.4 | Data uji menu (contoh: Abi Coffee) | Todo |
 | PBI-9.5 | Peringatan koneksi terputus via popup global (semua role & customer) | Done |
 
 > Catatan PBI-9.5: popup **Koneksi Terputus** tampil otomatis di semua halaman saat browser offline (`online`/`offline`) maupun saat server action gagal karena jaringan. Berlaku untuk seluruh role dashboard (OWNER/CASHIER/WAITER/KITCHEN/GUDANG), customer dine-in, dan reservasi. Tombol **Coba Lagi** memuat ulang halaman; **Tutup Sementara** menyembunyikan popup (muncul lagi saat berpindah halaman selagi offline). Error tak tertangani kini memakai fallback ramah pengguna (`error.tsx` root + dashboard, `global-error.tsx`) bukan halaman error Next.js. Token meja tidak valid dan gagal memuat reservasi ditampilkan sebagai dialog, bukan kartu inline. Sumber: `src/components/layout/ConnectionGuard.tsx`, `src/lib/koneksi.ts`, `src/components/layout/KoneksiErrorFallback.tsx`.
+
+> Catatan PBI-9.1: caching data read-heavy di server actions memakai `src/lib/cache.ts` — L1 React `cache()` untuk dedup per-request (mis. `getCustomerMenuData`), L2 `unstable_cache` lintas-request per-instance, dan L3 Upstash Redis opsional untuk lintas-instance/cold start. Invalidasi memakai versi domain (`bumpVersi`) + TTL pendek untuk data volatil; tanpa env Upstash tetap berjalan (fail-open). Detail: `.opencode/CACHING_PLAN.md`.
 
 ### Modul 10: Voucher & Diskon
 *Fitur prioritas. Detail user story & spesifikasi menyusul.*

@@ -30,6 +30,7 @@
         "@radix-ui/react-dialog": "^1.1.15",
         "@react-pdf/renderer": "^4.3.2",
         "@uploadthing/react": "^7.3.3",
+        "@upstash/redis": "^1.41.1",
         "bcryptjs": "^3.0.3",
         "class-variance-authority": "^0.7.1",
         "cloudinary": "^2.10.0",

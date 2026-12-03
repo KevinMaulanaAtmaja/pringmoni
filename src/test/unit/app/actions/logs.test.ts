@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const { authMock } = vi.hoisted(() => ({ authMock: vi.fn() }))
 
 vi.mock('@/lib/auth', () => ({ auth: authMock }))
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), unstable_cache: (fn: unknown) => fn }))
 vi.mock('@/lib/prisma', async () => {
   const { prismaMock } = await import('@/test/helpers/prisma-mock')
   return { default: prismaMock }
@@ -113,19 +114,25 @@ describe('getLogs', () => {
     )
   })
 
-  it('tidak memfilter aksi untuk kategori berisi banyak nilai', async () => {
+  it('tetap membatasi aksi ke allowlist untuk kategori berisi banyak nilai', async () => {
     await getLogs({ aksi: 'Auth' })
 
     expect(prismaMock.logs.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: {} })
+      expect.objectContaining({
+        where: {
+          aksi: { in: expect.arrayContaining(['LOGIN', 'LOGOUT', 'RESET_PASSWORD']) },
+        },
+      })
     )
   })
 
-  it('mengabaikan filter "Semua"', async () => {
+  it('mengabaikan filter "Semua" namun tetap memakai allowlist', async () => {
     await getLogs({ aksi: 'Semua' })
 
     expect(prismaMock.logs.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: {} })
+      expect.objectContaining({
+        where: { aksi: { in: expect.arrayContaining(['LOGIN', 'PROCESS_PAYMENT']) } },
+      })
     )
   })
 
@@ -134,7 +141,10 @@ describe('getLogs', () => {
 
     expect(prismaMock.logs.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { keterangan: { contains: 'budi', mode: 'insensitive' } },
+        where: expect.objectContaining({
+          aksi: { in: expect.any(Array) },
+          keterangan: { contains: 'budi', mode: 'insensitive' },
+        }),
       })
     )
   })
