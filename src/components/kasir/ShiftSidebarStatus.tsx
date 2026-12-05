@@ -1,9 +1,9 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
 import { LockKeyhole, Wallet } from "lucide-react"
 import { getShiftAktif } from "@/app/actions/shift"
+import { useLiveAction } from "@/hooks/use-live-action"
 import type { ShiftAktif } from "@/types"
 
 const rupiah = (n: number) => `Rp${Math.round(n).toLocaleString("id-ID")}`
@@ -23,27 +23,16 @@ function jamLabel(iso: string): string {
  * untuk role kasir.
  */
 export function ShiftSidebarStatus({ collapsed }: { collapsed?: boolean }) {
-  const [shift, setShift] = useState<ShiftAktif | null>(null)
-  const [sudahMuat, setSudahMuat] = useState(false)
-
-  const muat = useCallback(async () => {
-    try {
+  const { data: shift, loaded } = useLiveAction<ShiftAktif | null>(
+    "shift:aktif",
+    async () => {
       const hasil = await getShiftAktif()
-      setShift('error' in hasil ? null : hasil.shift)
-    } catch {
-      setShift(null)
-    } finally {
-      setSudahMuat(true)
-    }
-  }, [])
+      return "error" in hasil ? null : hasil.shift
+    },
+    { intervalMs: 30000 }
+  )
 
-  useEffect(() => {
-    muat()
-    const interval = setInterval(muat, 30000)
-    return () => clearInterval(interval)
-  }, [muat])
-
-  if (!sudahMuat) return null
+  if (!loaded) return null
 
   const aktif = Boolean(shift)
 
