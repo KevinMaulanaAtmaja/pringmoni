@@ -2,6 +2,7 @@
 
 import prisma from "@/lib/prisma"
 import { revalidatePath } from "next/cache"
+import { bumpVersi, cachedJSON } from "@/lib/cache"
 import { auth } from "@/lib/auth"
 import { createLog } from "@/lib/log"
 import { triggerPusher, ORDERS_CHANNEL, PESANAN_EVENTS } from "@/lib/pusher"
@@ -22,7 +23,7 @@ export interface RefundInfo {
   statusPembayaran: string
   metodePembayaran: string | null
   refundCatatan: string | null
-  refundedAt: Date | null
+  refundedAt: Date | string | null
   refundedByUsername: string | null
   bukti: Array<{ id: number; fotoUrl: string; fileKey: string | null }>
 }
@@ -44,6 +45,13 @@ export async function getRefundInfo(pesananId: number) {
     return { error: "Unauthorized" }
   }
 
+  return cachedJSON(
+    { domain: 'pesanan', key: `refund:${pesananId}`, ttl: 10 },
+    () => ambilRefundInfo(pesananId)
+  )
+}
+
+async function ambilRefundInfo(pesananId: number) {
   const pesanan = await prisma.pesanan.findFirst({
     where: { id: pesananId, deletedAt: null },
     include: {
@@ -150,6 +158,7 @@ export async function ajukanRefund(
 
     revalidatePath("/dashboard/kasir")
     revalidatePath("/dashboard/pesanan")
+    await bumpVersi('pesanan', 'dashboard')
 
     return { success: true }
   } catch (error) {
@@ -181,5 +190,6 @@ export async function deleteRefundBukti(buktiId: number) {
   await prisma.refundBukti.delete({ where: { id: buktiId } })
 
   revalidatePath("/dashboard/kasir")
+  await bumpVersi('pesanan')
   return { success: true }
 }

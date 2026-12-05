@@ -1,0 +1,247 @@
+-- Tambahan tag, relasi menu-tag, deskripsi, dan detail masakan.
+-- Sifatnya additive: INSERT ... ON CONFLICT DO NOTHING + UPDATE bersyarat.
+-- Tidak ada DELETE/TRUNCATE/reset database.
+-- RINGKASAN SUMBER: sambal tempong & gudeg (detik.com), ayam kesrut (DJKI KI Komunal),
+-- es joshua (Cookpad), mie Bangladesh (Antara News), dimsum mentai (Suara),
+-- taro matcha (Tenzotea), tahu walik (IDN Times / Nibble).
+
+INSERT INTO tag_menu (nama_tag, slug, jenis)
+VALUES
+  ('Nasi', 'nasi', 'bahan'),
+  ('Mie', 'mie', 'bahan'),
+  ('Cumi', 'cumi', 'bahan'),
+  ('Ikan', 'ikan', 'bahan'),
+  ('Bebek', 'bebek', 'bahan'),
+  ('Susu', 'susu', 'bahan'),
+  ('Terasi', 'terasi', 'bahan'),
+  ('Lada Hitam', 'lada-hitam', 'bahan'),
+  ('Kangkung', 'kangkung', 'bahan'),
+  ('Tauge', 'tauge', 'bahan'),
+  ('Nangka', 'nangka', 'bahan'),
+  ('Tape', 'tape', 'bahan'),
+  ('Taro', 'taro', 'bahan'),
+  ('Matcha', 'matcha', 'bahan'),
+  ('Soda', 'soda', 'bahan'),
+  ('Es Krim', 'es-krim', 'bahan'),
+  ('Mentai', 'mentai', 'bahan'),
+  ('Buah', 'buah', 'bahan'),
+  ('Sayuran', 'sayuran', 'bahan'),
+  ('Bakso', 'bakso', 'bahan'),
+  ('Sosis', 'sosis', 'bahan'),
+  ('Roti', 'roti', 'bahan'),
+  ('Creamy', 'creamy', 'rasa'),
+  ('Pahit', 'pahit', 'rasa'),
+  ('Asin', 'asin', 'rasa'),
+  ('Umami', 'umami', 'rasa'),
+  ('Krispi', 'krispi', 'karakter'),
+  ('Kenyal', 'kenyal', 'karakter'),
+  ('Empuk', 'empuk', 'karakter'),
+  ('Goreng', 'goreng', 'karakter'),
+  ('Bakar', 'bakar', 'karakter'),
+  ('Kukus', 'kukus', 'karakter'),
+  ('Nyemek', 'nyemek', 'karakter'),
+  ('Berempah', 'berempah', 'karakter'),
+  ('Khas Banyuwangi', 'khas-banyuwangi', 'lainnya'),
+  ('Khas Jogja', 'khas-jogja', 'lainnya'),
+  ('Khas Medan', 'khas-medan', 'lainnya'),
+  ('Khas Tiongkok', 'khas-tiongkok', 'lainnya'),
+  ('Khas Jepang', 'khas-jepang', 'lainnya'),
+  ('Kafe', 'kafe', 'lainnya'),
+  ('Takjil', 'takjil', 'lainnya')
+ON CONFLICT (nama_tag) DO NOTHING;
+
+WITH d(id, lama, baru) AS (
+  VALUES
+    (1, 'Nasi goreng dengan menu yang spesial', 'Nasi goreng spesial dengan telur, ayam suwir, wortel, dan daun bawang; bumbu kecap manis gurih, disajikan hangat.'),
+    (32, 'minuman segar dengan perpaduan rasa manis dan sensasi unik, cocok untuk pecinta minuman dingin', 'Es joshua: minuman soda manis khas warkop berupa minuman bersoda rasa buah dicampur susu kental manis dan es batu.'),
+    (37, 'memiliki rasa manis ringan dan sangat menyegarkan, cocok untuk menghilangkan dahaga', 'Jus semangka segar dibuat dari buah semangka yang manis ringan, cocok menghilangkan dahaga.'),
+    (38, 'terasa lembut, manis, dan memberikan sensasi segar saat diminum', 'Jus melon segar dengan rasa lembut dan manis alami dari buah melon.'),
+    (39, 'kaya rasa, sedikit kental, dan dikenal baik untuk kesehatan karena mengandung vitamin tinggi', 'Jus jambu yang kental dan kaya vitamin, manis segar dengan aroma khas buah jambu.'),
+    (52, NULL, 'Nasi gudeg khas Yogyakarta: nangka muda dimasak lama dengan santan, gula merah, dan rempah, disajikan bersama telur rebus, ayam, tahu, serta kuah areh.'),
+    (53, 'Pedas manis', 'Ikan bakar pilihan dengan bumbu cabai, kecap, dan rempah; rasa pedas manis dengan aroma bakaran yang khas.'),
+    (54, 'mie nyemek dengan telur omega cocok untuk bulking', 'Mie Bangladesh ala warkop Medan: mie nyemek berbumbu rempah khas Aceh dengan telur setengah matang yang creamy, pedas gurih, dan hangat.'),
+    (70, 'Donut goreng dengan gula months', 'Donut goreng berbalut taburan gula pasir, manis dan lembut di dalam.'),
+    (129, NULL, 'Cappuccino dengan espresso, susu steamed, dan buih foam; pahit lembut dan creamy, tersedia hangat maupun dingin.')
+)
+UPDATE menu m
+SET deskripsi = d.baru
+FROM d
+WHERE m.id = d.id
+  AND m.deleted_at IS NULL
+  AND (m.deskripsi IS NULL OR m.deskripsi = d.lama);
+
+WITH d(id, detail) AS (
+  VALUES
+    (1, 'Nasi goreng dengan telur, ayam suwir, wortel, daun bawang, dan kecap manis; gurih manis, hangat.'),
+    (2, 'Nasi goreng Jawa dengan bawang, terasi, kemiri, daun jeruk, dan kecap manis; gurih bumbu ulek.'),
+    (3, 'Nasi goreng dengan udang, cumi, bakso ikan, telur, dan sayuran; gurih seafood segar.'),
+    (4, 'Nasi putih dengan sayur rebus, tahu, tempe, cabai rawit, tomat, dan terasi; sambal tempong pedas asam segar khas Banyuwangi.'),
+    (5, 'Nasi tempong lengkap dengan ayam kampung goreng bumbu kuning, tahu, tempe, sayur rebus, dan sambal pedas khas Banyuwangi.'),
+    (6, 'Nasi tempong dengan ayam potong goreng empuk berbumbu, tahu, tempe, sayur rebus, dan sambal pedas.'),
+    (7, 'Mie kuning kenyal dengan telur, suwiran ayam, wortel, dan sayuran; bumbu goreng gurih.'),
+    (8, 'Mie goreng dengan udang, cumi, telur, dan sayuran; rasa gurih seafood segar.'),
+    (9, 'Ayam kampung diungkep kunyit, kemiri, daun jeruk, lalu digoreng; gurih berempah.'),
+    (10, 'Ayam potong goreng tepung, krispi di luar dan empuk juicy di dalam.'),
+    (11, 'Ayam goreng tepung krispi digeprek dengan sambal cabai bawang yang pedas.'),
+    (12, 'Ayam kampung dibakar dengan olesan kecap dan rempah; manis gurih beraroma asap.'),
+    (13, 'Ayam potong dibakar dengan bumbu kecap manis yang meresap; empuk dan gurih.'),
+    (14, 'Kuah bening ayam kampung dengan cabai, tomat, belimbing wuluh, dan terasi; asam pedas segar khas Banyuwangi.'),
+    (15, 'Udang goreng krispi dibalut saus telur asin yang gurih, asin, dan creamy.'),
+    (16, 'Udang segar dibakar dengan bumbu rempah kecap; manis alami dan gurih.'),
+    (17, 'Bebek diungkep kunyit, kemiri, dan rempah lama lalu digoreng garing; disajikan dengan sambal korek pedas.'),
+    (18, 'Bebek empuk dibakar dengan bumbu kecap rempah; manis gurih beraroma asap.'),
+    (19, 'Iga sapi empuk dibakar dengan saus BBQ atau bumbu kecap; manis gurih.'),
+    (20, 'Irisan sapi ditumis dengan lada hitam, paprika, dan bawang; pedas hangat gurih.'),
+    (21, 'Ayam goreng tepung krispi disiram saus asam manis dengan potongan sayuran.'),
+    (22, 'Tumisan wortel, kembang kol, sawi, jamur, ayam, dan bakso; gurih ringan.'),
+    (23, 'Kangkung segar ditumis cepat dengan bawang putih dan terasi; gurih ringan.'),
+    (24, 'Tauge renyah ditumis dengan bawang putih dan cabai; pedas segar.'),
+    (25, 'Aneka sayuran hijau ditumis dengan bawang; gurih ringan.'),
+    (26, 'Teh hangat atau dingin, manis dan segar; klasik pendamping makan.'),
+    (27, 'Minuman jeruk hangat atau dingin; manis asam menyegarkan.'),
+    (28, 'Teh dan lemon hangat atau dingin; asam segar dengan sedikit manis.'),
+    (29, 'Teh susu hangat atau dingin; creamy, lembut, dan manis.'),
+    (30, 'Minuman cokelat malt hangat atau dingin; manis creamy.'),
+    (31, 'Espresso dengan susu berbusa; pahit lembut dan creamy.'),
+    (32, 'Minuman soda rasa buah dengan susu kental manis dan es; manis creamy dingin khas warkop.'),
+    (33, 'Air soda dicampur susu kental manis dan sirup cocopandan; manis creamy dan dingin.'),
+    (34, 'Tape ketan dicampur susu kental manis, sirup, dan es; manis creamy dengan aroma tape.'),
+    (35, 'Kopi seduhan tanpa susu; pahit kuat dengan aroma khas.'),
+    (36, 'Kopi dan susu hangat atau dingin; creamy, lembut, dan manis.'),
+    (37, 'Jus buah semangka; manis ringan, segar, dingin.'),
+    (38, 'Jus buah melon; lembut, manis, segar, dingin.'),
+    (39, 'Jus buah jambu; kental, manis segar, kaya vitamin.'),
+    (40, 'Jus buah mangga; manis kuat, lembut, aroma khas mangga.'),
+    (41, 'Jus buah alpukat; creamy, lembut, manis, mengenyangkan.'),
+    (42, 'Potongan kentang goreng kuning keemasan; krispi di luar, empuk di dalam, sedikit asin.'),
+    (43, 'Sosis goreng atau bakar hangat dengan saus sambal atau mayones; gurih.'),
+    (44, 'Tahu pong dibalik dan diisi adonan ayam tapioka lalu digoreng; krispi kenyal gurih khas Banyuwangi.'),
+    (45, 'Tahu goreng hangat dengan cocolan petis udang; manis gurih.'),
+    (46, 'Dimsum kukus isi ayam, udang, dan wortel; lembut gurih, disajikan dengan chili oil.'),
+    (47, 'Dimsum kukus isi ayam dan udang dengan saus mentai keju yang creamy, dipanggang sebentar.'),
+    (48, 'Singkong empuk digoreng gurih dengan taburan keju parut; asin gurih.'),
+    (49, 'Camilan tapioka digoreng; kenyal di dalam, krispi di luar, disajikan dengan sambal rujak pedas manis.'),
+    (50, 'Roti pipih berlapis khas Timur Tengah; hangat, krispi tipis, cocok original atau topping manis.'),
+    (51, 'Pisang berbalut tepung roti digoreng renyah dengan topping cokelat atau keju; manis.'),
+    (52, 'Nangka muda dimasak lama dengan santan, gula merah, kemiri, dan daun salam; manis gurih dengan kuah areh, telur, ayam, dan tahu.'),
+    (53, 'Ikan dibakar dengan bumbu cabai dan kecap; pedas manis gurih beraroma asap.'),
+    (54, 'Mie instan nyemek dengan bumbu rempah khas Medan, telur setengah matang, dan sawi; pedas gurih creamy.'),
+    (56, 'Single shot espresso house blend; pahit kuat, hangat, aroma kopi khas.'),
+    (57, 'Espresso dicampur air panas; pahit ringan, hangat, rasa kopi klasik.'),
+    (58, 'Espresso dengan susu steamed dan foam; pahit lembut dan creamy.'),
+    (59, 'Espresso dengan susu dan gula aren; manis karamel creamy.'),
+    (60, 'Espresso dengan susu steamed; lembut dan creamy.'),
+    (61, 'Espresso, cokelat, dan susu steamed; manis cokelat creamy.'),
+    (62, 'Matcha premium dikocok dengan air panas dan susu steamed; umami pahit lembut creamy.'),
+    (63, 'Espresso dituang ke atas es; pahit segar dan dingin.'),
+    (64, 'Matcha premium dengan susu dan es; pahit lembut creamy dingin.'),
+    (65, 'Teh dingin dimanis; segar dan manis.'),
+    (66, 'Milk tea taro dengan susu fresh; manis creamy bernuansa taro.'),
+    (67, 'Es krim vanila disiram espresso panas; manis dingin bertemu pahit hangat.'),
+    (68, 'Croissant mentega dipanggang oven fresh; krispi berlapis dan hangat.'),
+    (69, 'Bolu kukus khas Pringsewu; manis, empuk, lembut.'),
+    (70, 'Donut goreng ditaburi gula pasir; manis dan lembut.'),
+    (71, 'Roti gambang diisi ayam; gurih hangat, lembut.'),
+    (104, 'Nasi, sup ayam berkuah, sayur lodeh santan, dan es teh manis; lengkap untuk berbuka.'),
+    (105, 'Nasi, telur balado pedas, sayur asinan, dan es teh manis; ringan untuk berbuka.'),
+    (106, 'Nasi goreng, telur mata sapi, sop berkuah, dan kopi; hangat dan mengenyangkan untuk sahur.'),
+    (107, 'Nasi, kare ayam santan berkuah, sup, dan es campur manis dingin.'),
+    (129, 'Espresso, susu steamed, dan foam; pahit lembut, creamy, hangat atau dingin.')
+)
+UPDATE menu m
+SET detail_menu = d.detail
+FROM d
+WHERE m.id = d.id
+  AND m.deleted_at IS NULL
+  AND (m.detail_menu IS NULL OR btrim(m.detail_menu) = '');
+
+WITH p(menu_id, slugs) AS (
+  VALUES
+    (1, ARRAY['nasi', 'ayam', 'telur', 'goreng', 'gurih', 'hangat']),
+    (2, ARRAY['nasi', 'bawang', 'terasi', 'kemiri', 'goreng', 'manis', 'gurih']),
+    (3, ARRAY['nasi', 'udang', 'cumi', 'bakso', 'goreng', 'gurih', 'segar']),
+    (4, ARRAY['nasi', 'tahu', 'tempe', 'cabai', 'tomat', 'terasi', 'pedas', 'segar', 'khas-banyuwangi']),
+    (5, ARRAY['nasi', 'ayam', 'tahu', 'tempe', 'cabai', 'pedas', 'khas-banyuwangi']),
+    (6, ARRAY['nasi', 'ayam', 'cabai', 'pedas', 'gurih', 'khas-banyuwangi']),
+    (7, ARRAY['mie', 'telur', 'ayam', 'wortel', 'sayuran', 'goreng', 'gurih']),
+    (8, ARRAY['mie', 'udang', 'cumi', 'goreng', 'gurih', 'segar']),
+    (9, ARRAY['ayam', 'kunyit', 'kemiri', 'daun-jeruk', 'goreng', 'gurih', 'berempah']),
+    (10, ARRAY['ayam', 'goreng', 'krispi', 'empuk', 'gurih']),
+    (11, ARRAY['ayam', 'cabai', 'bawang', 'goreng', 'krispi', 'pedas']),
+    (12, ARRAY['ayam', 'bakar', 'berempah', 'manis', 'gurih']),
+    (13, ARRAY['ayam', 'bakar', 'manis', 'gurih', 'empuk']),
+    (14, ARRAY['ayam', 'cabai', 'tomat', 'berkuah', 'asam', 'pedas', 'hangat', 'khas-banyuwangi']),
+    (15, ARRAY['udang', 'telur', 'asin', 'creamy', 'goreng', 'gurih']),
+    (16, ARRAY['udang', 'bakar', 'berempah', 'manis', 'segar']),
+    (17, ARRAY['bebek', 'kunyit', 'kemiri', 'goreng', 'krispi', 'pedas', 'berempah']),
+    (18, ARRAY['bebek', 'bakar', 'manis', 'gurih', 'empuk']),
+    (19, ARRAY['sapi', 'bakar', 'gurih', 'empuk', 'manis']),
+    (20, ARRAY['sapi', 'lada-hitam', 'sayuran', 'pedas', 'hangat', 'gurih']),
+    (21, ARRAY['ayam', 'krispi', 'asam', 'manis', 'goreng']),
+    (22, ARRAY['sayuran', 'wortel', 'jamur', 'ayam', 'bakso', 'gurih', 'ringan']),
+    (23, ARRAY['kangkung', 'bawang', 'terasi', 'gurih', 'ringan']),
+    (24, ARRAY['tauge', 'cabai', 'bawang', 'pedas', 'ringan', 'segar']),
+    (25, ARRAY['sayuran', 'bawang', 'gurih', 'ringan']),
+    (26, ARRAY['teh', 'dingin', 'hangat', 'segar', 'manis']),
+    (27, ARRAY['jeruk', 'buah', 'dingin', 'hangat', 'segar', 'asam', 'manis']),
+    (28, ARRAY['lemon', 'teh', 'dingin', 'hangat', 'asam', 'segar']),
+    (29, ARRAY['teh', 'susu', 'creamy', 'manis', 'dingin', 'hangat']),
+    (30, ARRAY['cokelat', 'susu', 'manis', 'creamy', 'dingin', 'hangat']),
+    (31, ARRAY['kopi', 'susu', 'pahit', 'creamy', 'dingin', 'hangat']),
+    (32, ARRAY['soda', 'susu', 'manis', 'dingin', 'creamy']),
+    (33, ARRAY['soda', 'susu', 'manis', 'dingin', 'creamy']),
+    (34, ARRAY['tape', 'susu', 'manis', 'dingin', 'creamy']),
+    (35, ARRAY['kopi', 'pahit', 'hangat', 'dingin', 'ringan']),
+    (36, ARRAY['kopi', 'susu', 'creamy', 'manis', 'dingin', 'hangat']),
+    (37, ARRAY['buah', 'manis', 'segar', 'dingin', 'ringan']),
+    (38, ARRAY['buah', 'manis', 'segar', 'dingin', 'ringan']),
+    (39, ARRAY['buah', 'manis', 'segar', 'dingin']),
+    (40, ARRAY['mangga', 'buah', 'manis', 'segar', 'dingin']),
+    (41, ARRAY['alpukat', 'buah', 'creamy', 'manis', 'dingin']),
+    (42, ARRAY['kentang', 'goreng', 'krispi', 'gurih', 'asin']),
+    (43, ARRAY['sosis', 'goreng', 'bakar', 'hangat', 'gurih']),
+    (44, ARRAY['tahu', 'ayam', 'goreng', 'krispi', 'kenyal', 'gurih', 'khas-banyuwangi']),
+    (45, ARRAY['tahu', 'udang', 'terasi', 'goreng', 'manis', 'gurih']),
+    (46, ARRAY['ayam', 'udang', 'wortel', 'kukus', 'gurih', 'empuk', 'khas-tiongkok']),
+    (47, ARRAY['ayam', 'udang', 'mentai', 'keju', 'kukus', 'creamy', 'gurih', 'khas-jepang', 'khas-tiongkok']),
+    (48, ARRAY['keju', 'goreng', 'gurih', 'asin', 'krispi']),
+    (49, ARRAY['kenyal', 'goreng', 'krispi', 'pedas', 'manis', 'gurih']),
+    (50, ARRAY['roti', 'manis', 'gurih', 'krispi', 'hangat']),
+    (51, ARRAY['pisang', 'keju', 'cokelat', 'goreng', 'krispi', 'manis']),
+    (52, ARRAY['nasi', 'nangka', 'santan', 'telur', 'ayam', 'tahu', 'manis', 'gurih', 'khas-jogja']),
+    (53, ARRAY['ikan', 'bakar', 'cabai', 'pedas', 'manis', 'gurih']),
+    (54, ARRAY['mie', 'telur', 'berempah', 'nyemek', 'pedas', 'gurih', 'creamy', 'khas-medan']),
+    (56, ARRAY['kopi', 'pahit', 'hangat', 'kafe', 'ringan']),
+    (57, ARRAY['kopi', 'pahit', 'hangat', 'kafe', 'ringan']),
+    (58, ARRAY['kopi', 'susu', 'creamy', 'pahit', 'hangat', 'kafe']),
+    (59, ARRAY['kopi', 'susu', 'manis', 'creamy', 'hangat', 'kafe']),
+    (60, ARRAY['kopi', 'susu', 'creamy', 'hangat', 'kafe']),
+    (61, ARRAY['kopi', 'cokelat', 'susu', 'manis', 'creamy', 'hangat', 'kafe']),
+    (62, ARRAY['matcha', 'susu', 'creamy', 'pahit', 'manis', 'hangat', 'kafe']),
+    (63, ARRAY['kopi', 'dingin', 'pahit', 'kafe', 'segar']),
+    (64, ARRAY['matcha', 'susu', 'dingin', 'creamy', 'pahit', 'kafe']),
+    (65, ARRAY['teh', 'manis', 'dingin', 'segar', 'kafe']),
+    (66, ARRAY['taro', 'teh', 'susu', 'manis', 'creamy', 'dingin', 'kafe']),
+    (67, ARRAY['es-krim', 'kopi', 'manis', 'pahit', 'dingin', 'hangat', 'kafe', 'creamy']),
+    (68, ARRAY['manis', 'krispi', 'hangat', 'kafe']),
+    (69, ARRAY['kukus', 'manis', 'empuk', 'kafe']),
+    (70, ARRAY['goreng', 'manis', 'krispi', 'kafe']),
+    (71, ARRAY['ayam', 'roti', 'gurih', 'hangat', 'kafe']),
+    (104, ARRAY['nasi', 'ayam', 'santan', 'sayuran', 'teh', 'takjil', 'berkuah', 'hangat']),
+    (105, ARRAY['nasi', 'telur', 'cabai', 'sayuran', 'teh', 'takjil', 'pedas']),
+    (106, ARRAY['nasi', 'telur', 'berkuah', 'kopi', 'goreng', 'hangat']),
+    (107, ARRAY['nasi', 'ayam', 'santan', 'berkuah', 'dingin', 'takjil', 'manis']),
+    (129, ARRAY['kopi', 'susu', 'creamy', 'pahit', 'dingin', 'hangat', 'kafe'])
+)
+INSERT INTO menu_tag (menu_id, tag_id)
+SELECT p.menu_id, t.id
+FROM p
+CROSS JOIN LATERAL unnest(p.slugs) AS s(slug)
+JOIN tag_menu t
+  ON t.slug = s.slug
+ AND t.aktif
+ AND t.deleted_at IS NULL
+JOIN menu m
+  ON m.id = p.menu_id
+ AND m.deleted_at IS NULL
+ON CONFLICT (menu_id, tag_id) DO NOTHING;

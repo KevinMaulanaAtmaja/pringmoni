@@ -3,6 +3,7 @@
 import { Prisma } from "@prisma/client"
 import { revalidatePath } from "next/cache"
 import { auth } from "@/lib/auth"
+import { cachedJSON, bumpVersi } from "@/lib/cache"
 import { createLog } from "@/lib/log"
 import prisma from "@/lib/prisma"
 
@@ -71,6 +72,13 @@ export async function getTipeMejas() {
   const session = await auth()
   if (!session?.user) return { error: "Unauthorized" as const }
 
+  return cachedJSON(
+    { domain: 'tipeMeja', key: 'list', ttl: 300 },
+    ambilTipeMejas
+  )
+}
+
+async function ambilTipeMejas() {
   const tipeMejas = await prisma.tipeMeja.findMany({
     where: { deletedAt: null },
     orderBy: [{ modeBebas: "desc" }, { namaTipe: "asc" }],
@@ -146,6 +154,7 @@ export async function createTipeMeja(
     `Buat tipe meja "${namaTipe}" (${tokenTipe}, prefix ${prefixKode})${modeBebas ? " sebagai Meja Bebas" : ""}`
   )
   revalidatePath("/dashboard/meja")
+  await bumpVersi('tipeMeja', 'meja')
   return { success: true }
 }
 
@@ -229,6 +238,7 @@ export async function updateTipeMeja(
     `Update tipe meja "${namaTipe}"${modeBebas ? " sebagai Meja Bebas" : ""}${alias ? ` (alias ${alias})` : ""}`
   )
   revalidatePath("/dashboard/meja")
+  await bumpVersi('tipeMeja', 'meja')
   return { success: true }
 }
 
@@ -251,5 +261,6 @@ export async function deleteTipeMeja(id: number): Promise<TipeMejaFormState> {
   })
   await createLog("MANAGE_TIPE_MEJA", `Hapus tipe meja "${tipe.namaTipe}"`)
   revalidatePath("/dashboard/meja")
+  await bumpVersi('tipeMeja', 'meja')
   return { success: true }
 }

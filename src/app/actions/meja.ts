@@ -3,6 +3,7 @@
 import prisma from "@/lib/prisma"
 import { revalidatePath } from "next/cache"
 import { auth } from "@/lib/auth"
+import { cachedJSON, bumpVersi } from "@/lib/cache"
 import { createLog } from "@/lib/log"
 import { MejaReservasiAktif } from "@/types"
 import { StatusReservasi } from "@prisma/client"
@@ -20,9 +21,9 @@ export type MejaResult = {
   prefixKode: string | null
   khususSatuCustomer: boolean
   modeBebas: boolean
-  createdAt: Date
-  updatedAt: Date | null
-  deletedAt: Date | null
+  createdAt: Date | string
+  updatedAt: Date | string | null
+  deletedAt: Date | string | null
   reservasiAktif: MejaReservasiAktif | null
 }
 
@@ -32,6 +33,13 @@ export async function getMeja() {
     return { error: "Unauthorized" }
   }
 
+  return cachedJSON(
+    { domain: 'meja', key: 'list', ttl: 15 },
+    ambilMeja
+  )
+}
+
+async function ambilMeja() {
   const meja = await prisma.$queryRaw<MejaResult[]>`
     SELECT
       m.id,
@@ -182,6 +190,7 @@ export async function createMeja(prevState: { error?: string; success?: boolean 
   `
 
   revalidatePath("/dashboard/meja")
+  await bumpVersi('meja', 'tipeMeja', 'reservasi')
   return { success: true }
 }
 
@@ -209,6 +218,7 @@ export async function updateMeja(id: number, formData: FormData) {
   `
 
   revalidatePath("/dashboard/meja")
+  await bumpVersi('meja', 'tipeMeja', 'reservasi')
   return { success: true }
 }
 
@@ -235,6 +245,7 @@ export async function deleteMeja(id: number) {
   `
 
   revalidatePath("/dashboard/meja")
+  await bumpVersi('meja', 'tipeMeja', 'reservasi')
   return { success: true }
 }
 
@@ -313,5 +324,6 @@ export async function kosongkanMeja(id: number) {
   await createLog('UPDATE_ORDER_STATUS', logMsg)
 
   revalidatePath("/dashboard/meja")
+  await bumpVersi('meja', 'pesanan', 'dashboard', 'reservasi')
   return { success: true }
 }

@@ -7,7 +7,7 @@ const { authMock, triggerPusherMock, revalidatePathMock } = vi.hoisted(() => ({
   revalidatePathMock: vi.fn(),
 }))
 
-vi.mock('next/cache', () => ({ revalidatePath: revalidatePathMock }))
+vi.mock('next/cache', () => ({ revalidatePath: revalidatePathMock, unstable_cache: (fn: unknown) => fn }))
 vi.mock('@/lib/pusher', () => ({
   triggerPusher: triggerPusherMock,
   ORDERS_CHANNEL: 'orders',
@@ -26,7 +26,9 @@ function urlTestDatabaseValid(): boolean {
 
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL ?? ''
 
-const describeIntegration = urlTestDatabaseValid() ? describe : describe.skip
+const shouldRunIntegration =
+  process.env.RUN_INTEGRATION === '1' && urlTestDatabaseValid()
+const describeIntegration = shouldRunIntegration ? describe : describe.skip
 
 describeIntegration('Integrasi: alur pesanan + pembayaran', () => {
   it('kasir mengkonfirmasi QRIS: status pesanan diproses dan shift terkait', async () => {

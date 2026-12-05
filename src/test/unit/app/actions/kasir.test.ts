@@ -27,7 +27,7 @@ vi.mock('@/lib/pusher', () => ({
     orderPaid: 'order-paid',
   },
 }))
-vi.mock('next/cache', () => ({ revalidatePath: revalidatePathMock }))
+vi.mock('next/cache', () => ({ revalidatePath: revalidatePathMock, unstable_cache: (fn: unknown) => fn }))
 vi.mock('@/lib/prisma', async () => {
   const { prismaMock } = await import('@/test/helpers/prisma-mock')
   return { default: prismaMock }
@@ -142,7 +142,7 @@ describe('prosesPembayaranTunai', () => {
   it('menolak jumlah bayar kurang dari total', async () => {
     const hasil = await prosesPembayaranTunai(1, 40000)
 
-    expect(hasil).toEqual({ error: 'Jumlah bayar kurang dari total harga' })
+    expect(hasil).toEqual({ error: 'Jumlah bayar kurang dari sisa tagihan' })
     expect(prismaMock.pesanan.update).not.toHaveBeenCalled()
   })
 
@@ -306,11 +306,12 @@ describe('getPesananRiwayatKasir', () => {
           totalHarga: 50000,
           biayaAdmin: null,
           ppn: null,
+          dpNominal: 0,
           metodePembayaran: 'tunai',
           jumlahBayar: 0,
           kembalian: 0,
-          createdAt: expect.any(Date),
-          updatedAt: expect.any(Date),
+          createdAt: '2026-11-05T03:00:00.000Z',
+          updatedAt: '2026-11-05T03:00:00.000Z',
           waiterUsername: 'waiter1',
           kasirUsername: 'kasir1',
           namaPelanggan: 'Budi',
@@ -379,11 +380,12 @@ describe('getPesananBelumBayar', () => {
         totalHarga: 50000,
         biayaAdmin: 1000,
         ppn: 500,
+        dpNominal: 0,
         metodePembayaran: 'tunai',
         jumlahBayar: 51000,
         kembalian: 0,
         midtransOrderId: null,
-        createdAt: expect.any(Date),
+        createdAt: '2026-11-05T03:00:00.000Z',
         waiterUsername: null,
         namaPelanggan: 'Budi',
         items: [
@@ -471,6 +473,7 @@ describe('getPembayaranInfo', () => {
       totalHarga: 50000,
       biayaAdmin: 2000,
       ppn: 1000,
+      dpNominal: 0,
       metodePembayaran: 'tunai',
       statusPembayaran: 'menunggu',
       jumlahBayar: 53000,

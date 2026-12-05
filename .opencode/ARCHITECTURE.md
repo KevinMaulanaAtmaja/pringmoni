@@ -32,8 +32,10 @@ Dokumen ini menjelaskan **arsitektur teknis** dari **Pringmoni Resto POS & Monit
 | KasKeluar | Pengeluaran kas selama shift | -> ShiftKasir, Users |
 | Meja | Meja restoran + token QR | -> TipeMeja |
 | TipeMeja | Tipe meja (Kursi, Lesehan, Camping, dst): mode 1 customer / pool Meja Bebas + prefix nomor & token (dulu model `KriteriaMeja`, sudah direname) | -> Meja |
-| Menu | Menu makanan/minuman | -> KategoriMenu |
+| Menu | Menu makanan/minuman + `detailMenu` bebas | -> KategoriMenu, MenuTag |
 | MenuFoto | Foto menu (multi-gambar) | -> Menu |
+| TagMenu | Master tag global (bahan/rasa/karakter/lainnya, soft delete) | -> MenuTag |
+| MenuTag | Relasi many-to-many Menu ↔ TagMenu | -> Menu, TagMenu |
 | KategoriMenu | Kategori menu | - |
 | Pesanan | Pesanan customer | -> Users, Meja, DetailPesanan, Voucher |
 | DetailPesanan | Item dalam pesanan | -> Pesanan, Menu |
@@ -83,7 +85,7 @@ src/app/
 │   ├── stok-bahan/page.tsx           # Stok bahan internal (khusus role GUDANG)
 │   ├── meja/page.tsx                 # Kelola meja
 │   ├── users/page.tsx                # Kelola user
-│   ├── shift/page.tsx                # Shift (tab jadwal [owner] + riwayat shift)
+│   ├── shift/page.tsx                # Shift (Atur jadwal + Riwayat [owner], Riwayat [kasir])
 │   ├── logging/page.tsx              # Log aktivitas
 │   └── laporan/page.tsx              # Laporan
 ├── api/auth/[...nextauth]/route.ts   # Auth API
@@ -102,7 +104,7 @@ src/app/
 | `reservasi-customer.ts` | Link reservasi publik: daftar meja kosong, buat reservasi online + DP |
 | `meja.ts` | getMejas (dengan `reservasiAktif` terbaru per meja), createMeja, updateMeja, getMejaByToken, kosongkanMeja |
 | `tipe-meja.ts` | CRUD Tipe Meja (dulu `kriteria-meja.ts`, model `KriteriaMeja` → `TipeMeja`): nama + mode `khususSatuCustomer` / `modeBebas` (mutual eksklusif di UI, unik di server), token & prefix nomor dibuat otomatis; tipe Bebas boleh punya **alias token** (`tokenTipeAlias`, mis. `BEBAS12`) — token asli tetap tersimpan & tak pernah berubah |
-| `menu.ts` | getMenus, createMenu, updateMenu, deleteMenu, aturStokHarian (+ per kategori) |
+| `menu.ts` | getMenus, createMenu, updateMenu, deleteMenu, aturStokHarian (+ per kategori), getTagMenus + CRUD TagMenu (OWNER) |
 | `menu-foto.ts` | kelola foto menu (tambah/hapus/urutan) |
 | `stok-bahan.ts` | getStokBahanList, getBahanDapurList, CRUD bahan, restockBahan, transferStokBahan, getRiwayatStok (semua via `requireGudang`) |
 | `pesanan.ts` | getPesanan, createPesanan, updateStatusPesanan, prosesPembayaran, pindahMeja |
@@ -117,6 +119,12 @@ src/app/
 | `login.ts` / `logout.ts` | loginAction (validasi kredensial + deteksi sesi perangkat lain), logout |
 | `forgot-password.ts` / `reset-password*.ts` | alur reset password |
 | `upload.ts` | helper UploadThing |
+
+### 4.0 Rekomendasi Voice Order
+
+- `POST /api/rekomendasi` menerima `{ transkrip, tokenMeja, tagIds? }` (maks 10 tag aktif) dan mengembalikan 8 kandidat + `statistik` + `alasanSingkat`.
+- CBF membaca kriteria NLU, chip tag (`tag:<slug>`), `detailMenu`, dan token nama tag; CF tetap dari matriks similarity pesanan; bobot 60/30/10.
+- UI customer hanya merender 4 kartu teratas; ke-8 kandidat dipakai panel statistik. Tidak ada angka sisa stok mentah yang dikirim ke klien.
 
 ### 4.1 Shift Kasir & Serah Terima Kas
 
@@ -220,3 +228,22 @@ Komponen `ConnectionGuard` dipasang sekali di root layout (`src/app/layout.tsx`)
 | `src/app/global-error.tsx` | Fallback root layout (memakai inline style karena menggantikan layout + CSS). |
 
 Alur: koneksi putus / server action gagal → `laporkanKoneksiPutus()` atau event browser → `ConnectionGuard` membuka dialog. Error render yang tidak tertangkap ditangani `error.tsx` → fallback ramah pengguna, bukan halaman error Next.js. Halaman customer membedakan token tidak valid (dialog "Token Tidak Valid" dengan scan QR / input manual) dari kegagalan jaringan (popup koneksi). Halaman reservasi (form, DP upload, cek status) memakai pola yang sama.
+
+## 10. Caching Layer
+
+Fokus: mengurangi query DB berulang dari server actions yang dipanggil di `useEffect` (action = POST, sehingga tidak memakai Data Cache/Router Cache Next.js secara otomatis).
+
+| Lapis | Implementasi | Cakupan |
+|-------|--------------|---------|
+| L1 | React `cache()` | Dedup per-request untuk read murni, mis. `getCustomerMenuData` yang dipanggil SSR + effect pada request yang sama. |
+| L2 | `unstable_cache` (`src/lib/cache.ts`) | Cache lintas-request per-instance; key memuat versi domain. |
+| L3 | Upstash Redis (`@upstash/redis`, opsional) | Cache bersama lintas-instance/cold start; aktif bila `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` diisi. Tanpa env, fail-open ke L2/DB. |
+
+- Key: `pringmoni:cache:<domain>:v<versi>:<key>`.
+- Invalidasi: `bumpVersi(domain)` menaikkan `pringmoni:cache:ver:<domain>` di Redis + memo lokal 5 detik; key lama otomatis tidak terpakai. Data volatil juga memakai TTL pendek.
+- Domain turunan: `pesanan`/`menu`/`kategori`/`meja`/`users` ikut `laporan`; `menu`/`meja` ikut `dashboard`; `users` ikut `logs`/`shift`/`reservasi`/`pesanan`; `voucher` ikut `reservasi`; `tipeMeja` ikut `pesanan`.
+- Status L3: teruji runtime dengan Upstash asli (`PING`/`PONG`, `SET`/`GET`/`DEL`); invalidasi lintas klien lolos. Test unit: `src/test/unit/lib/cache.test.ts`.
+- Auth selalu di luar cache: `auth()`/`cookies()` dicek dulu, lalu argumen (`role`, filter, token) masuk key.
+- Domain yang di-cache: `menu`, `kategori`, `tag`, `voucher`, `pesanan`, `dashboard`, `kasir` (domain `pesanan`), `users`, `meja`, `tipeMeja`, `stok`, `logs`, `shift`, `reservasi`, `laporan`, `pengaturan`.
+- Sengaja tidak di-cache: validasi voucher, lookup meja by token, ketersediaan meja pindah, info pembayaran, shift aktif/kas keluar/sisa pesanan, notifikasi yang memanggil sweep, dan data reservasi customer (akurasi/privasi/side-effect). Detail: `.opencode/CACHING_PLAN.md`.
+- Catatan: `Date` yang masuk cache terserialisasi menjadi string; konsumen yang memakai field Date harus menerima `Date | string` atau memformat ulang.

@@ -9,6 +9,7 @@ import { PageTitle } from "@/components/ui/page-skeleton"
 import { Banknote, CreditCard, ArrowLeft, AlertTriangle } from "lucide-react"
 import { QRCodeSVG } from "qrcode.react"
 import { getPembayaranInfo, confirmQrisPayment } from "@/app/actions/kasir"
+import { bacaCache, simpanCache, hapusCache } from "@/lib/live-cache"
 import { useState, useEffect } from "react"
 
 interface PembayaranInfo {
@@ -39,16 +40,24 @@ export default function PesananSelesaiPage() {
   const orderId = params.id as string
 
   useEffect(() => {
+    const cacheKey = `pembayaran:${orderId}`
+    const cache = bacaCache<PembayaranInfo>(cacheKey)
+    if (cache) {
+      setPaymentInfo(cache.data)
+      setLoading(false)
+    }
+
     async function loadData() {
       try {
         const result = await getPembayaranInfo(Number(orderId))
         if ('error' in result) {
-          setError(result.error || "Gagal memuat data")
+          if (!cache) setError(result.error || "Gagal memuat data")
         } else {
+          simpanCache(cacheKey, result)
           setPaymentInfo(result)
         }
       } catch {
-        setError("Gagal memuat data pembayaran")
+        if (!cache) setError("Gagal memuat data pembayaran")
       } finally {
         setLoading(false)
       }
@@ -157,6 +166,7 @@ export default function PesananSelesaiPage() {
                   if ('error' in result) {
                     alert(result.error)
                   } else {
+                    hapusCache(`pembayaran:${orderId}`)
                     router.push("/dashboard/kasir")
                   }
                 }}

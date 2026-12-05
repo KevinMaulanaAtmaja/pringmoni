@@ -223,22 +223,6 @@ export function VoucherManagement({ tabs }: { tabs?: ReactNode } = {}) {
         {tabs}
       </div>
 
-      {/* Ringkasan */}
-      <div className="grid grid-cols-3 gap-3">
-        <div className="rounded-xl border bg-card p-4">
-          <p className="text-xs font-medium text-muted-foreground">Total Voucher</p>
-          <p className="text-2xl font-bold mt-1">{vouchers.length}</p>
-        </div>
-        <div className="rounded-xl border bg-card p-4">
-          <p className="text-xs font-medium text-muted-foreground">Aktif</p>
-          <p className="text-2xl font-bold mt-1 text-green-600">{jumlahAktif}</p>
-        </div>
-        <div className="rounded-xl border bg-card p-4">
-          <p className="text-xs font-medium text-muted-foreground">Nonaktif</p>
-          <p className="text-2xl font-bold mt-1 text-gray-500">{jumlahNonaktif}</p>
-        </div>
-      </div>
-
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
@@ -250,7 +234,10 @@ export function VoucherManagement({ tabs }: { tabs?: ReactNode } = {}) {
           />
         </div>
         <p className="text-xs text-muted-foreground">
-          Total penggunaan: <span className="font-medium text-foreground">{totalDipakai}x</span>
+          <span className="font-medium text-green-600">{jumlahAktif} aktif</span>
+          {' · '}
+          <span className="font-medium text-gray-500">{jumlahNonaktif} nonaktif</span>
+          {' · '}Total penggunaan: <span className="font-medium text-foreground">{totalDipakai}x</span>
         </p>
       </div>
 

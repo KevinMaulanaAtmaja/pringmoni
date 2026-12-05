@@ -1,3 +1,65 @@
+# PROGRESS - Sesi 2026-12-05 (Health check + probe cache L2/L3)
+
+## SELESAI
+- `scripts/cache-health.mjs` + script npm `cache:health`: cek env/`PING`/key versi; flag `--write`, `--keys`, `--pages`, `--timeout`, `--json`.
+- `src/app/api/cache/health/route.ts`: status L3 + `getStatistikCache()`; `?probe=1` (uji L3 write + L2 hit via `getKategoriMenus`) dan `?probe=l3` (uji L3 read via `cachedJSON` dengan key baru). Produksi wajib `CACHE_HEALTH_TOKEN`.
+- Verifikasi memakai `.env` (bukan `.env.local`): `PING=PONG`, `SET/GET/TTL/DEL` OK; probe L2 → `l3Miss=1`+`sumber=1` lalu panggilan kedua 83ms tanpa counter baru; probe L3 → `asal="l3"`, `l3Hit` naik, `sumber=0`.
+- Cek halaman (dev server aktif): `/`, `/login`, `/reservasi/status`, `/api/cache/health`, customer `/E2E87B430EA` → 200; `/reservasi/PRINGSEWU26` & `/cek` → 200; `/dashboard/*` → 307 (redirect login, bukan 500).
+- Login role nyata: owner `pohan` (10 halaman 200), cashier `izza` (7 halaman 200), waiter `kevinma` (3 halaman 200); `/dashboard/reservasi` hanya cashier. Render dashboard owner menghasilkan key L3 `dashboard:v0:stats:owner` + `charts:owner` (TTL ~20s).
+- `CACHING_PLAN.md` §5.2 + catatan verifikasi diperbarui.
+
+## BELUM
+- Lint seluruh repo (melewati timeout 180s); lint file baru bersih.
+- Offline cache (Fase 3–5) tetap menunggu perintah.
+
+---
+
+# PROGRESS - Sesi 2026-12-05 (Fase 1–2 cache L1–L3; offline belum)
+
+## SELESAI
+- `src/lib/cache.ts`: `cachedJSON` kini menormalisasi hasil ke JSON-safe (`Date` → ISO string, `Prisma.Decimal` → string) sebelum masuk L2/L3, sehingga tipe runtime konsisten antara L2 (memori) dan L3 (Redis JSON). Tambah tipe `JSONSafe<T>` dan helper `keJSONSafe`.
+- Kontrak tipe cached read diselaraskan ke `Date | string`: `MenuWithKategori`/`KategoriMenuCache` (`menu.ts`), `MejaResult` (`meja.ts`), `UserWithRole` (`users.ts`), `VoucherWithUsage` (`voucher.ts`), `StokBahanWithType` (`stok-bahan.ts`), `RefundInfo` (`refund.ts`); konsumen `menu-management.tsx`, `kasir/pesanan-baru/page.tsx`, `dashboard/pesanan/[id]/page.tsx` disesuaikan.
+- Fase 2 L1: evaluasi seluruh call site — `getCustomerMenuData` tetap satu-satunya wrapper L1 yang ada; tidak ada call site lain yang jelas memanggil read yang sama >1x per request, jadi tidak ada wrapper L1 baru (fungsi uang/shift/token meja/notifikasi tetap tanpa L1).
+- `CACHING_PLAN.md`: tambah §5.1 checklist produksi Upstash + catatan normalisasi/L1; `OFFLINE_CACHE_PLAN.md`: Fase 1 & 2 ditandai selesai (eksekusi produksi menunggu env).
+
+## VERIFIKASI
+- `npx tsc --noEmit --pretty false`: 0 error.
+- `npm run lint -- --quiet`: 0 error (43 warning pre-existing).
+- `npm run graph:update`: 2832 nodes, 5569 edges, 243 communities.
+- Test tidak dijalankan (sesuai AGENTS: hanya atas permintaan eksplisit).
+- Verifikasi manual dev server & evaluasi Upstash produksi belum (butuh env/dev server user).
+
+## BELUM
+- Offline cache (Fase 3–5 `OFFLINE_CACHE_PLAN.md`) sengaja ditunda sampai diperintahkan user.
+- `cacheHandlers`/tag invalidation global tetap ditunda.
+
+---
+
+# PROGRESS - Sesi 2026-12-04 (Hardening cache L2/L3)
+
+> Lanjutan `.opencode/CACHING_PLAN.md`; bukan implementasi offline.
+
+## SELESAI
+- `src/lib/cache.ts`: tambah **single-flight** per cache key (`pending` map) agar permintaan bersamaan saat miss tidak menembak DB berulang.
+- `src/lib/cache.ts`: tambah counter `l3Hit`/`l3Miss`/`l3Error`/`sumber`/`singleFlight` + `getStatistikCache()`.
+- `src/lib/cache.ts`: log diagnostic via `CACHE_DEBUG=1` (event + domain, tanpa key/PII).
+- `.env.example`: tambah `CACHE_DEBUG=0`.
+- `.opencode/CACHING_PLAN.md`: catat invarian single-flight/observability dan status follow-up.
+- `.opencode/OFFLINE_CACHE_PLAN.md`: rencana offline ditulis terpisah (belum diimplementasi).
+
+## VERIFIKASI
+- `npx tsc --noEmit --pretty false`: 0 error.
+- `npx eslint src/lib/cache.ts`: 0 error.
+- `npm run lint -- --quiet`: 0 error, 43 warning pre-existing.
+- `npm run graph:update`: 2824 nodes, 5560 edges, 238 communities.
+
+## BELUM
+- Test otomatis tidak dijalankan (sesuai AGENTS: hanya atas permintaan eksplisit).
+- Evaluasi produksi Upstash (hit rate/TTL/command) dan verifikasi manual dev server tetap menunggu env/dev server.
+- Normalisasi `Date`/`Decimal` menyeluruh, L1 rollout, dan `cacheHandlers` masih belum.
+
+---
+
 # PROGRESS - Sesi 2026-11-28 (Agentation berbasis branch)
 
 ## SELESAI
@@ -760,5 +822,56 @@
 - Verifikasi: `npm test` 75 passed, `npx tsc --noEmit` bersih, `npm run lint -- --quiet` bersih.
 - `npm run build` sukses saat dev server mati; route `/api/cron/similarity` terbentuk; `.next` dibersihkan setelahnya agar dev server membangun ulang artefaknya.
 - `npm run graph:update` sudah dijalankan setelah perubahan cron.
+
+## 🏷️ Rekomendasi 8/Tampil 4 + Statistik + Detail Menu Berbasis Tag
+- Schema: `Menu.detailMenu`, model `TagMenu` + `MenuTag`, enum `JenisTagMenu`; migration additive `20261129000000_tambah_tag_detail_menu` dengan seed tag (additive, tanpa DELETE/reset).
+- Backend: CRUD tag OWNER + `getTagMenus`, validasi tag aktif, write `tagIds`/`detailMenu` dalam transaksi create/update menu; customer data mengembalikan tag & detail.
+- Mesin: `tagIds` (maks 10) divalidasi, CBF membaca `tag:<slug>` + `detailMenu` + nama tag, `topN=8`, `alasanSingkat` deterministik, `statistik` rata-rata CBF/CF/Stok + 8 bar skor.
+- UI: sheet 4 kartu (peringkat, foto, alasan, CTA) + panel "Kenapa rekomendasi ini?" berisi 8 kandidat; chip tag customer; badge tag & "Detail masakan" di `menu-card`; tab **Tag Menu** di `/dashboard/menu`; textarea detail + pemilih tag di form menu.
+- Verifikasi: `npx prisma validate` + `npx prisma generate` sukses (dev server mati), `npx tsc --noEmit` bersih, `npm run lint -- --quiet` 0 error.
+- `npx prisma migrate deploy` berhasil; `npx prisma migrate status` = database up to date.
+- `npm run build` sukses saat dev server mati; `.next` dibersihkan setelahnya agar dev server membangun ulang artefaknya.
+- Tests tidak dibuat/dijalankan (sesuai batasan); fixture `route.test.ts` disesuaikan agar typecheck tetap lolos.
+- OWNER juga mendapat tombol **Tambah Tag** di header Menu Management (sejajar dengan **Tambah Kategori**), selain tab **Tag Menu** untuk CRUD lengkap.
+- Kartu rekomendasi customer dibuat 2 kolom pada layar `sm+` menanggapi feedback lebar sheet; mobile tetap 1 kolom.
+- Migration `20261129000001_tambah_tag_bahan_umum`: 40 tag aktif (termasuk Petai, Timun, Kopi, Teh) + 61 relasi menu-tag; penautan otomatis berdasarkan teks menu lama, tetap additive.
+- Tabel Menu Management sekarang punya kolom **Tag** (maks 2 badge + "+n") supaya owner bisa melihat tag tiap menu langsung dari daftar.
+- Kolom **Detail Menu** di tabel Menu Management **dihapus** sesuai feedback; action inline `updateDetailMenu()` juga dihapus. Textarea detail di dialog menu juga dihapus, sehingga setelah Deskripsi langsung tampil baris **Pilih tag** + chip tag. Nilai `detailMenu` lama tetap dipertahankan di data/edit menu (tidak dikirim ulang lewat UI baru).
+- Tampilan tab **Tag Menu** dinaikkan: header banner emerald dengan ikon + penjelasan alur, 4 kartu statistik, lalu kartu per jenis (Bahan/Rasa/Karakter/Lainnya) dengan ikon, deskripsi singkat, jumlah, dan chip tag berwarna; empty state dan skeleton juga rapi.
+- Pemilih tag di dialog menu berupa popup tersendiri berisi pencarian, panduan per jenis + contoh tag, tag terpilih ditandai centang, dan tombol **Selesai memilih (n/10)**.
+- `createTagMenu`/`updateTagMenu` kini menolak duplikat nama/slug (aktif maupun nonaktif) dengan pesan jelas, mencegah error unique constraint `TagMenu.slug`.
+- Tab Menu / Tag Menu / Voucher kini punya penanda aktif yang jelas (putih, bayangan, teks oranye); Voucher langsung menampilkan tabel saat tab dibuka (kartu ringkasan dipindah menjadi ringkasan ringkas di baris pencarian).
+- Rencana lengkap: `.opencode/REKOMENDASI_TAG_PLAN.md`.
 - Uji live saat dev server aktif: `GET /api/cron/similarity` → 200 (28 menu, 52 pasangan, tersimpan); `POST /api/rekomendasi` → 200 (mood `panas`, 4 rekomendasi).
 - Belum: uji manual precision@4 dengan data pesanan nyata.
+
+## 2026-11-30 — UI/UX Jadwal & Riwayat Shift
+- Halaman `/dashboard/shift` direkerja: tab menjadi **Jadwal / Riwayat** (owner) dan **Riwayat** (kasir) memakai komponen `Tabs` Radix (navigasi keyboard + `aria` bawaan).
+- Hak akses diselaraskan dengan PRD: OWNER hanya atur jadwal + monitoring, tidak membuka/menutup shift kasir; buka/tutup tetap lewat panel Kasir.
+- `alert`/`confirm`/`prompt` diganti `Dialog`; pesan sukses/error memakai `role="status"`/`role="alert"`.
+- Riwayat tidak lagi duplikat kartu+tabel: satu daftar kartu responsif dengan ringkasan **Aktif / Transaksi / Tunai / Selisih**, status berikon+teks, filter periode `aria-pressed`, dan paginasi berlabel.
+- Form jadwal dan konfirmasi hapus lewat dialog dengan label/input jelas; submit dibungkus `try/catch/finally` agar tombol tidak stuck saat gagal.
+- `ShiftKasirPanel`: saran uang awal diringkas jadi tombol pilihan, duplikat kartu saran dihapus, label/ringkasan dipangkas, error memakai `role="alert"`.
+- Perhitungan uang akhir panel kasir mengurangi `totalKasKeluar`, mengikuti helper server `uangHarapAkhir`.
+- Dokumen usang `.opencode/AI-PLAN.md` dan `.opencode/AI-RESEARCH.md` dihapus; `.opencode/VOICE_ORDER_PLAN.md` dan `.opencode/REKOMENDASI_TAG_PLAN.md` tetap dipertahankan sebagai spesifikasi SPK aktif.
+- Rencana: `.opencode/SHIFT_UX_PLAN.md`. Verifikasi: `npm run lint -- --quiet` 0 error (44 warning lama), `npx tsc --noEmit` bersih, `npm run graph:update` sukses. `npm run build` sengaja dilewati karena dev server aktif di port 3000 (user memilih commit tanpa build).
+
+## 2026-11-30 — Revisi feedback `/dashboard/shift`
+- Tab Radix dihapus karena tampil menyamping dan membingungkan. Owner melihat dua bagian berurutan: **Atur jadwal** lalu **Riwayat shift**; kasir hanya **Riwayat shift**.
+- Tombol utama owner menjadi **Tambah jadwal manual**. Dialog memakai placeholder contoh, label jam mulai/selesai, bantuan singkat untuk 24:00, dan penjelasan status slot.
+- `ShiftKasirPanel`: saran uang awal dipindah seluruhnya ke dalam dialog buka shift sebagai pilihan opsional; input utama diberi label **Uang di laci** dan duplikat nominal dihapus.
+- Hak akses dan logika server tidak berubah. Verifikasi: `npm run lint -- --quiet` 0 error (44 warning lama), `npx tsc --noEmit` bersih, `npm run graph:update` sukses. `npm run build` tetap dilewati karena dev server aktif.
+
+## 2026-12-03 - Caching server actions (L1/L2/L3)
+- `src/lib/cache.ts`: `cachedJSON` (L2 `unstable_cache` + L3 Upstash opsional) dan `bumpVersi`/versi domain; fail-open tanpa env Upstash.
+- Domain ter-cache: menu/kategori/tag/voucher, pesanan/dashboard/kasir, users, meja/tipeMeja, stok, logs, shift, reservasi, laporan, pengaturan.
+- Invalidasi ditambahkan pada mutasi terkait, termasuk bump `meja` saat status meja berubah dan bump `voucher` saat pesanan dibuat.
+- Fungsi yang sengaja tidak di-cache didokumentasikan di `.opencode/CACHING_PLAN.md` (validasi voucher, lookup meja by token, info pembayaran, shift/kas, notifikasi berside-effect, data reservasi customer).
+- `.env.example` ditambah `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` (opsional); dependency `@upstash/redis` ditambahkan.
+- Verifikasi: `npx tsc --noEmit` bersih, ESLint file yang diubah bersih, `npm run build` sukses saat dev server mati, `.next` dibersihkan, `npm run graph:update` sukses.
+- Lanjutan 2026-12-03: L3 diuji runtime dengan Upstash asli (`PING`/`PONG`, `SET`/`GET`/`DEL`), invalidasi lintas klien Redis lolos (versi naik, key baru miss), dan `src/test/unit/lib/cache.test.ts` ditambahkan (miss, hit, fail-open, dependency `laporan`, dedup domain; 6 test).
+- Dependency invalidasi: `pesanan`/`menu`/`kategori`/`meja`/`users` ikut `laporan`; `menu`/`meja` ikut `dashboard`; `users` ikut `logs`/`shift`/`reservasi`/`pesanan`; `voucher` ikut `reservasi`; `tipeMeja` ikut `pesanan`.
+- Phase 2: `getDashboardStats` + `getDashboardCharts` diparallelkan via `Promise.allSettled`; polling kasir satu action tidak lagi memakai `Promise.all`.
+- Serialisasi cache: `KasirPesananItem` dan hasil `getPesananBelumBayar`/`getPesananRiwayatKasir` memakai `createdAt`/`updatedAt` string ISO agar konsisten dengan hasil `cachedJSON` (Date jadi string).
+- Verifikasi akhir: `npx tsc --noEmit` bersih, `npm run lint -- --quiet` 0 error (43 warning), `npx vitest run` 698 passed/1 skipped.
+- Belum: verifikasi manual aplikasi penuh di dev server dan evaluasi hit rate/TTL di produksi.

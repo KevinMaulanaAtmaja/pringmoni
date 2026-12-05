@@ -40,6 +40,7 @@ export default function CustomerMenuPage() {
     const [menus, setMenus] = useState<Menu[]>([]);
     const [mejaData, setMejaData] = useState<{ nomorMeja: string; statusMeja: string } | null>(null);
     const [kategoris, setKategoris] = useState<{ id: number; nama: string; lokasi: "resto" | "cafe"; icon?: string | null }[]>([]);
+    const [tags, setTags] = useState<{ id: number; namaTag: string; slug: string }[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [keranjang, setKeranjang] = useState<KeranjangItem[]>([]);
@@ -100,6 +101,7 @@ export default function CustomerMenuPage() {
                 setMejaData(data.meja);
 
                 setMenus(data.menus);
+                setTags(data.tags ?? []);
                 setVouchers(voucherAktif);
                 // Semua kategori (resto + cafe) disimpan. Pill kategori
                 // untuk tab aktif dihitung ulang saat tab berubah, supaya
@@ -645,6 +647,7 @@ export default function CustomerMenuPage() {
                                             <VoiceOrderSheet
                                                 tokenMeja={tokenMeja}
                                                 menus={menus}
+                                                tags={tags}
                                                 onTambah={(menu) => tambahKeranjang(menu, 1)}
                                             >
                                                 <Button

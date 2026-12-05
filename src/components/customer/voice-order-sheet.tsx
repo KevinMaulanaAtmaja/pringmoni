@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
+import Image from "next/image"
 import { AlertCircle, Loader2, Mic, MicOff, Plus, Sparkles } from "lucide-react"
 import {
     Sheet,
@@ -20,12 +21,13 @@ import {
 } from "@/components/ui/dialog"
 import { useVoiceInput } from "@/hooks/use-voice-input"
 import { useAudioTranscribe } from "@/hooks/use-audio-transcribe"
-import type { RekomendasiMenu, VoiceRecommendation } from "@/types"
+import type { RekomendasiMenu, TagRekomendasi, VoiceRecommendation } from "@/types"
 import type { CustomerMenu } from "@/types"
 
 interface VoiceOrderSheetProps {
     tokenMeja: string
     menus: CustomerMenu[]
+    tags: TagRekomendasi[]
     onTambah: (menu: CustomerMenu) => void
     children: React.ReactNode
 }
@@ -35,6 +37,21 @@ function persen(nilai: number): string {
 }
 
 const KUNCI_IZIN_MIC = "pringmoni:izin-mikrofon"
+
+const URUTAN_TAG_UTAMA = [
+    "pedas",
+    "manis",
+    "gurih",
+    "asam",
+    "segar",
+    "dingin",
+    "hangat",
+    "creamy",
+    "goreng",
+    "ayam",
+    "udang",
+    "telur",
+]
 
 async function izinMikrofonDiberikan(): Promise<boolean> {
     if (typeof navigator === "undefined" || !navigator.permissions?.query) return false
@@ -65,10 +82,13 @@ function tandaiKonfirmasiMic(): void {
 export function VoiceOrderSheet({
     tokenMeja,
     menus,
+    tags,
     onTambah,
     children,
 }: VoiceOrderSheetProps) {
     const [open, setOpen] = useState(false)
+    const [tagTerpilih, setTagTerpilih] = useState<number[]>([])
+    const [lihatSemuaTag, setLihatSemuaTag] = useState(false)
     const [teksManual, setTeksManual] = useState("")
     const [hasil, setHasil] = useState<VoiceRecommendation | null>(null)
     const [loading, setLoading] = useState(false)
@@ -115,7 +135,7 @@ export function VoiceOrderSheet({
             const response = await fetch("/api/rekomendasi", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ transkrip: bersih, tokenMeja }),
+                body: JSON.stringify({ transkrip: bersih, tokenMeja, tagIds: tagTerpilih }),
             })
             const data = await response.json()
 
@@ -134,7 +154,7 @@ export function VoiceOrderSheet({
         } finally {
             setLoading(false)
         }
-    }, [tokenMeja])
+    }, [tokenMeja, tagTerpilih])
 
     const audio = useAudioTranscribe(tokenMeja, (teks) => {
         setTeksManual(teks)
@@ -169,6 +189,8 @@ export function VoiceOrderSheet({
             setTeksManual("")
             setHasil(null)
             setError(null)
+            setTagTerpilih([])
+            setLihatSemuaTag(false)
             setLoading(false)
             pernahMendengar.current = false
         }
@@ -192,6 +214,12 @@ export function VoiceOrderSheet({
         onTambah(menu)
         setOpen(false)
     }
+
+    const tagsUtama = URUTAN_TAG_UTAMA.flatMap((slug) => {
+        const tag = tags.find((item) => item.slug === slug)
+        return tag ? [tag] : []
+    })
+    const tagsTampil = lihatSemuaTag || tagsUtama.length === 0 ? tags : tagsUtama
 
     return (
         <Sheet open={open} onOpenChange={handleOpenChange}>
@@ -303,6 +331,51 @@ export function VoiceOrderSheet({
                         </div>
                     )}
 
+                    {!hasil && tags.length > 0 && (
+                        <div className="mt-4">
+                            <div className="mb-2 flex items-center justify-between gap-2">
+                                <p className="text-xs font-medium text-muted-foreground">
+                                    Bahan / selera (opsional, maksimal 10)
+                                </p>
+                                {tags.length > tagsUtama.length && (
+                                    <button
+                                        type="button"
+                                        className="shrink-0 text-[11px] font-medium text-[#e78828] hover:underline"
+                                        onClick={() => setLihatSemuaTag((sebelum) => !sebelum)}
+                                    >
+                                        {lihatSemuaTag ? "Tampilkan sedikit" : `Lihat semua (${tags.length})`}
+                                    </button>
+                                )}
+                            </div>
+                            <div className="flex flex-wrap gap-1.5">
+                                {tagsTampil.map((tag) => {
+                                    const aktif = tagTerpilih.includes(tag.id)
+                                    return (
+                                        <button
+                                            key={tag.id}
+                                            type="button"
+                                            aria-pressed={aktif}
+                                            onClick={() =>
+                                                setTagTerpilih((sebelum) =>
+                                                    aktif
+                                                        ? sebelum.filter((id) => id !== tag.id)
+                                                        : sebelum.length < 10
+                                                            ? [...sebelum, tag.id]
+                                                            : sebelum
+                                                )
+                                            }
+                                            className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${aktif
+                                                ? "border-[#e78828] bg-[#e78828] text-white"
+                                                : "border-stone-200 bg-white text-stone-600 hover:border-[#e78828]/50"}`}
+                                        >
+                                            {tag.namaTag}
+                                        </button>
+                                    )
+                                })}
+                            </div>
+                        </div>
+                    )}
+
                     <div className="mt-4">
                         <label htmlFor="voice-transkrip" className="mb-1.5 block text-xs font-medium text-muted-foreground">
                             Atau ketik manual
@@ -339,65 +412,113 @@ export function VoiceOrderSheet({
                     )}
 
                     {hasil && (
-                        <div className="mt-5 space-y-3">
+                        <div className="mt-5 space-y-4">
                             <div className="rounded-xl border bg-primary/5 px-3 py-2.5">
                                 <p className="text-sm font-semibold">Mood: {hasil.mood}</p>
                                 <p className="mt-0.5 text-xs text-muted-foreground">{hasil.alasan}</p>
+                                {hasil.tagDipakai && hasil.tagDipakai.length > 0 && (
+                                    <div className="mt-2 flex flex-wrap gap-1">
+                                        {hasil.tagDipakai.map((tag) => (
+                                            <span key={tag.id} className="rounded-full bg-white px-2 py-0.5 text-[10px] font-medium text-[#9a5a16]">
+                                                {tag.namaTag}
+                                            </span>
+                                        ))}
+                                    </div>
+                                )}
                             </div>
 
-                            <p className="text-xs font-medium text-muted-foreground">Rekomendasi untuk Anda</p>
+                            <div>
+                                <p className="mb-2 text-xs font-semibold">Pilihan terbaik untuk Anda</p>
+                                {hasil.rekomendasi.length === 0 && (
+                                    <p className="py-4 text-center text-sm text-muted-foreground">
+                                        Belum ada menu yang cocok saat ini.
+                                    </p>
+                                )}
+                                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                                    {hasil.rekomendasi.slice(0, 4).map((item, indeks) => {
+                                        const menu = menus.find((m) => m.id === item.menuId)
+                                        if (!menu) return null
+                                        const habis = menu.statusMenu !== "tersedia" || (menu.adaResep && (menu.porsiTersedia ?? 0) <= 0)
+                                        return (
+                                            <div key={item.menuId} className="flex gap-3 rounded-xl border bg-white p-2.5 shadow-sm">
+                                                <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
+                                                    {menu.fotoUrl && (
+                                                        <Image src={menu.fotoUrl} alt={menu.namaMenu} fill sizes="64px" className="object-cover" />
+                                                    )}
+                                                    <span className="absolute left-1 top-1 rounded-full bg-[#e78828] px-1.5 text-[10px] font-bold text-white">
+                                                        #{indeks + 1}
+                                                    </span>
+                                                </div>
+                                                <div className="min-w-0 flex-1">
+                                                    <div className="flex items-start justify-between gap-2">
+                                                        <p className="truncate text-sm font-semibold">{menu.namaMenu}</p>
+                                                        <p className="shrink-0 text-sm font-bold text-primary">{persen(item.skor)}</p>
+                                                    </div>
+                                                    <p className="text-[11px] text-muted-foreground">{menu.kategori} · Rp {menu.harga.toLocaleString('id-ID')}</p>
+                                                    <p className="mt-1 line-clamp-2 text-[11px] text-[#9a5a16]">{item.alasanSingkat}</p>
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        className="mt-2 h-7 w-full rounded-full text-[11px]"
+                                                        onClick={() => handleTambah(item)}
+                                                        disabled={habis}
+                                                    >
+                                                        <Plus className="size-3" />
+                                                        <span className="ml-1">{habis ? "Menu Habis" : "Tambah"}</span>
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        )
+                                    })}
+                                </div>
+                            </div>
 
-                            {hasil.rekomendasi.length === 0 && (
-                                <p className="py-4 text-center text-sm text-muted-foreground">
-                                    Belum ada menu yang cocok saat ini.
-                                </p>
-                            )}
-
-                            {hasil.rekomendasi.map((item) => {
-                                const menu = menus.find((m) => m.id === item.menuId)
-                                if (!menu) return null
-                                const habis = menu.statusMenu !== "tersedia" || (menu.adaResep && (menu.porsiTersedia ?? 0) <= 0)
-                                return (
-                                    <div key={item.menuId} className="rounded-xl border px-3 py-3">
-                                        <div className="flex items-start justify-between gap-3">
-                                            <div className="min-w-0">
-                                                <p className="truncate text-sm font-semibold">{menu.namaMenu}</p>
-                                                <p className="text-xs text-muted-foreground">{menu.kategori}</p>
+                            {hasil.statistik && hasil.rekomendasi.length > 0 && (
+                                <div className="rounded-xl border border-dashed px-3 py-3">
+                                    <p className="text-xs font-semibold">Kenapa rekomendasi ini muncul?</p>
+                                    <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+                                        Kami mengevaluasi {hasil.statistik.jumlahKandidat} menu: <b>CBF</b> dari kriteria &amp; detail menu,
+                                        <b> CF</b> dari menu lain yang disukai pelanggan, dan <b>ketersediaan</b> stok saat ini.
+                                        Bobotnya {Math.round(hasil.statistik.bobot.cbf * 100)}% / {Math.round(hasil.statistik.bobot.cf * 100)}% / {Math.round(hasil.statistik.bobot.stok * 100)}%.
+                                    </p>
+                                    <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+                                        {([
+                                            ["CBF", hasil.statistik.rataRata.cbf],
+                                            ["CF", hasil.statistik.rataRata.cf],
+                                            ["Stok", hasil.statistik.rataRata.stok],
+                                        ] as const).map(([label, nilai]) => (
+                                            <div key={label} className="rounded-lg bg-muted/60 py-1.5">
+                                                <p className="text-[10px] text-muted-foreground">{label} rata-rata</p>
+                                                <p className="text-xs font-semibold">{persen(nilai)}</p>
                                             </div>
-                                            <div className="shrink-0 text-right">
-                                                <p className="text-sm font-bold text-primary">{persen(item.skor)}</p>
-                                                <p className="text-[10px] text-muted-foreground">skor cocok</p>
-                                            </div>
-                                        </div>
-
-                                        <div className="mt-2 grid grid-cols-3 gap-2 text-center">
-                                            <div className="rounded-lg bg-muted/60 py-1.5">
-                                                <p className="text-[10px] text-muted-foreground">CBF</p>
-                                                <p className="text-xs font-medium">{persen(item.rincian.cbf)}</p>
-                                            </div>
-                                            <div className="rounded-lg bg-muted/60 py-1.5">
-                                                <p className="text-[10px] text-muted-foreground">CF</p>
-                                                <p className="text-xs font-medium">{persen(item.rincian.cf)}</p>
-                                            </div>
-                                            <div className="rounded-lg bg-muted/60 py-1.5">
-                                                <p className="text-[10px] text-muted-foreground">Stok</p>
-                                                <p className="text-xs font-medium">{persen(item.rincian.stok)}</p>
-                                            </div>
-                                        </div>
-
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            className="mt-3 w-full rounded-full"
-                                            onClick={() => handleTambah(item)}
-                                            disabled={habis}
-                                        >
-                                            <Plus className="size-4" />
-                                            <span className="ml-1.5">{habis ? "Menu Habis" : "Tambah ke Keranjang"}</span>
-                                        </Button>
+                                        ))}
                                     </div>
-                                )
-                            })}
+                                    <div className="mt-3 space-y-1.5">
+                                        {hasil.rekomendasi.map((item, indeks) => {
+                                            const menu = menus.find((m) => m.id === item.menuId)
+                                            if (!menu) return null
+                                            return (
+                                                <div key={item.menuId} className="flex items-center gap-2">
+                                                    <span className="w-4 shrink-0 text-[10px] text-muted-foreground">{indeks + 1}</span>
+                                                    <span className="w-24 shrink-0 truncate text-[11px]">{menu.namaMenu}</span>
+                                                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                                                        <div
+                                                            className="h-full rounded-full bg-[#e78828]"
+                                                            style={{ width: `${Math.max(3, Math.round(item.skor * 100))}%` }}
+                                                        />
+                                                    </div>
+                                                    <span className="w-8 shrink-0 text-right text-[10px] font-medium">{persen(item.skor)}</span>
+                                                </div>
+                                            )
+                                        })}
+                                    </div>
+                                    <p className="mt-2 text-[10px] text-muted-foreground">
+                                        {hasil.statistik.cfAktif
+                                            ? "CF aktif berdasarkan pola pesanan pelanggan lain."
+                                            : "CF belum tersedia; peringkat memakai CBF dan ketersediaan."}
+                                    </p>
+                                </div>
+                            )}
                         </div>
                     )}
                 </div>

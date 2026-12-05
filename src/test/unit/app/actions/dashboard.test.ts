@@ -13,6 +13,7 @@ const {
 }))
 
 vi.mock('@/lib/auth', () => ({ auth: authMock }))
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), unstable_cache: (fn: unknown) => fn }))
 vi.mock('@/lib/log', () => ({ createLog: createLogMock }))
 vi.mock('@/lib/pusher', () => ({
   triggerPusher: triggerPusherMock,

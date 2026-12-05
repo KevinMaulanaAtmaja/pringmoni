@@ -2,6 +2,7 @@
 
 import prisma from "@/lib/prisma"
 import { revalidatePath } from "next/cache"
+import { cachedJSON, bumpVersi } from "@/lib/cache"
 import { auth } from "@/lib/auth"
 import { createLog } from "@/lib/log"
 import { getQrisStaticUrl } from "@/lib/qris-static"
@@ -24,8 +25,8 @@ export interface KasirPesananItem {
   jumlahBayar: number | null
   kembalian: number
   midtransOrderId: string | null
-  createdAt: Date
-  updatedAt: Date
+  createdAt: string
+  updatedAt?: string
   waiterUsername: string | null
   kasirUsername?: string | null
   namaPelanggan?: string | null
@@ -45,6 +46,13 @@ export async function getPesananBelumBayar() {
     return { error: "Unauthorized" }
   }
 
+  return cachedJSON(
+    { domain: 'pesanan', key: 'kasir:belum-bayar', ttl: 10 },
+    ambilPesananBelumBayar
+  )
+}
+
+async function ambilPesananBelumBayar() {
   const pesanan = await prisma.pesanan.findMany({
     where: {
       OR: [
@@ -83,7 +91,7 @@ export async function getPesananBelumBayar() {
     jumlahBayar: p.jumlahBayar ? Number(p.jumlahBayar) : null,
     kembalian: Number(p.kembalian),
     midtransOrderId: p.midtransOrderId,
-    createdAt: p.createdAt,
+    createdAt: p.createdAt.toISOString(),
     waiterUsername: p.waiter?.username || null,
     namaPelanggan: p.namaPelanggan || null,
     items: p.detailPesanan.map(item => ({
@@ -106,6 +114,13 @@ export async function getPaidOrdersForNotification() {
     return { error: "Unauthorized" }
   }
 
+  return cachedJSON(
+    { domain: 'pesanan', key: 'notifikasi:paid', ttl: 5 },
+    ambilPaidOrdersForNotification
+  )
+}
+
+async function ambilPaidOrdersForNotification() {
   const windowStart = new Date(Date.now() - 10 * 60 * 1000)
 
   const pesanan = await prisma.pesanan.findMany({
@@ -135,8 +150,6 @@ export async function getPesananRiwayatKasir(filter?: { period?: 'today' | 'week
     return { error: "Unauthorized" }
   }
 
-  const isOwner = session.user.role === 'owner'
-  
   const whereClause: Prisma.PesananWhereInput = {
     statusPembayaran: { in: ['berhasil', 'dibatalkan', 'refund'] },
     deletedAt: null,
@@ -162,6 +175,17 @@ export async function getPesananRiwayatKasir(filter?: { period?: 'today' | 'week
     whereClause.createdAt = { gte: startDate }
   }
 
+  return cachedJSON(
+    {
+      domain: 'pesanan',
+      key: `kasir:riwayat:${filter?.period ?? 'all'}`,
+      ttl: 10,
+    },
+    () => ambilPesananRiwayatKasir(whereClause)
+  )
+}
+
+async function ambilPesananRiwayatKasir(whereClause: Prisma.PesananWhereInput) {
   const [pesanan, kasirUsers] = await Promise.all([
     prisma.pesanan.findMany({
       where: whereClause,
@@ -199,8 +223,8 @@ export async function getPesananRiwayatKasir(filter?: { period?: 'today' | 'week
       metodePembayaran: p.metodePembayaran as MetodePembayaran,
       jumlahBayar: Number(p.jumlahBayar),
       kembalian: Number(p.kembalian),
-      createdAt: p.createdAt,
-      updatedAt: p.updatedAt,
+      createdAt: p.createdAt.toISOString(),
+      updatedAt: p.updatedAt?.toISOString() ?? p.createdAt.toISOString(),
       waiterUsername: p.waiter?.username || null,
       kasirUsername: p.kasir?.username || null,
       namaPelanggan: p.namaPelanggan || null,
@@ -335,6 +359,7 @@ export async function prosesPembayaranQRIS(pesananId: number) {
 
   revalidatePath("/dashboard/kasir")
   revalidatePath("/dashboard/pesanan")
+  await bumpVersi('pesanan', 'dashboard')
 
   return { success: true }
 }
@@ -411,6 +436,7 @@ export async function selesaikanPesananKasir(pesananId: number) {
 
   revalidatePath("/dashboard/kasir")
   revalidatePath("/dashboard/pesanan")
+  await bumpVersi('pesanan', 'dashboard', 'meja')
 
   return { success: true }
 }
@@ -464,6 +490,7 @@ export async function updatePesananMeja(tokenMeja: string, updates: {
 
   revalidatePath("/dashboard/kasir")
   revalidatePath("/dashboard/pesanan")
+  await bumpVersi('pesanan', 'dashboard')
 
   return { success: true }
 }
@@ -563,6 +590,7 @@ export async function batalkanPesananKasir(pesananId: number) {
 
   revalidatePath("/dashboard/kasir")
   revalidatePath("/dashboard/pesanan")
+  await bumpVersi('pesanan', 'dashboard', 'meja')
 
   return { success: true }
 }
@@ -596,6 +624,7 @@ export async function accPesanan(pesananId: number) {
 
   revalidatePath("/dashboard/kasir")
   revalidatePath("/dashboard/pesanan")
+  await bumpVersi('pesanan', 'dashboard')
 
   return { success: true }
 }
@@ -675,5 +704,6 @@ export async function confirmQrisPayment(pesananId: number) {
 
   revalidatePath("/dashboard/kasir")
   revalidatePath("/dashboard/pesanan")
+  await bumpVersi('pesanan', 'dashboard')
   return { success: true }
 }

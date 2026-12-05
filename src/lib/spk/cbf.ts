@@ -6,6 +6,8 @@ export interface KriteriaSaran {
   kategori: string[]
   kepekatan: number
   energi: number
+  /** Slug tag menu yang dipilih customer (sinyal CBF tambahan) */
+  tags?: string[]
 }
 
 export type VektorSparse = Map<string, number>
@@ -15,6 +17,7 @@ const KEY_SUHU = (suhu: string) => `suhu:${suhu}`
 const KEY_RASA = (rasa: string) => `rasa:${stem(rasa)}`
 const KEY_KATEGORI = (kategori: string) => `kategori:${kategori.trim().toLowerCase()}`
 const KEY_LOKASI = (lokasi: string) => `lokasi:${lokasi.trim().toLowerCase()}`
+const KEY_TAG = (tag: string) => `tag:${tag.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
 
 const INDIKATOR_SUHU: Array<{ suhu: string; kata: string }> = [
   { suhu: "dingin", kata: "es" },
@@ -52,6 +55,13 @@ export function buildVektorKriteria(kriteria: KriteriaSaran): VektorSparse {
     }
   }
 
+  for (const tag of Array.isArray(kriteria?.tags) ? kriteria.tags : []) {
+    const key = KEY_TAG(tag)
+    if (key !== 'tag:' && !vektor.has(key)) {
+      vektor.set(key, 1.2)
+    }
+  }
+
   return vektor
 }
 
@@ -83,10 +93,22 @@ export interface MenuBahanData {
   kategori: string | null
   lokasi: string | null
   pilihanSuhu: boolean
+  /** Detail masakan bebas dari form menu */
+  detailMenu?: string | null
+  /** Slug tag yang melekat pada menu */
+  tags?: string[]
+  /** Nama tag (dipakai sebagai token TF-IDF) */
+  tagNama?: string[]
 }
 
 export function tokenUnik(menu: MenuBahanData): string[] {
-  const teks = [menu.namaMenu, menu.deskripsi ?? "", menu.kategori ?? ""].join(" ")
+  const teks = [
+    menu.namaMenu,
+    menu.deskripsi ?? "",
+    menu.kategori ?? "",
+    menu.detailMenu ?? "",
+    ...(menu.tagNama ?? []),
+  ].join(" ")
   return tokenize(teks)
 }
 
@@ -116,6 +138,12 @@ export function buildVektorMenu(menu: MenuBahanData, idf: (token: string) => num
   }
   if (menu.lokasi) {
     vektor.set(KEY_LOKASI(menu.lokasi), 1)
+  }
+  for (const tag of menu.tags ?? []) {
+    const key = KEY_TAG(tag)
+    if (key !== 'tag:') {
+      vektor.set(key, 1)
+    }
   }
 
   return vektor

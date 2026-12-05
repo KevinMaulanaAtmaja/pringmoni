@@ -1,4 +1,4 @@
-import type { RekomendasiMenu } from "@/types"
+import type { RekomendasiMenu, StatistikRekomendasi } from "@/types"
 import { rekomendasiCBF, type KriteriaSaran, type MenuBahanData } from "./cbf"
 import { matriksTersedia, skorSosial } from "./cf"
 
@@ -11,6 +11,7 @@ export interface MenuPenilaian extends MenuBahanData {
 export interface OpsiRanking {
   lokasi?: string
   topN?: number
+  mood?: string
 }
 
 export const BOBOT_HYBRID = { cbf: 0.6, cf: 0.3, stok: 0.1 } as const
@@ -44,6 +45,56 @@ export function skorHybrid(cbf: number, cf: number, stok: number, bobot: BobotHy
   return clamp01(bobot.cbf * clamp01(cbf) + bobot.cf * clamp01(cf) + bobot.stok * clamp01(stok))
 }
 
+function normalisasiTag(nilai: string): string {
+  return nilai.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')
+}
+
+function alasanMenu(
+  menu: MenuPenilaian,
+  rincian: { cbf: number; cf: number },
+  kriteria: KriteriaSaran,
+  mood?: string
+): string {
+  const dipilih = new Set((kriteria.tags ?? []).map(normalisasiTag))
+  const indeks = (menu.tags ?? []).findIndex((tag) => dipilih.has(normalisasiTag(tag)))
+  if (indeks >= 0) {
+    const nama = menu.tagNama?.[indeks] ?? menu.tags?.[indeks] ?? "tag pilihan"
+    return `Cocok dengan ${nama}`
+  }
+  if (rincian.cf >= 0.35 && rincian.cf >= rincian.cbf) {
+    return "Mirip dengan menu populer"
+  }
+  if (mood && mood !== "netral") {
+    return `Cocok dengan mood ${mood}`
+  }
+  if (rincian.cbf >= 0.3) {
+    return "Sesuai kriteria Anda"
+  }
+  return "Pilihan yang tersedia"
+}
+
+export function rangkumanStatistik(
+  hasil: RekomendasiMenu[],
+  bobot: BobotHybrid,
+  cfAktif: boolean
+): StatistikRekomendasi {
+  const jumlah = hasil.length
+  const rataRata = jumlah > 0
+    ? {
+        cbf: hasil.reduce((total, item) => total + item.rincian.cbf, 0) / jumlah,
+        cf: hasil.reduce((total, item) => total + item.rincian.cf, 0) / jumlah,
+        stok: hasil.reduce((total, item) => total + item.rincian.stok, 0) / jumlah,
+      }
+    : { cbf: 0, cf: 0, stok: 0 }
+
+  return {
+    jumlahKandidat: jumlah,
+    cfAktif,
+    rataRata,
+    bobot: { cbf: bobot.cbf, cf: bobot.cf, stok: bobot.stok },
+  }
+}
+
 export function rankingHybrid(
   kriteria: KriteriaSaran,
   katalog: MenuPenilaian[],
@@ -66,10 +117,12 @@ export function rankingHybrid(
       const cbf = petaCBF.get(menu.id) ?? 0
       const cf = pakaiCF ? clamp01(skorSosial(menu.id, seedTop3)) : 0
       const stok = skorStok(menu, stokMaksimum)
+      const rincian = { cbf, cf, stok }
       return {
         menuId: menu.id,
         skor: skorHybrid(cbf, cf, stok, bobot),
-        rincian: { cbf, cf, stok },
+        rincian,
+        alasanSingkat: alasanMenu(menu, rincian, kriteria, opsi.mood),
       }
     })
     .sort((a, b) => b.skor - a.skor)

@@ -8,7 +8,7 @@ const { authMock, hashMock, revalidatePathMock } = vi.hoisted(() => ({
 
 vi.mock('@/lib/auth', () => ({ auth: authMock }))
 vi.mock('bcryptjs', () => ({ default: { hash: hashMock } }))
-vi.mock('next/cache', () => ({ revalidatePath: revalidatePathMock }))
+vi.mock('next/cache', () => ({ revalidatePath: revalidatePathMock, unstable_cache: (fn: unknown) => fn }))
 vi.mock('@/lib/prisma', async () => {
   const { prismaMock } = await import('@/test/helpers/prisma-mock')
   return { default: prismaMock }

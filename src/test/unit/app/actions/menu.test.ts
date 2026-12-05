@@ -11,7 +11,7 @@ const { authMock, createLogMock, revalidatePathMock, deleteAllMenuFotosMock } = 
 
 vi.mock('@/lib/auth', () => ({ auth: authMock }))
 vi.mock('@/lib/log', () => ({ createLog: createLogMock }))
-vi.mock('next/cache', () => ({ revalidatePath: revalidatePathMock }))
+vi.mock('next/cache', () => ({ revalidatePath: revalidatePathMock, unstable_cache: (fn: unknown) => fn }))
 vi.mock('@/app/actions/menu-foto', () => ({ deleteAllMenuFotos: deleteAllMenuFotosMock }))
 vi.mock('@/lib/prisma', async () => {
   const { prismaMock } = await import('@/test/helpers/prisma-mock')
@@ -38,6 +38,10 @@ import {
 beforeEach(() => {
   vi.resetAllMocks()
 
+  prismaMock.$transaction.mockImplementation(async (arg: unknown) => {
+    if (typeof arg === 'function') return (arg as (tx: typeof prismaMock) => unknown)(prismaMock)
+    return Promise.all(arg as Promise<unknown>[])
+  })
   authMock.mockResolvedValue(sessionUntuk('owner', { id: '1', username: 'owner' }))
   prismaMock.menu.findUnique.mockResolvedValue(
     menuFixture({ id: 7, namaMenu: 'Nasi Goreng', statusMenu: 'tersedia' })

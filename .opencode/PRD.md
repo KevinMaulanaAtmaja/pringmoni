@@ -165,7 +165,8 @@
 > - **CASHIER** — hanya boleh **buka/tutup shift sendiri** dan **melihat riwayat shift sendiri** (read-only). Tidak bisa mengatur jadwal shift maupun melihat/mengubah shift kasir lain.
 > - **OWNER** — configuring jadwal shift (tambah/edit/hapus slot) + monitoring seluruh riwayat shift (read-only, termasuk filter per kasir). Tidak membuka/menutup shift kasir.
 > - **WAITER** — **tidak punya akses shift sama sekali** (menu disembunyikan, route `/dashboard/shift` diblokir proxy, aksi shift menolak role ini). Alasan: shift melacak uang awal/akhir kas (drawer) yang dipegang kasir.
-> - Jadwal shift & riwayat shift berada di satu halaman `/dashboard/shift` (tab terpisah). Menu sidebar owner: "Shift" (mobile & desktop) — sebelumnya ada link `/dashboard/jadwal-shift` yang **404**.
+> - Jadwal shift & riwayat shift berada di satu halaman `/dashboard/shift` (dua bagian berurutan, tanpa tab). Menu sidebar owner: "Shift" (mobile & desktop) — sebelumnya ada link `/dashboard/jadwal-shift` yang **404**.
+> - Tampilan shift (`2026-11-30`, revisi feedback): tab dihapus; owner melihat bagian **Atur jadwal** + **Tambah jadwal manual** lalu **Riwayat shift**, kasir hanya **Riwayat shift**. Owner hanya mengatur jadwal + monitoring (tidak membuka/menutup shift). Dialog menggantikan `alert`/`confirm`/`prompt`; riwayat memakai satu daftar kartu responsif dengan ringkasan 4 angka, status berikon/teks, dan label tombol aksesibel. Rencana: `.opencode/SHIFT_UX_PLAN.md`.
 
 ### Modul 8: Notifikasi, QR & Backup
 *Fitur prioritas. Detail user story & spesifikasi menyusul.*
@@ -200,13 +201,15 @@
 
 | PBI | Deskripsi | Status |
 |-----|----------|--------|
-| PBI-9.1 | Caching | Todo |
+| PBI-9.1 | Caching | Done |
 | PBI-9.2 | Realtime | Todo |
 | PBI-9.3 | Pengujian Ramadhan (50 orang) | Todo |
 | PBI-9.4 | Data uji menu (contoh: Abi Coffee) | Todo |
 | PBI-9.5 | Peringatan koneksi terputus via popup global (semua role & customer) | Done |
 
 > Catatan PBI-9.5: popup **Koneksi Terputus** tampil otomatis di semua halaman saat browser offline (`online`/`offline`) maupun saat server action gagal karena jaringan. Berlaku untuk seluruh role dashboard (OWNER/CASHIER/WAITER/KITCHEN/GUDANG), customer dine-in, dan reservasi. Tombol **Coba Lagi** memuat ulang halaman; **Tutup Sementara** menyembunyikan popup (muncul lagi saat berpindah halaman selagi offline). Error tak tertangani kini memakai fallback ramah pengguna (`error.tsx` root + dashboard, `global-error.tsx`) bukan halaman error Next.js. Token meja tidak valid dan gagal memuat reservasi ditampilkan sebagai dialog, bukan kartu inline. Sumber: `src/components/layout/ConnectionGuard.tsx`, `src/lib/koneksi.ts`, `src/components/layout/KoneksiErrorFallback.tsx`.
+
+> Catatan PBI-9.1: caching data read-heavy di server actions memakai `src/lib/cache.ts` — L1 React `cache()` untuk dedup per-request (mis. `getCustomerMenuData`), L2 `unstable_cache` lintas-request per-instance, dan L3 Upstash Redis opsional untuk lintas-instance/cold start. Invalidasi memakai versi domain (`bumpVersi`) + TTL pendek untuk data volatil; tanpa env Upstash tetap berjalan (fail-open). Detail: `.opencode/CACHING_PLAN.md`.
 
 ### Modul 10: Voucher & Diskon
 *Fitur prioritas. Detail user story & spesifikasi menyusul.*
@@ -220,10 +223,22 @@
 
 > Catatan PBI-10.x: Management voucher berada sebagai tab **Voucher** di halaman Menu (`/dashboard/menu`) — tidak menambah menu sidebar. Customer memilih voucher lewat pemilih kartu di panel keranjang `xl` / sheet keranjang mobile (nama, kode, diskon, minimal belanja, status "Belum cukup"/"Dipakai", input kode opsional); kartu voucher di halaman menu sudah dihapus agar tidak memakan ruang. Diskon hanya untuk voucher berstatus aktif, minimal belanja & kode voucher divalidasi ulang di server saat pesanan dibuat (client tidak dipercaya). Nilai diskon disimpan di `pesanan.diskon_voucher` dan `pesanan.voucher_id`.
 
+### Modul 11: Rekomendasi Menu Berbasis Tag & Detail Masakan
+
+| PBI | Deskripsi | Status |
+|-----|----------|--------|
+| PBI-11.1 | Master tag menu global (bahan/rasa/karakter/lainnya) dikelola OWNER via tombol Tambah Tag di Menu Management / tab Tag Menu | Done |
+| PBI-11.2 | Menu punya `detailMenu` bebas + relasi many-to-many ke tag; dipilih OWNER/KITCHEN saat buat/edit menu | Done |
+| PBI-11.3 | Customer memilih chip tag + ucapan; sistem menghitung 8 kandidat dan menampilkan 4 kartu | Done |
+| PBI-11.4 | Panel statistik terpisah menampilkan ke-8 skor + rata-rata CBF/CF/Stok (tanpa angka sisa stok) | Done |
+| PBI-11.5 | Tag & detail masakan ikut memperkaya CBF; bobot hybrid tetap 60/30/10 | Done |
+
+> Detail rencana & acceptance: `.opencode/REKOMENDASI_TAG_PLAN.md`. Migration additive `20261129000000_tambah_tag_detail_menu` sudah di-apply ke database.
+
 ## 4. Definition of Done
 
-- [ ] Semua PBI Modul 1-10 selesai
-- [x] Database schema dengan 16 model + relasi
+- [ ] Semua PBI Modul 1-11 selesai
+- [x] Database schema dengan 18 model + relasi
 - [x] Auth system dengan NextAuth v5
 - [x] Server Actions untuk semua operasi CRUD
 - [x] Customer self-order flow end-to-end

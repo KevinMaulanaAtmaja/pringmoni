@@ -40,7 +40,10 @@ export interface MenuFixture {
   statusMenu: string
   stokManual: number
   deskripsi: string | null
+  detailMenu: string | null
   deletedAt: Date | null
+  menuTags: { tag: { id: number; namaTag: string; slug: string; jenis: string; aktif: boolean; deletedAt: Date | null } }[]
+  menuFoto: { id: number; fotoUrl: string; urutan: number }[]
 }
 
 export interface PesananFixture {
@@ -55,6 +58,7 @@ export interface PesananFixture {
   metodePembayaran: string | null
   totalHarga: number
   diskonVoucher: number
+  dpNominal: number
   jumlahBayar: number | null
   kembalian: number | null
   biayaAdmin: number | null
@@ -205,7 +209,10 @@ export function menuFixture(overrides: Partial<MenuFixture> = {}): MenuFixture {
     statusMenu: 'tersedia',
     stokManual: 10,
     deskripsi: null,
+    detailMenu: null,
     deletedAt: null,
+    menuTags: [],
+    menuFoto: [],
     ...overrides,
   }
 }
@@ -223,6 +230,7 @@ export function pesananFixture(overrides: Partial<PesananFixture> = {}): Pesanan
     metodePembayaran: null,
     totalHarga: 25000,
     diskonVoucher: 0,
+    dpNominal: 0,
     jumlahBayar: null,
     kembalian: null,
     biayaAdmin: 0,
