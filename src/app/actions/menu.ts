@@ -18,6 +18,12 @@ export type TagMenuInfo = {
   aktif?: boolean;
 };
 
+type KategoriMenuCache = Omit<KategoriMenu, 'createdAt' | 'updatedAt' | 'deletedAt'> & {
+  createdAt: Date | string;
+  updatedAt?: Date | string | null;
+  deletedAt: Date | string | null;
+};
+
 export type MenuWithKategori = {
   id: number;
   namaMenu: string;
@@ -29,10 +35,10 @@ export type MenuWithKategori = {
   detailMenu?: string | null;
   tagIds?: number[];
   tags?: TagMenuInfo[];
-  createdAt: Date;
-  updatedAt: Date | null;
-  deletedAt: Date | null;
-  kategori: KategoriMenu;
+  createdAt: Date | string;
+  updatedAt: Date | string | null;
+  deletedAt: Date | string | null;
+  kategori: KategoriMenuCache;
   fotoUrl: string | null;
   fotoUrls?: string[];
   adaResep?: boolean;
@@ -114,7 +120,7 @@ async function ambilMenus(): Promise<MenuWithKategori[]> {
   });
 }
 
-export async function getKategoriMenus(): Promise<KategoriMenu[]> {
+export async function getKategoriMenus(): Promise<KategoriMenuCache[]> {
   return cachedJSON(
     { domain: 'kategori', key: 'list', ttl: 300 },
     () =>

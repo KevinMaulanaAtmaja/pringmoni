@@ -23,7 +23,7 @@ export interface RefundInfo {
   statusPembayaran: string
   metodePembayaran: string | null
   refundCatatan: string | null
-  refundedAt: Date | null
+  refundedAt: Date | string | null
   refundedByUsername: string | null
   bukti: Array<{ id: number; fotoUrl: string; fileKey: string | null }>
 }

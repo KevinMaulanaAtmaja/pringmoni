@@ -10,6 +10,7 @@
         "test": "vitest run",
         "test:coverage": "vitest run --coverage",
         "graph:update": "node -e \"process.env.GRAPHIFY_NO_BACKUP='1';require('child_process').execFileSync('graphify',['update','.'],{stdio:'inherit'})\"",
+        "cache:health": "node scripts/cache-health.mjs",
         "seed-2025": "ts-node --compiler-options {\"module\":\"CommonJS\"} prisma/seed-2025.ts",
         "seed-resep": "tsx prisma/seed-resep.ts",
         "seed-resep:dry": "tsx prisma/seed-resep.ts --dry-run",

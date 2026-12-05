@@ -111,8 +111,8 @@ export default function PesananDetailPage() {
           metodePembayaran: (result.metode_pembayaran || undefined) as "qris" | "tunai" | "transfer" | undefined,
           jumlahBayar: result.jumlah_bayar ? Number(result.jumlah_bayar) : undefined,
           kembalian: Number(result.kembalian),
-          createdAt: result.created_at.toISOString(),
-          updatedAt: result.updated_at.toISOString(),
+          createdAt: new Date(result.created_at as unknown as string | number | Date).toISOString(),
+          updatedAt: new Date(result.updated_at as unknown as string | number | Date).toISOString(),
           meja: {
             id: result.meja_id,
             nomorMeja: result.nomor_meja,

@@ -1,5 +1,25 @@
 import { unstable_cache } from "next/cache"
 import { Redis } from "@upstash/redis"
+import { Prisma } from "@prisma/client"
+
+export type JSONSafe<T> =
+  T extends Date ? string :
+  T extends Prisma.Decimal ? string :
+  T extends readonly (infer U)[] ? JSONSafe<U>[] :
+  T extends object ? { [K in keyof T]: JSONSafe<T[K]> } :
+  T
+
+function keJSONSafe(nilai: unknown): unknown {
+  if (nilai instanceof Date) return nilai.toISOString()
+  if (nilai instanceof Prisma.Decimal) return nilai.toString()
+  if (Array.isArray(nilai)) return nilai.map(keJSONSafe)
+  if (nilai !== null && typeof nilai === "object") {
+    const hasil: Record<string, unknown> = {}
+    for (const [kunci, isi] of Object.entries(nilai)) hasil[kunci] = keJSONSafe(isi)
+    return hasil
+  }
+  return nilai
+}
 
 /**
  * Cache dua lapis:
@@ -38,6 +58,32 @@ function getRedis(): Redis | null {
 }
 
 const memoVersi = new Map<string, { nilai: number; pada: number }>()
+
+type StatistikCache = {
+  l3Hit: number
+  l3Miss: number
+  l3Error: number
+  sumber: number
+  singleFlight: number
+}
+
+const statistikCache: StatistikCache = {
+  l3Hit: 0,
+  l3Miss: 0,
+  l3Error: 0,
+  sumber: 0,
+  singleFlight: 0,
+}
+
+export function getStatistikCache(): StatistikCache {
+  return { ...statistikCache }
+}
+
+function logCache(kejadian: string, domain: string) {
+  if (process.env.CACHE_DEBUG === "1") {
+    console.debug(`[cache] ${kejadian} domain=${domain}`)
+  }
+}
 
 async function bacaVersi(domain: string): Promise<number> {
   const sekarang = Date.now()
@@ -126,41 +172,61 @@ export type OpsiCache = {
   tags?: string[]
 }
 
+const pending = new Map<string, Promise<unknown>>()
+
 /**
  * Bungkus pembacaan data dengan cache dua lapis.
- * `fn` harus mengembalikan data yang aman diserialisasi JSON.
+ * Hasil dinormalisasi ke bentuk JSON-safe (Date/Decimal -> string) agar konsisten
+ * antara L2 (memori) dan L3 (Redis/JSON).
  */
 export async function cachedJSON<T>(
   opsi: OpsiCache,
   fn: () => Promise<T>
-): Promise<T> {
+): Promise<JSONSafe<T>> {
   const versi = await bacaVersi(opsi.domain)
   const cacheKey = `${PREFIX}:${opsi.domain}:v${versi}:${opsi.key}`
+
+  const sedangBerjalan = pending.get(cacheKey) as Promise<JSONSafe<T>> | undefined
+  if (sedangBerjalan) {
+    statistikCache.singleFlight += 1
+    logCache("single-flight", opsi.domain)
+    return sedangBerjalan
+  }
 
   const baca = unstable_cache(
     async () => {
       const redis = getRedis()
 
-      if (redis) {
-        try {
-          const hit = await redis.get<T>(cacheKey)
-          if (hit !== null && hit !== undefined) return hit
-        } catch {
-          // cache miss karena error → lanjut ke sumber
+        if (redis) {
+          try {
+            const hit = await redis.get<JSONSafe<T>>(cacheKey)
+            if (hit !== null && hit !== undefined) {
+              statistikCache.l3Hit += 1
+              logCache("l3-hit", opsi.domain)
+              return hit
+            }
+            statistikCache.l3Miss += 1
+            logCache("l3-miss", opsi.domain)
+          } catch {
+            statistikCache.l3Error += 1
+            logCache("l3-error", opsi.domain)
+          }
         }
-      }
 
-      const data = await fn()
+        const data = keJSONSafe(await fn()) as JSONSafe<T>
+        statistikCache.sumber += 1
+        logCache("sumber", opsi.domain)
 
-      if (redis) {
-        try {
-          await redis.set(cacheKey, data, { ex: Math.max(1, Math.floor(opsi.ttl)) })
-        } catch {
-          // gagal simpan tidak fatal
+        if (redis) {
+          try {
+            await redis.set(cacheKey, data, { ex: Math.max(1, Math.floor(opsi.ttl)) })
+          } catch {
+            statistikCache.l3Error += 1
+            logCache("l3-error", opsi.domain)
+          }
         }
-      }
 
-      return data
+        return data
     },
     [cacheKey],
     {
@@ -169,5 +235,12 @@ export async function cachedJSON<T>(
     }
   )
 
-  return baca()
+  const janji = baca()
+  pending.set(cacheKey, janji)
+
+  try {
+    return await janji
+  } finally {
+    if (pending.get(cacheKey) === janji) pending.delete(cacheKey)
+  }
 }

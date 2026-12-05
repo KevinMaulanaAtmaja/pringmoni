@@ -21,9 +21,9 @@ export type MejaResult = {
   prefixKode: string | null
   khususSatuCustomer: boolean
   modeBebas: boolean
-  createdAt: Date
-  updatedAt: Date | null
-  deletedAt: Date | null
+  createdAt: Date | string
+  updatedAt: Date | string | null
+  deletedAt: Date | string | null
   reservasiAktif: MejaReservasiAktif | null
 }
 

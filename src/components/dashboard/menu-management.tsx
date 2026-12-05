@@ -106,8 +106,9 @@ type KategoriMenu = {
   lokasi: LokasiMenu;
   icon?: string | null;
   pilihanSuhu?: boolean;
-  createdAt: Date;
-  deletedAt: Date | null;
+  createdAt: Date | string;
+  updatedAt?: Date | string | null;
+  deletedAt: Date | string | null;
 };
 
 const statusColors: Record<StatusMenu, string> = {

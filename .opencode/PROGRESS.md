@@ -1,3 +1,65 @@
+# PROGRESS - Sesi 2026-12-05 (Health check + probe cache L2/L3)
+
+## SELESAI
+- `scripts/cache-health.mjs` + script npm `cache:health`: cek env/`PING`/key versi; flag `--write`, `--keys`, `--pages`, `--timeout`, `--json`.
+- `src/app/api/cache/health/route.ts`: status L3 + `getStatistikCache()`; `?probe=1` (uji L3 write + L2 hit via `getKategoriMenus`) dan `?probe=l3` (uji L3 read via `cachedJSON` dengan key baru). Produksi wajib `CACHE_HEALTH_TOKEN`.
+- Verifikasi memakai `.env` (bukan `.env.local`): `PING=PONG`, `SET/GET/TTL/DEL` OK; probe L2 → `l3Miss=1`+`sumber=1` lalu panggilan kedua 83ms tanpa counter baru; probe L3 → `asal="l3"`, `l3Hit` naik, `sumber=0`.
+- Cek halaman (dev server aktif): `/`, `/login`, `/reservasi/status`, `/api/cache/health`, customer `/E2E87B430EA` → 200; `/reservasi/PRINGSEWU26` & `/cek` → 200; `/dashboard/*` → 307 (redirect login, bukan 500).
+- Login role nyata: owner `pohan` (10 halaman 200), cashier `izza` (7 halaman 200), waiter `kevinma` (3 halaman 200); `/dashboard/reservasi` hanya cashier. Render dashboard owner menghasilkan key L3 `dashboard:v0:stats:owner` + `charts:owner` (TTL ~20s).
+- `CACHING_PLAN.md` §5.2 + catatan verifikasi diperbarui.
+
+## BELUM
+- Lint seluruh repo (melewati timeout 180s); lint file baru bersih.
+- Offline cache (Fase 3–5) tetap menunggu perintah.
+
+---
+
+# PROGRESS - Sesi 2026-12-05 (Fase 1–2 cache L1–L3; offline belum)
+
+## SELESAI
+- `src/lib/cache.ts`: `cachedJSON` kini menormalisasi hasil ke JSON-safe (`Date` → ISO string, `Prisma.Decimal` → string) sebelum masuk L2/L3, sehingga tipe runtime konsisten antara L2 (memori) dan L3 (Redis JSON). Tambah tipe `JSONSafe<T>` dan helper `keJSONSafe`.
+- Kontrak tipe cached read diselaraskan ke `Date | string`: `MenuWithKategori`/`KategoriMenuCache` (`menu.ts`), `MejaResult` (`meja.ts`), `UserWithRole` (`users.ts`), `VoucherWithUsage` (`voucher.ts`), `StokBahanWithType` (`stok-bahan.ts`), `RefundInfo` (`refund.ts`); konsumen `menu-management.tsx`, `kasir/pesanan-baru/page.tsx`, `dashboard/pesanan/[id]/page.tsx` disesuaikan.
+- Fase 2 L1: evaluasi seluruh call site — `getCustomerMenuData` tetap satu-satunya wrapper L1 yang ada; tidak ada call site lain yang jelas memanggil read yang sama >1x per request, jadi tidak ada wrapper L1 baru (fungsi uang/shift/token meja/notifikasi tetap tanpa L1).
+- `CACHING_PLAN.md`: tambah §5.1 checklist produksi Upstash + catatan normalisasi/L1; `OFFLINE_CACHE_PLAN.md`: Fase 1 & 2 ditandai selesai (eksekusi produksi menunggu env).
+
+## VERIFIKASI
+- `npx tsc --noEmit --pretty false`: 0 error.
+- `npm run lint -- --quiet`: 0 error (43 warning pre-existing).
+- `npm run graph:update`: 2832 nodes, 5569 edges, 243 communities.
+- Test tidak dijalankan (sesuai AGENTS: hanya atas permintaan eksplisit).
+- Verifikasi manual dev server & evaluasi Upstash produksi belum (butuh env/dev server user).
+
+## BELUM
+- Offline cache (Fase 3–5 `OFFLINE_CACHE_PLAN.md`) sengaja ditunda sampai diperintahkan user.
+- `cacheHandlers`/tag invalidation global tetap ditunda.
+
+---
+
+# PROGRESS - Sesi 2026-12-04 (Hardening cache L2/L3)
+
+> Lanjutan `.opencode/CACHING_PLAN.md`; bukan implementasi offline.
+
+## SELESAI
+- `src/lib/cache.ts`: tambah **single-flight** per cache key (`pending` map) agar permintaan bersamaan saat miss tidak menembak DB berulang.
+- `src/lib/cache.ts`: tambah counter `l3Hit`/`l3Miss`/`l3Error`/`sumber`/`singleFlight` + `getStatistikCache()`.
+- `src/lib/cache.ts`: log diagnostic via `CACHE_DEBUG=1` (event + domain, tanpa key/PII).
+- `.env.example`: tambah `CACHE_DEBUG=0`.
+- `.opencode/CACHING_PLAN.md`: catat invarian single-flight/observability dan status follow-up.
+- `.opencode/OFFLINE_CACHE_PLAN.md`: rencana offline ditulis terpisah (belum diimplementasi).
+
+## VERIFIKASI
+- `npx tsc --noEmit --pretty false`: 0 error.
+- `npx eslint src/lib/cache.ts`: 0 error.
+- `npm run lint -- --quiet`: 0 error, 43 warning pre-existing.
+- `npm run graph:update`: 2824 nodes, 5560 edges, 238 communities.
+
+## BELUM
+- Test otomatis tidak dijalankan (sesuai AGENTS: hanya atas permintaan eksplisit).
+- Evaluasi produksi Upstash (hit rate/TTL/command) dan verifikasi manual dev server tetap menunggu env/dev server.
+- Normalisasi `Date`/`Decimal` menyeluruh, L1 rollout, dan `cacheHandlers` masih belum.
+
+---
+
 # PROGRESS - Sesi 2026-11-28 (Agentation berbasis branch)
 
 ## SELESAI

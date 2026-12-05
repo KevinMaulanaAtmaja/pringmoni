@@ -13,7 +13,7 @@ export type UserWithRole = {
   email: string | null
   role: RoleUser
   status: boolean
-  createdAt: Date
+  createdAt: Date | string
 }
 
 async function requireOwner() {

@@ -16,8 +16,8 @@ export type VoucherWithUsage = {
   diskonPersen: number;
   minimalBelanja: number;
   statusVoucher: StatusVoucher;
-  createdAt: Date;
-  updatedAt: Date | null;
+  createdAt: Date | string;
+  updatedAt: Date | string | null;
   jumlahDipakai: number;
 };
 

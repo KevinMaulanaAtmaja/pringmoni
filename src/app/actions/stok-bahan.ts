@@ -25,7 +25,7 @@ export type StokBahanWithType = {
   hargaPerSatuan: number
   statusStok: StatusStok
   keterangan: string | null
-  createdAt: Date
+  createdAt: Date | string
 }
 
 export type RiwayatStokWithType = {
