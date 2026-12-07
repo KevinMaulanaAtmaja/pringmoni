@@ -3,18 +3,24 @@
 import { auth } from "@/lib/auth"
 import { revalidatePath } from "next/cache"
 import prisma from "@/lib/prisma"
+import { cachedJSON, bumpVersi } from "@/lib/cache"
 import type { RoleUser } from "@/types"
 
 export async function getPengaturan(kunci: string): Promise<string | null> {
   const session = await auth()
   if (!session?.user) return null
 
-  try {
-    const row = await prisma.pengaturan.findUnique({ where: { kunci } })
-    return row?.nilai ?? null
-  } catch {
-    return null
-  }
+  return cachedJSON(
+    { domain: 'pengaturan', key: kunci, ttl: 300 },
+    async () => {
+      try {
+        const row = await prisma.pengaturan.findUnique({ where: { kunci } })
+        return row?.nilai ?? null
+      } catch {
+        return null
+      }
+    }
+  )
 }
 
 export async function setPengaturan(kunci: string, nilai: string) {
@@ -29,6 +35,7 @@ export async function setPengaturan(kunci: string, nilai: string) {
       create: { kunci, nilai },
     })
     revalidatePath("/dashboard/pengaturan")
+    await bumpVersi('pengaturan')
     return { success: true }
   } catch (error) {
     return { error: String(error) }

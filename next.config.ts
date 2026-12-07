@@ -1,6 +1,27 @@
 import type { NextConfig } from "next";
+import { execFileSync } from "node:child_process";
+
+function isAgentationBranch() {
+  try {
+    const branch = execFileSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+    return branch !== "" && branch !== "HEAD" && branch !== "main";
+  } catch {
+    return false;
+  }
+}
+
+const agentationEnabled =
+  process.env.AGENTATION_ENABLED === undefined
+    ? isAgentationBranch()
+    : process.env.AGENTATION_ENABLED === "true";
 
 const nextConfig: NextConfig = {
+  env: {
+    AGENTATION_ENABLED: agentationEnabled ? "true" : "false",
+  },
   reactCompiler: true,
   images: {
     remotePatterns: [

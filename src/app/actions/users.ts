@@ -5,6 +5,7 @@ import { RoleUser } from '@prisma/client'
 import bcrypt from 'bcryptjs'
 import { revalidatePath } from 'next/cache'
 import { auth } from '@/lib/auth'
+import { cachedJSON, bumpVersi } from '@/lib/cache'
 
 export type UserWithRole = {
   id: number
@@ -12,7 +13,7 @@ export type UserWithRole = {
   email: string | null
   role: RoleUser
   status: boolean
-  createdAt: Date
+  createdAt: Date | string
 }
 
 async function requireOwner() {
@@ -24,19 +25,24 @@ async function requireOwner() {
 
 export async function getUsers(): Promise<UserWithRole[]> {
   await requireOwner()
-  const users = await prisma.users.findMany({
-    select: {
-      id: true,
-      username: true,
-      email: true,
-      role: true,
-      status: true,
-      createdAt: true,
-      password: false,
-    },
-    orderBy: { createdAt: 'desc' },
-  })
-  return users
+  return cachedJSON(
+    { domain: 'users', key: 'list', ttl: 120 },
+    async () => {
+      const users = await prisma.users.findMany({
+        select: {
+          id: true,
+          username: true,
+          email: true,
+          role: true,
+          status: true,
+          createdAt: true,
+          password: false,
+        },
+        orderBy: { createdAt: 'desc' },
+      })
+      return users
+    }
+  )
 }
 
 export async function createUser(data: {
@@ -78,6 +84,7 @@ export async function createUser(data: {
     },
   })
   revalidatePath('/dashboard/users')
+  await bumpVersi('users')
   return { success: true }
 }
 
@@ -132,6 +139,7 @@ export async function updateUser(data: {
     data: updateData,
   })
   revalidatePath('/dashboard/users')
+  await bumpVersi('users')
   return { success: true }
 }
 
@@ -155,6 +163,7 @@ export async function deleteUser(id: number) {
     where: { id },
   })
   revalidatePath('/dashboard/users')
+  await bumpVersi('users')
 }
 
 export async function toggleUserStatus(id: number, status: boolean) {
@@ -164,17 +173,23 @@ export async function toggleUserStatus(id: number, status: boolean) {
     data: { status },
   })
   revalidatePath('/dashboard/users')
+  await bumpVersi('users')
 }
 
 export async function getKasirUsers() {
   await requireOwner()
   try {
-    const users = await prisma.users.findMany({
-      where: { role: 'cashier', status: true },
-      select: { id: true, username: true },
-      orderBy: { username: 'asc' },
-    })
-    return users
+    return await cachedJSON(
+      { domain: 'users', key: 'kasir', ttl: 120 },
+      async () => {
+        const users = await prisma.users.findMany({
+          where: { role: 'cashier', status: true },
+          select: { id: true, username: true },
+          orderBy: { username: 'asc' },
+        })
+        return users
+      }
+    )
   } catch (error) {
     console.error("getKasirUsers error:", error)
     return []

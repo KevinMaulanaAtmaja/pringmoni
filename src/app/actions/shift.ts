@@ -3,6 +3,7 @@
 import prisma from "@/lib/prisma"
 import { revalidatePath } from "next/cache"
 import { auth } from "@/lib/auth"
+import { cachedJSON, bumpVersi } from "@/lib/cache"
 import { createLog } from "@/lib/log"
 import {
   HANYA_KASIR,
@@ -474,6 +475,7 @@ export async function bukaShift(
 
     revalidatePath("/dashboard/kasir")
     revalidatePath("/dashboard/shift")
+    await bumpVersi('shift')
 
     return { success: true, shiftId: shift.id }
   } catch (error) {
@@ -575,6 +577,7 @@ export async function tutupShift(
 
     revalidatePath("/dashboard/kasir")
     revalidatePath("/dashboard/shift")
+    await bumpVersi('shift')
 
     return {
       success: true,
@@ -635,6 +638,17 @@ export async function getRiwayatShift(filter?: {
     where.waktuMasuk = { gte: start }
   }
 
+  return cachedJSON(
+    {
+      domain: 'shift',
+      key: `riwayat:${session.user.role}:${isOwner ? (filter?.kasirUsername ?? 'all') : session.user.id}:${period}`,
+      ttl: 60,
+    },
+    () => ambilRiwayatShift(where)
+  )
+}
+
+async function ambilRiwayatShift(where: Record<string, unknown>) {
   const rows = await prisma.shiftKasir.findMany({
     where,
     select: {
@@ -684,12 +698,17 @@ export async function getDaftarKasir(): Promise<{ kasir: string[] } | { error: s
   if (!session?.user || session.user.role !== "owner") {
     return { error: "Unauthorized" }
   }
-  const kasir = await prisma.users.findMany({
-    where: { role: "cashier" },
-    select: { username: true },
-    orderBy: { username: "asc" },
-  })
-  return { kasir: kasir.map((k) => k.username) }
+  return cachedJSON(
+    { domain: 'users', key: 'shift-filter', ttl: 120 },
+    async () => {
+      const kasir = await prisma.users.findMany({
+        where: { role: "cashier" },
+        select: { username: true },
+        orderBy: { username: "asc" },
+      })
+      return { kasir: kasir.map((k) => k.username) }
+    }
+  )
 }
 
 export async function getDaftarKasirLengkap(): Promise<{ kasir: Array<{ id: number; username: string }> } | { error: string }> {
@@ -697,12 +716,17 @@ export async function getDaftarKasirLengkap(): Promise<{ kasir: Array<{ id: numb
   if (!session?.user || session.user.role !== "owner") {
     return { error: "Unauthorized" }
   }
-  const kasir = await prisma.users.findMany({
-    where: { role: "cashier", status: true },
-    select: { id: true, username: true },
-    orderBy: { username: "asc" },
-  })
-  return { kasir }
+  return cachedJSON(
+    { domain: 'users', key: 'shift-lengkap', ttl: 120 },
+    async () => {
+      const kasir = await prisma.users.findMany({
+        where: { role: "cashier", status: true },
+        select: { id: true, username: true },
+        orderBy: { username: "asc" },
+      })
+      return { kasir }
+    }
+  )
 }
 
 // ── Jadwal slot shift (owner) ─────────────────────────────────────────────────
@@ -746,6 +770,14 @@ function validasiJadwal(
 export async function getJadwalShift(): Promise<{ jadwal: JadwalShift[] } | { error: string }> {
   const session = await auth()
   if (!session?.user || session.user.role !== "owner") return { error: "Unauthorized" }
+
+  return cachedJSON(
+    { domain: 'shift', key: 'jadwal', ttl: 300 },
+    ambilJadwalShift
+  )
+}
+
+async function ambilJadwalShift(): Promise<{ jadwal: JadwalShift[] }> {
   const rows = await prisma.jadwalShift.findMany({
     orderBy: [{ urutan: "asc" }, { jamMulai: "asc" }],
   })
@@ -782,6 +814,7 @@ export async function simpanJadwalShift(
   })
 
   revalidatePath("/dashboard/shift")
+  await bumpVersi('shift')
   return { success: true }
 }
 
@@ -808,6 +841,7 @@ export async function updateJadwalShift(
   })
 
   revalidatePath("/dashboard/shift")
+  await bumpVersi('shift')
   return { success: true }
 }
 
@@ -824,6 +858,7 @@ export async function hapusJadwalShift(id: number): Promise<{ success: true } | 
 
   await prisma.jadwalShift.delete({ where: { id } })
   revalidatePath("/dashboard/shift")
+  await bumpVersi('shift')
   return { success: true }
 }
 
@@ -899,6 +934,7 @@ export async function tambahKasKeluar(
 
   revalidatePath("/dashboard/kasir")
   revalidatePath("/dashboard/shift")
+  await bumpVersi('shift')
 
   return {
     success: true,
@@ -922,5 +958,6 @@ export async function hapusKasKeluar(id: number): Promise<{ success: true } | { 
   await prisma.kasKeluar.delete({ where: { id } })
   revalidatePath("/dashboard/kasir")
   revalidatePath("/dashboard/shift")
+  await bumpVersi('shift')
   return { success: true }
 }

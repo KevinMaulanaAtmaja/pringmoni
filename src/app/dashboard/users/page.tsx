@@ -239,6 +239,8 @@ export default function UsersPage() {
             <SelectItem value="owner">Owner</SelectItem>
             <SelectItem value="cashier">Kasir</SelectItem>
             <SelectItem value="waiter">Waiter</SelectItem>
+            <SelectItem value="kitchen">Dapur</SelectItem>
+            <SelectItem value="gudang">Gudang</SelectItem>
           </SelectContent>
         </Select>
         <Select value={filterStatus} onValueChange={setFilterStatus}>
@@ -426,6 +428,7 @@ export default function UsersPage() {
                     <SelectItem value="cashier">Kasir</SelectItem>
                     <SelectItem value="kitchen">Dapur</SelectItem>
                     <SelectItem value="waiter">Pelayan</SelectItem>
+                    <SelectItem value="gudang">Gudang</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

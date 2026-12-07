@@ -231,9 +231,7 @@ export default function KasirPage() {
   // Polling 30 detik + Pusher realtime — tanpa setLoading biar gak refresh halaman
   const pollData = useCallback(async () => {
     try {
-      const [belumResult] = await Promise.all([
-        getPesananBelumBayar(),
-      ])
+      const belumResult = await getPesananBelumBayar()
 
       if (!('error' in belumResult)) {
         setPesananBelum(belumResult as unknown as Pesanan[])

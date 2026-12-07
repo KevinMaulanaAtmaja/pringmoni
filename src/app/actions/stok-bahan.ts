@@ -11,6 +11,7 @@ import {
 } from "@prisma/client"
 import { revalidatePath } from "next/cache"
 import { auth } from "@/lib/auth"
+import { cachedJSON, bumpVersi } from "@/lib/cache"
 
 
 export type StokBahanWithType = {
@@ -24,7 +25,7 @@ export type StokBahanWithType = {
   hargaPerSatuan: number
   statusStok: StatusStok
   keterangan: string | null
-  createdAt: Date
+  createdAt: Date | string
 }
 
 export type RiwayatStokWithType = {
@@ -40,9 +41,9 @@ export type RiwayatStokWithType = {
   createdAt: string
 }
 
-async function requireOwner() {
+async function requireGudang() {
   const session = await auth()
-  if (!session?.user || session.user.role !== "owner") {
+  if (!session?.user || session.user.role !== "gudang") {
     throw new Error("Unauthorized")
   }
   return session
@@ -55,7 +56,14 @@ function hitungStatus(stokQty: number, stokMinimum: number): StatusStok {
 }
 
 export async function getStokBahanList(tipe: LokasiStok): Promise<StokBahanWithType[]> {
-  await requireOwner()
+  await requireGudang()
+  return cachedJSON(
+    { domain: "stok", key: `list:${tipe}`, ttl: 30 },
+    () => ambilStokBahanList(tipe)
+  )
+}
+
+async function ambilStokBahanList(tipe: LokasiStok): Promise<StokBahanWithType[]> {
   const items = await prisma.stokBahan.findMany({
     where: { tipe, deletedAt: null },
     orderBy: { createdAt: "desc" },
@@ -86,7 +94,7 @@ export async function createStokBahan(data: {
   keterangan?: string
 }) {
   try {
-    const session = await requireOwner()
+    const session = await requireGudang()
     const cleanName = data.namaBahan.trim()
     if (!cleanName) {
       return { error: "Nama bahan tidak boleh kosong" }
@@ -149,6 +157,7 @@ export async function createStokBahan(data: {
     })
 
     revalidatePath("/dashboard/stok-bahan")
+    await bumpVersi('stok')
     return { success: true }
   } catch (error) {
     if (
@@ -172,7 +181,7 @@ export async function updateStokBahan(data: {
   keterangan?: string
 }) {
   try {
-    const session = await requireOwner()
+    const session = await requireGudang()
     const cleanName = data.namaBahan.trim()
     if (!cleanName) {
       return { error: "Nama bahan tidak boleh kosong" }
@@ -234,6 +243,7 @@ export async function updateStokBahan(data: {
     }
 
     revalidatePath("/dashboard/stok-bahan")
+    await bumpVersi('stok')
     return { success: true }
   } catch (error) {
     return { error: error instanceof Error ? error.message : "Gagal memperbarui bahan" }
@@ -242,7 +252,7 @@ export async function updateStokBahan(data: {
 
 export async function deleteStokBahan(id: number) {
   try {
-    await requireOwner()
+    await requireGudang()
     const item = await prisma.stokBahan.findUnique({ where: { id } })
     if (!item || item.deletedAt) {
       return { error: "Bahan tidak ditemukan" }
@@ -258,6 +268,7 @@ export async function deleteStokBahan(id: number) {
       data: { deletedAt: new Date() },
     })
     revalidatePath("/dashboard/stok-bahan")
+    await bumpVersi('stok')
     return { success: true }
   } catch (error) {
     return { error: error instanceof Error ? error.message : "Gagal menghapus bahan" }
@@ -266,12 +277,13 @@ export async function deleteStokBahan(id: number) {
 
 export async function resetAllStokBahan() {
   try {
-    await requireOwner()
+    await requireGudang()
     await prisma.stokBahan.updateMany({
       where: { deletedAt: null },
       data: { deletedAt: new Date() },
     })
     revalidatePath("/dashboard/stok-bahan")
+    await bumpVersi('stok')
     return { success: true }
   } catch (error) {
     return { error: error instanceof Error ? error.message : "Gagal mereset data bahan" }
@@ -280,7 +292,7 @@ export async function resetAllStokBahan() {
 
 export async function restockBahan(id: number, jumlah: number, keterangan?: string) {
   try {
-    const session = await requireOwner()
+    const session = await requireGudang()
 
     const item = await prisma.stokBahan.findUnique({ where: { id } })
     if (!item || item.deletedAt) {
@@ -314,6 +326,7 @@ export async function restockBahan(id: number, jumlah: number, keterangan?: stri
     ])
 
     revalidatePath("/dashboard/stok-bahan")
+    await bumpVersi('stok')
     return { success: true }
   } catch (error) {
     return { error: error instanceof Error ? error.message : "Gagal melakukan restock" }
@@ -322,7 +335,7 @@ export async function restockBahan(id: number, jumlah: number, keterangan?: stri
 
 export async function transferStokBahan(stokBahanId: number, jumlah: number) {
   try {
-    const session = await requireOwner()
+    const session = await requireGudang()
 
     if (!Number.isFinite(jumlah) || jumlah <= 0) {
       return { error: "Jumlah transfer harus lebih dari 0" }
@@ -420,6 +433,7 @@ export async function transferStokBahan(stokBahanId: number, jumlah: number) {
     })
 
     revalidatePath("/dashboard/stok-bahan")
+    await bumpVersi('stok', 'menu')
     revalidatePath("/dashboard/menu")
     return { success: true, dipindah: jumlah }
   } catch (error) {
@@ -432,7 +446,7 @@ export async function transferStokBahan(stokBahanId: number, jumlah: number) {
 
 export async function hapusResepBahan(resepId: number) {
   try {
-    await requireOwner()
+    await requireGudang()
 
     const resep = await prisma.resepMenu.findUnique({
       where: { id: resepId },
@@ -444,6 +458,7 @@ export async function hapusResepBahan(resepId: number) {
 
     await prisma.resepMenu.deleteMany({ where: { id: resepId } })
     revalidatePath("/dashboard/stok-bahan")
+    await bumpVersi('stok', 'menu')
     revalidatePath("/dashboard/menu")
     return { success: true }
   } catch (error) {
@@ -458,36 +473,47 @@ export async function hapusResepBahan(resepId: number) {
 
 export async function getRiwayatStok(stokBahanId: number): Promise<RiwayatStokWithType[]> {
   try {
-    await requireOwner()
+    await requireGudang()
+    return await cachedJSON(
+      { domain: "stok", key: `riwayat:${stokBahanId}`, ttl: 30 },
+      async () => {
+        const riwayat = await prisma.riwayatStok.findMany({
+          where: { stokBahanId },
+          include: {
+            stokBahan: { select: { namaBahan: true } },
+            user: { select: { username: true } },
+          },
+          orderBy: { createdAt: "desc" },
+        })
 
-    const riwayat = await prisma.riwayatStok.findMany({
-      where: { stokBahanId },
-      include: {
-        stokBahan: { select: { namaBahan: true } },
-        user: { select: { username: true } },
-      },
-      orderBy: { createdAt: "desc" },
-    })
-
-    return riwayat.map((r) => ({
-      id: r.id,
-      stokBahanId: r.stokBahanId,
-      namaBahan: r.stokBahan.namaBahan,
-      stokSebelum: Number(r.stokSebelum),
-      stokSesudah: Number(r.stokSesudah),
-      jumlahPerubahan: Number(r.jumlahPerubahan),
-      jenisPerubahan: r.jenisPerubahan,
-      keterangan: r.keterangan,
-      userName: r.user?.username || null,
-      createdAt: r.createdAt.toISOString().replace("T", " ").substring(0, 19),
-    }))
+        return riwayat.map((r) => ({
+          id: r.id,
+          stokBahanId: r.stokBahanId,
+          namaBahan: r.stokBahan.namaBahan,
+          stokSebelum: Number(r.stokSebelum),
+          stokSesudah: Number(r.stokSesudah),
+          jumlahPerubahan: Number(r.jumlahPerubahan),
+          jenisPerubahan: r.jenisPerubahan,
+          keterangan: r.keterangan,
+          userName: r.user?.username || null,
+          createdAt: r.createdAt.toISOString().replace("T", " ").substring(0, 19),
+        }))
+      }
+    )
   } catch {
     return []
   }
 }
 
 export async function getBahanDapurList(): Promise<StokBahanWithType[]> {
-  await requireOwner()
+  await requireGudang()
+  return cachedJSON(
+    { domain: "stok", key: "dapur", ttl: 30 },
+    ambilBahanDapurList
+  )
+}
+
+async function ambilBahanDapurList(): Promise<StokBahanWithType[]> {
   const items = await prisma.stokBahan.findMany({
     where: { tipe: "dapur", deletedAt: null },
     orderBy: { namaBahan: "asc" },

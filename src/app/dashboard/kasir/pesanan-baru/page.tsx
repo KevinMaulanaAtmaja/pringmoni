@@ -19,6 +19,12 @@ import { getMenus, getKategoriMenus } from "@/app/actions/menu"
 import { getMeja, type MejaResult } from "@/app/actions/meja"
 import { createPesanan } from "@/app/actions/pesanan"
 import type { KategoriMenu } from "@prisma/client"
+
+type KategoriMenuState = Omit<KategoriMenu, 'createdAt' | 'updatedAt' | 'deletedAt'> & {
+  createdAt: Date | string
+  updatedAt?: Date | string | null
+  deletedAt: Date | string | null
+}
 import type { MenuWithKategori } from "@/app/actions/menu"
 
 interface CartItem {
@@ -32,7 +38,7 @@ interface CartItem {
 export default function PesananBaruPage() {
   const router = useRouter()
   const [menus, setMenus] = useState<MenuWithKategori[]>([])
-  const [kategoris, setKategoris] = useState<KategoriMenu[]>([])
+  const [kategoris, setKategoris] = useState<KategoriMenuState[]>([])
   const [mejas, setMejas] = useState<MejaResult[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState("")

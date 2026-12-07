@@ -6,16 +6,18 @@ import { revalidatePath } from "next/cache"
 import { after } from "next/server"
 import { cache } from "react"
 import { auth } from "@/lib/auth"
+import { cachedJSON, bumpVersi } from "@/lib/cache"
 import { createLog } from "@/lib/log"
 import { requireShiftAktif, shiftAktifSlotSekarang } from "@/lib/shift"
 import { triggerPusher, ORDERS_CHANNEL, PESANAN_EVENTS } from "@/lib/pusher"
 import { Prisma, StatusPesanan, StatusBayar, StatusMeja, MetodePembayaran, StatusAntar } from "@prisma/client"
-import { getKategoriMenus } from "./menu"
+import { getKategoriMenus, getTagMenus } from "./menu"
 import { potongStokDapur } from "@/lib/stok"
 import { finalizeReservasiUntukMeja } from "@/lib/reservasi"
 import { refreshMatriksSimilarity } from "@/lib/spk/refresh-similarity"
 
 import { hitungPotonganDiskon } from "@/lib/voucher"
+import { gabungCatatanItem } from "@/lib/catatan-item"
 
 export async function updateStatusPesanan(id: number, status: StatusPesanan) {
   const session = await auth()
@@ -68,6 +70,7 @@ export async function updateStatusPesanan(id: number, status: StatusPesanan) {
   }
 
   revalidatePath("/dashboard/pesanan")
+  await bumpVersi('pesanan', 'dashboard')
   return { success: true }
 }
 
@@ -75,6 +78,7 @@ export interface CreatePesananItem {
   menuId: number
   jumlah: number
   catatan?: string | null
+  varian?: string | null
 }
 
 export interface CreatePesananData {
@@ -93,8 +97,17 @@ export async function getMejaByToken(tokenMeja: string) {
 }
 
 export async function getMenusForCustomer() {
+  return cachedJSON(
+    { domain: 'menu', key: 'customer', ttl: 120 },
+    ambilMenusForCustomer
+  )
+}
+
+async function ambilMenusForCustomer() {
   const menus = await prisma.menu.findMany({
-    where: { statusMenu: 'tersedia', stokManual: { gt: 0 }, deletedAt: null },
+    // Menu dengan stok harian 0 tetap dikirim supaya customer melihat label
+    // "Habis", bukan menu yang tiba-tiba hilang dari daftar.
+    where: { statusMenu: { in: ['tersedia', 'habis'] }, deletedAt: null },
     select: {
       id: true,
       namaMenu: true,
@@ -102,6 +115,14 @@ export async function getMenusForCustomer() {
       harga: true,
       statusMenu: true,
       stokManual: true,
+      detailMenu: true,
+      menuTags: {
+        select: {
+          tag: {
+            select: { id: true, namaTag: true, slug: true, aktif: true, deletedAt: true },
+          },
+        },
+      },
       kategori: {
         select: {
           namaKategori: true,
@@ -131,6 +152,13 @@ export async function getMenusForCustomer() {
       lokasi: menu.kategori.lokasi,
       pilihanSuhu: menu.kategori.pilihanSuhu,
       statusMenu: menu.statusMenu as "tersedia" | "habis" | "nonaktif",
+      detailMenu: menu.detailMenu,
+      tagIds: menu.menuTags
+        .filter((item) => item.tag.aktif && !item.tag.deletedAt)
+        .map((item) => item.tag.id),
+      tags: menu.menuTags
+        .filter((item) => item.tag.aktif && !item.tag.deletedAt)
+        .map((item) => ({ id: item.tag.id, namaTag: item.tag.namaTag, slug: item.tag.slug })),
       fotoUrl: menu.menuFoto[0]?.fotoUrl || null,
       menuFoto: menu.menuFoto.map(f => ({ id: f.id, fotoUrl: f.fotoUrl })),
       adaResep: false,
@@ -144,15 +172,16 @@ export async function getMenusForCustomer() {
 export const getCustomerMenuData = cache(async (tokenMeja: string) => {
   const meja = await getMejaByToken(tokenMeja)
   if (!meja) {
-    return { meja: null, menus: [], kategoris: [] }
+    return { meja: null, menus: [], kategoris: [], tags: [] }
   }
 
-  const [menus, kategoris] = await Promise.all([
+  const [menus, kategoris, tags] = await Promise.all([
     getMenusForCustomer(),
     getKategoriMenus(),
+    getTagMenus(),
   ])
 
-  return { meja, menus, kategoris }
+  return { meja, menus, kategoris, tags }
 })
 
 export async function createPesanan(data: CreatePesananData) {
@@ -277,7 +306,7 @@ export async function createPesanan(data: CreatePesananData) {
             menuId: item.menuId,
             jumlah: item.jumlah,
             hargaSaatPesan: itemPrices[item.menuId],
-            catatanItem: item.catatan,
+            catatanItem: gabungCatatanItem(item.catatan, item.varian),
           })),
         },
       },
@@ -318,6 +347,7 @@ export async function createPesanan(data: CreatePesananData) {
 
   revalidatePath("/dashboard/pesanan")
   revalidatePath(`/${tokenMeja}`)
+  await bumpVersi('menu', 'pesanan', 'dashboard', 'meja', 'voucher')
 
   after(async () => {
     try {
@@ -353,10 +383,21 @@ export async function getPesananForDashboard(filters?: {
     ...(filters?.mejaId ? { mejaId: filters.mejaId } : {}),
   }
 
+  return cachedJSON(
+    {
+      domain: 'pesanan',
+      key: `dashboard:${session.user.role ?? 'unknown'}:${filters?.status ?? 'all'}:${filters?.tanggal ?? 'all'}:${filters?.mejaId ?? 'all'}`,
+      ttl: 10,
+    },
+    () => ambilPesananDashboard(whereClause)
+  )
+}
+
+async function ambilPesananDashboard(whereClause: Prisma.PesananWhereInput) {
   const pesanan = await prisma.pesanan.findMany({
     where: whereClause,
     include: {
-      meja: true,
+      meja: { include: { tipeMeja: { select: { namaTipe: true } } } },
       waiter: true,
       kasir: true,
       detailPesanan: {
@@ -371,7 +412,7 @@ export async function getPesananForDashboard(filters?: {
     id: p.id,
     mejaId: p.mejaId,
     meja: p.meja.nomorMeja,
-    tipeMeja: p.meja.nomorMeja.startsWith('L') ? 'lesehan' as const : 'kursi' as const,
+    tipeMeja: (p.meja as { tipeMeja?: { namaTipe: string } | null }).tipeMeja?.namaTipe || 'Umum',
     status: p.statusPesanan,
     statusBayar: p.statusPembayaran,
     metodePembayaran: p.metodePembayaran,
@@ -428,6 +469,7 @@ export async function updatePembayaran(
 
   revalidatePath("/dashboard/pesanan")
   revalidatePath("/dashboard/kasir")
+  await bumpVersi('pesanan', 'dashboard')
   return { success: true }
 }
 
@@ -437,10 +479,17 @@ export async function getPesananById(id: number) {
     return { error: "Unauthorized" }
   }
 
+  return cachedJSON(
+    { domain: 'pesanan', key: `detail:${id}`, ttl: 5 },
+    () => ambilPesananById(id)
+  )
+}
+
+async function ambilPesananById(id: number) {
   const pesanan = await prisma.pesanan.findFirst({
     where: { id, deletedAt: null },
     include: {
-      meja: true,
+      meja: { include: { tipeMeja: { select: { namaTipe: true } } } },
       waiter: true,
       kasir: true,
       voucher: true,
@@ -464,7 +513,7 @@ export async function getPesananById(id: number) {
     id: pesanan.id,
     meja_id: pesanan.mejaId,
     nomor_meja: pesanan.meja.nomorMeja,
-    tipe_meja: pesanan.meja.nomorMeja.startsWith('L') ? 'lesehan' : 'kursi',
+    tipe_meja: pesanan.meja.tipeMeja?.namaTipe || 'Umum',
     status_pesanan: pesanan.statusPesanan,
     status_pembayaran: pesanan.statusPembayaran,
     total_harga: Number(pesanan.totalHarga),
@@ -498,6 +547,13 @@ export async function getPesananById(id: number) {
 }
 
 export async function getPesananForCheckout(publicId: string) {
+  return cachedJSON(
+    { domain: 'pesanan', key: `checkout:${publicId}`, ttl: 10 },
+    () => ambilPesananForCheckout(publicId)
+  )
+}
+
+async function ambilPesananForCheckout(publicId: string) {
   const pesanan = await prisma.pesanan.findFirst({
     where: { midtransOrderId: publicId, deletedAt: null },
     include: {
@@ -542,6 +598,13 @@ export async function getPesananForCheckout(publicId: string) {
 }
 
 export async function getCustomerPaymentStatus(publicId: string) {
+  return cachedJSON(
+    { domain: 'pesanan', key: `customer-payment:${publicId}`, ttl: 5 },
+    () => ambilCustomerPaymentStatus(publicId)
+  )
+}
+
+async function ambilCustomerPaymentStatus(publicId: string) {
   const pesanan = await prisma.pesanan.findFirst({
     where: { midtransOrderId: publicId, deletedAt: null },
     select: { statusPembayaran: true, metodePembayaran: true },
@@ -606,6 +669,7 @@ export async function markPesananSelesai(id: number) {
 
   revalidatePath("/dashboard/pesanan")
   revalidatePath("/dashboard/kasir")
+  await bumpVersi('pesanan', 'dashboard', 'meja')
   return { success: true, message: "Pesanan berhasil ditandai selesai" }
 }
 
@@ -655,10 +719,18 @@ export async function cancelPesanan(id: number) {
   await createLog('CANCEL_ORDER_KASIR', `Pesanan #${id} dibatalkan oleh ${session.user.username || 'staff'} (${session.user.role}) via detail pesanan — status: ${pesanan.statusPesanan}, total: Rp${Number(pesanan.totalHarga).toLocaleString('id-ID')}`)
 
   revalidatePath("/dashboard/pesanan")
+  await bumpVersi('pesanan', 'dashboard', 'meja')
   return { success: true }
 }
 
 export async function getActivePesananByToken(tokenMeja: string) {
+  return cachedJSON(
+    { domain: 'pesanan', key: `active-token:${tokenMeja}`, ttl: 5 },
+    () => ambilActivePesananByToken(tokenMeja)
+  )
+}
+
+async function ambilActivePesananByToken(tokenMeja: string) {
   const meja = await getMejaByToken(tokenMeja)
   if (!meja) {
     return null
@@ -697,6 +769,13 @@ export async function getActivePesananByToken(tokenMeja: string) {
 }
 
 export async function getPesananByTokenAndId(tokenMeja: string, publicId: string) {
+  return cachedJSON(
+    { domain: 'pesanan', key: `token-id:${tokenMeja}:${publicId}`, ttl: 5 },
+    () => ambilPesananByTokenAndId(tokenMeja, publicId)
+  )
+}
+
+async function ambilPesananByTokenAndId(tokenMeja: string, publicId: string) {
   const meja = await getMejaByToken(tokenMeja)
   if (!meja) return null
 
@@ -805,6 +884,7 @@ export async function konfirmasiPembayaranCustomer(
 
   revalidatePath("/dashboard/kasir")
   revalidatePath("/dashboard/pesanan")
+  await bumpVersi('pesanan', 'dashboard')
 
   return { success: true }
 }
@@ -834,11 +914,19 @@ export async function markItemDiantar(detailId: number) {
   await triggerPusher(ORDERS_CHANNEL, PESANAN_EVENTS.orderUpdated, {})
 
   revalidatePath("/dashboard/pesanan")
+  await bumpVersi('pesanan', 'dashboard')
 
   return { success: true, statusAntar: newStatus }
 }
 
 export async function getStatusPesananAktifMeja(tokenMeja: string) {
+  return cachedJSON(
+    { domain: 'pesanan', key: `meja-status:${tokenMeja}`, ttl: 5 },
+    () => ambilStatusPesananAktifMeja(tokenMeja)
+  )
+}
+
+async function ambilStatusPesananAktifMeja(tokenMeja: string) {
   const meja = await getMejaByToken(tokenMeja)
   if (!meja) return null
 
@@ -860,6 +948,7 @@ export async function getStatusPesananAktifMeja(tokenMeja: string) {
 
 export async function cancelExpiredOrders() {
   const now = new Date()
+  let berubah = false
 
   // 1. Orders that chose method but didn't pay → expired after expiry time
   const expiredWithMethod = await prisma.pesanan.findMany({
@@ -876,6 +965,7 @@ export async function cancelExpiredOrders() {
     const startTime = p.updatedAt || p.createdAt
     const expiredAt = new Date(startTime.getTime() + expiryMenit * 60000)
     if (now >= expiredAt) {
+      berubah = true
       await prisma.pesanan.update({
         where: { id: p.id, statusPembayaran: 'menunggu' },
         data: {
@@ -907,6 +997,7 @@ export async function cancelExpiredOrders() {
   for (const p of expiredNoMethod) {
     const expiredAt = new Date(p.createdAt.getTime() + 60 * 60000)
     if (now >= expiredAt) {
+      berubah = true
       await prisma.pesanan.update({
         where: { id: p.id, statusPembayaran: 'menunggu' },
         data: {
@@ -925,13 +1016,17 @@ export async function cancelExpiredOrders() {
     }
   }
 
+  if (berubah) {
+    await bumpVersi('pesanan', 'dashboard', 'meja')
+  }
+
   return { success: true }
 }
 
 export interface MejaTersediaPindah {
   id: number
   nomorMeja: string
-  tipeMeja: "lesehan" | "kursi"
+  tipeMeja: string
   kapasitas: number
   tokenMeja: string
 }
@@ -966,6 +1061,7 @@ export async function getMejaTersediaPindah(tokenMejaSaatIni: string): Promise<
       nomorMeja: true,
       kapasitas: true,
       tokenMeja: true,
+      tipeMeja: { select: { namaTipe: true } },
     },
     orderBy: { nomorMeja: "asc" },
   })
@@ -975,7 +1071,7 @@ export async function getMejaTersediaPindah(tokenMejaSaatIni: string): Promise<
     daftar: mejaTersedia.map((m) => ({
       id: m.id,
       nomorMeja: m.nomorMeja,
-      tipeMeja: m.nomorMeja.startsWith("L") ? ("lesehan" as const) : ("kursi" as const),
+      tipeMeja: m.tipeMeja?.namaTipe || "Umum",
       kapasitas: m.kapasitas,
       tokenMeja: m.tokenMeja!,
     })),
@@ -1039,6 +1135,7 @@ export async function pindahMeja(
   revalidatePath("/dashboard/pesanan")
   revalidatePath(`/${tokenMejaSaatIni}`)
   revalidatePath(`/${tokenMejaBaru}`)
+  await bumpVersi('pesanan', 'dashboard', 'meja')
 
   return { success: true, nomorMejaBaru: mejaBaru.nomorMeja, tokenMejaBaru }
 }
@@ -1057,6 +1154,8 @@ export async function updateNamaPelanggan(publicId: string, tokenMeja: string, n
     where: { id: pesanan.id },
     data: { namaPelanggan: nama },
   })
+
+  await bumpVersi('pesanan', 'dashboard')
 
   return { success: true }
 }

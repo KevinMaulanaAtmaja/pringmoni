@@ -3,6 +3,7 @@
 import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/auth';
+import { bumpVersi, cachedJSON } from '@/lib/cache';
 
 async function requireOwner() {
   const session = await auth()
@@ -23,6 +24,7 @@ export async function saveMenuFotoUrls(menuId: number, urls: string[], fileKeys:
     });
   }
   revalidatePath('/dashboard/menu');
+  await bumpVersi('menu');
 }
 
 export async function deleteMenuFoto(fotoId: number) {
@@ -58,14 +60,19 @@ export async function deleteMenuFoto(fotoId: number) {
   });
 
   revalidatePath('/dashboard/menu');
+  await bumpVersi('menu');
 }
 
 export async function getMenuFotos(menuId: number) {
   await requireOwner()
-  return await prisma.menuFoto.findMany({
-    where: { menuId },
-    orderBy: { urutan: 'asc' },
-  });
+  return cachedJSON(
+    { domain: 'menu', key: `fotos:${menuId}`, ttl: 60 },
+    () =>
+      prisma.menuFoto.findMany({
+        where: { menuId },
+        orderBy: { urutan: 'asc' },
+      })
+  );
 }
 
 // Delete all fotos for a menu (used when deleting menu)

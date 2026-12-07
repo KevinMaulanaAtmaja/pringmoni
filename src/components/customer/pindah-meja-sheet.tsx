@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { getMejaTersediaPindah, pindahMeja } from "@/app/actions/pesanan";
+import { bacaCache, simpanCache } from "@/lib/live-cache";
 import type { MejaTersediaPindah } from "@/app/actions/pesanan";
 
 interface PindahMejaSheetProps {
@@ -42,7 +43,13 @@ export function PindahMejaSheet({
       setError(null);
       return;
     }
-    setLoading(true);
+    const cacheKey = `meja:tersedia:${tokenMejaSaatIni}`;
+    const cache = bacaCache<MejaTersediaPindah[]>(cacheKey);
+    if (cache) {
+      setDaftar(cache.data);
+    } else {
+      setLoading(true);
+    }
     setError(null);
     const result = await getMejaTersediaPindah(tokenMejaSaatIni);
     if ("error" in result) {
@@ -50,6 +57,7 @@ export function PindahMejaSheet({
       setDaftar([]);
     } else {
       setDaftar(result.daftar);
+      simpanCache(cacheKey, result.daftar);
     }
     setLoading(false);
   }
@@ -143,15 +151,11 @@ export function PindahMejaSheet({
                             : "bg-muted text-muted-foreground"
                         }`}
                       >
-                        {m.tipeMeja === "lesehan" ? (
-                          <Sofa className="size-4" />
-                        ) : (
-                          <Armchair className="size-4" />
-                        )}
+                        <Armchair className="size-4" />
                       </div>
                       <p className="mt-1.5 text-sm font-semibold">{m.nomorMeja}</p>
                       <p className="text-xs text-muted-foreground">
-                        {m.kapasitas} {m.tipeMeja === "lesehan" ? "lesehan" : "kursi"}
+                        {m.kapasitas} orang · {m.tipeMeja}
                       </p>
                     </button>
                   );

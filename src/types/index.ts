@@ -1,6 +1,4 @@
-export type RoleUser = 'owner' | 'cashier' | 'waiter' | 'kitchen'
-
-export type TipeMeja = 'lesehan' | 'kursi'
+export type RoleUser = 'owner' | 'cashier' | 'waiter' | 'kitchen' | 'gudang'
 
 export interface User {
   id: number
@@ -53,13 +51,32 @@ export interface MejaReservasiAktif {
   jumlahOrang: number
 }
 
+export interface TipeMeja {
+  id: number
+  namaTipe: string
+  tokenTipe: string
+  /** Alias opsional (hanya tipe Bebas) yang menggantikan token asli di tampilan; token asli tetap tersimpan. */
+  tokenTipeAlias?: string | null
+  prefixKode: string
+  /** Meja dengan tipe ini hanya boleh dipesan oleh 1 customer (kapasitas tetap dipatuhi). */
+  khususSatuCustomer: boolean
+  /** Tipe ini dipakai sebagai pool opsi "Meja Bebas" di reservasi customer. */
+  modeBebas: boolean
+  jumlahMeja?: number
+}
+
 export interface Meja {
   id: number
   nomorMeja: string
-  tipeMeja: TipeMeja
+  tipeMeja: string
   kapasitas: number
   tokenMeja?: string
   statusMeja: StatusMeja
+  tipeMejaId?: number | null
+  namaTipe?: string | null
+  tokenTipe?: string | null
+  khususSatuCustomer?: boolean
+  modeBebas?: boolean
   /** Reservasi aktif terbaru yang menahan meja (null kalau tidak ada). */
   reservasiAktif?: MejaReservasiAktif | null
 }
@@ -164,6 +181,11 @@ export interface CustomerMenu {
   porsiTersedia?: number
   /** Bahan yang stoknya paling menentukan porsiTersedia */
   bahanPembatas?: string[]
+  /** Detail masakan bebas dari form menu (mis. "petai, udang, berkuah") */
+  detailMenu?: string | null
+  /** Tag menu yang melekat pada menu ini */
+  tagIds?: number[]
+  tags?: { id: number; namaTag: string; slug: string }[]
 }
 
 export type StatusPesanan = 'menunggu' | 'diproses' | 'selesai' | 'dibatalkan' | 'refund'
@@ -403,14 +425,30 @@ export interface RincianSkor {
   stok: number
 }
 
+export interface TagRekomendasi {
+  id: number
+  namaTag: string
+  slug: string
+}
+
+export interface StatistikRekomendasi {
+  jumlahKandidat: number
+  cfAktif: boolean
+  rataRata: RincianSkor
+  bobot: { cbf: number; cf: number; stok: number }
+}
+
 export interface RekomendasiMenu {
   menuId: number
   skor: number
   rincian: RincianSkor
+  alasanSingkat?: string
 }
 
 export interface VoiceRecommendation {
   mood: string
   alasan: string
   rekomendasi: RekomendasiMenu[]
+  statistik?: StatistikRekomendasi
+  tagDipakai?: TagRekomendasi[]
 }

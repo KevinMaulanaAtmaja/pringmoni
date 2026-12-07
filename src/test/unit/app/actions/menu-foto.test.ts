@@ -7,7 +7,7 @@ const { authMock, revalidatePathMock, deleteFilesMock } = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/auth', () => ({ auth: authMock }))
-vi.mock('next/cache', () => ({ revalidatePath: revalidatePathMock }))
+vi.mock('next/cache', () => ({ revalidatePath: revalidatePathMock, unstable_cache: (fn: unknown) => fn }))
 vi.mock('uploadthing/server', () => ({
   UTApi: class {
     deleteFiles = deleteFilesMock

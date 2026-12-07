@@ -9,7 +9,7 @@ const { authMock, createLogMock, revalidatePathMock, randomUuidMock } = vi.hoist
 
 vi.mock('@/lib/auth', () => ({ auth: authMock }))
 vi.mock('@/lib/log', () => ({ createLog: createLogMock }))
-vi.mock('next/cache', () => ({ revalidatePath: revalidatePathMock }))
+vi.mock('next/cache', () => ({ revalidatePath: revalidatePathMock, unstable_cache: (fn: unknown) => fn }))
 vi.mock('@/lib/prisma', async () => {
   const { prismaMock } = await import('@/test/helpers/prisma-mock')
   return { default: prismaMock }
@@ -35,6 +35,9 @@ beforeEach(() => {
   prismaMock.$queryRaw.mockResolvedValue([])
   prismaMock.$executeRaw.mockResolvedValue(1)
   prismaMock.pesanan.updateMany.mockResolvedValue({ count: 0 })
+  prismaMock.reservasi.findMany.mockResolvedValue([])
+  prismaMock.reservasi.updateMany.mockResolvedValue({ count: 0 })
+  prismaMock.tipeMeja = { findFirst: vi.fn().mockResolvedValue({ id: 1, prefixKode: 'K' }) } as never
 
   vi.stubGlobal('crypto', { randomUUID: randomUuidMock })
 })
@@ -71,16 +74,17 @@ describe('createMeja', () => {
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([])
 
-    const hasil = await createMeja(null, formData({ kapasitas: '4', tipeMeja: 'kursi' }))
+    const hasil = await createMeja(null, formData({ kapasitas: '4', tipeMejaId: '1' }))
 
     expect(hasil).toEqual({ success: true })
+    expect(prismaMock.tipeMeja.findFirst).toHaveBeenCalled()
     expect(prismaMock.$executeRaw).toHaveBeenCalledTimes(1)
     expect(randomUuidMock).toHaveBeenCalledTimes(1)
     expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard/meja')
   })
 
   it.each(['0', '21', 'abc'])('menolak kapasitas %s', async (kapasitas) => {
-    const hasil = await createMeja(null, formData({ kapasitas, tipeMeja: 'kursi' }))
+    const hasil = await createMeja(null, formData({ kapasitas, tipeMejaId: '1' }))
 
     expect(hasil).toEqual({ error: 'Kapasitas harus antara 1-20 orang' })
     expect(prismaMock.$executeRaw).not.toHaveBeenCalled()

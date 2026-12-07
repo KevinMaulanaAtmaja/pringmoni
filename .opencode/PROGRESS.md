@@ -1,3 +1,222 @@
+# PROGRESS - Sesi 2026-12-05 (Health check + probe cache L2/L3)
+
+## SELESAI
+- `scripts/cache-health.mjs` + script npm `cache:health`: cek env/`PING`/key versi; flag `--write`, `--keys`, `--pages`, `--timeout`, `--json`.
+- `src/app/api/cache/health/route.ts`: status L3 + `getStatistikCache()`; `?probe=1` (uji L3 write + L2 hit via `getKategoriMenus`) dan `?probe=l3` (uji L3 read via `cachedJSON` dengan key baru). Produksi wajib `CACHE_HEALTH_TOKEN`.
+- Verifikasi memakai `.env` (bukan `.env.local`): `PING=PONG`, `SET/GET/TTL/DEL` OK; probe L2 → `l3Miss=1`+`sumber=1` lalu panggilan kedua 83ms tanpa counter baru; probe L3 → `asal="l3"`, `l3Hit` naik, `sumber=0`.
+- Cek halaman (dev server aktif): `/`, `/login`, `/reservasi/status`, `/api/cache/health`, customer `/E2E87B430EA` → 200; `/reservasi/PRINGSEWU26` & `/cek` → 200; `/dashboard/*` → 307 (redirect login, bukan 500).
+- Login role nyata: owner `pohan` (10 halaman 200), cashier `izza` (7 halaman 200), waiter `kevinma` (3 halaman 200); `/dashboard/reservasi` hanya cashier. Render dashboard owner menghasilkan key L3 `dashboard:v0:stats:owner` + `charts:owner` (TTL ~20s).
+- `CACHING_PLAN.md` §5.2 + catatan verifikasi diperbarui.
+
+## BELUM
+- Lint seluruh repo (melewati timeout 180s); lint file baru bersih.
+- Offline cache (Fase 3–5) tetap menunggu perintah.
+
+---
+
+# PROGRESS - Sesi 2026-12-05 (Fase 1–2 cache L1–L3; offline belum)
+
+## SELESAI
+- `src/lib/cache.ts`: `cachedJSON` kini menormalisasi hasil ke JSON-safe (`Date` → ISO string, `Prisma.Decimal` → string) sebelum masuk L2/L3, sehingga tipe runtime konsisten antara L2 (memori) dan L3 (Redis JSON). Tambah tipe `JSONSafe<T>` dan helper `keJSONSafe`.
+- Kontrak tipe cached read diselaraskan ke `Date | string`: `MenuWithKategori`/`KategoriMenuCache` (`menu.ts`), `MejaResult` (`meja.ts`), `UserWithRole` (`users.ts`), `VoucherWithUsage` (`voucher.ts`), `StokBahanWithType` (`stok-bahan.ts`), `RefundInfo` (`refund.ts`); konsumen `menu-management.tsx`, `kasir/pesanan-baru/page.tsx`, `dashboard/pesanan/[id]/page.tsx` disesuaikan.
+- Fase 2 L1: evaluasi seluruh call site — `getCustomerMenuData` tetap satu-satunya wrapper L1 yang ada; tidak ada call site lain yang jelas memanggil read yang sama >1x per request, jadi tidak ada wrapper L1 baru (fungsi uang/shift/token meja/notifikasi tetap tanpa L1).
+- `CACHING_PLAN.md`: tambah §5.1 checklist produksi Upstash + catatan normalisasi/L1; `OFFLINE_CACHE_PLAN.md`: Fase 1 & 2 ditandai selesai (eksekusi produksi menunggu env).
+
+## VERIFIKASI
+- `npx tsc --noEmit --pretty false`: 0 error.
+- `npm run lint -- --quiet`: 0 error (43 warning pre-existing).
+- `npm run graph:update`: 2832 nodes, 5569 edges, 243 communities.
+- Test tidak dijalankan (sesuai AGENTS: hanya atas permintaan eksplisit).
+- Verifikasi manual dev server & evaluasi Upstash produksi belum (butuh env/dev server user).
+
+## BELUM
+- Offline cache (Fase 3–5 `OFFLINE_CACHE_PLAN.md`) sengaja ditunda sampai diperintahkan user.
+- `cacheHandlers`/tag invalidation global tetap ditunda.
+
+---
+
+# PROGRESS - Sesi 2026-12-04 (Hardening cache L2/L3)
+
+> Lanjutan `.opencode/CACHING_PLAN.md`; bukan implementasi offline.
+
+## SELESAI
+- `src/lib/cache.ts`: tambah **single-flight** per cache key (`pending` map) agar permintaan bersamaan saat miss tidak menembak DB berulang.
+- `src/lib/cache.ts`: tambah counter `l3Hit`/`l3Miss`/`l3Error`/`sumber`/`singleFlight` + `getStatistikCache()`.
+- `src/lib/cache.ts`: log diagnostic via `CACHE_DEBUG=1` (event + domain, tanpa key/PII).
+- `.env.example`: tambah `CACHE_DEBUG=0`.
+- `.opencode/CACHING_PLAN.md`: catat invarian single-flight/observability dan status follow-up.
+- `.opencode/OFFLINE_CACHE_PLAN.md`: rencana offline ditulis terpisah (belum diimplementasi).
+
+## VERIFIKASI
+- `npx tsc --noEmit --pretty false`: 0 error.
+- `npx eslint src/lib/cache.ts`: 0 error.
+- `npm run lint -- --quiet`: 0 error, 43 warning pre-existing.
+- `npm run graph:update`: 2824 nodes, 5560 edges, 238 communities.
+
+## BELUM
+- Test otomatis tidak dijalankan (sesuai AGENTS: hanya atas permintaan eksplisit).
+- Evaluasi produksi Upstash (hit rate/TTL/command) dan verifikasi manual dev server tetap menunggu env/dev server.
+- Normalisasi `Date`/`Decimal` menyeluruh, L1 rollout, dan `cacheHandlers` masih belum.
+
+---
+
+# PROGRESS - Sesi 2026-11-28 (Agentation berbasis branch)
+
+## SELESAI
+- Agentation toolbar tidak lagi diikat `NODE_ENV === "development"`. `next.config.ts` mendeteksi branch git saat config dimuat dan men-set `AGENTATION_ENABLED` (`true` untuk semua branch kecuali `main`/detached HEAD, sehingga `develop` + turunannya muncul; override lewat env var `AGENTATION_ENABLED` tetap didukung). `src/app/layout.tsx` merender toolbar dari flag tersebut. Perlu restart dev server setelah pindah branch agar flag dihitung ulang.
+
+## VERIFIKASI
+- `npx tsc --noEmit`: 0 error. `npm run lint -- --quiet`: 0 error (warning pre-existing).
+- `npx tsx -e "import cfg from './next.config.ts'; console.log(cfg.env)"` di `feature/ai-voice-spk` -> `{ AGENTATION_ENABLED: 'true' }`; dengan `AGENTATION_ENABLED=false` -> `'false'`.
+- Uji worktree sementara: `develop` -> `'true'`, `main` -> `'false'` (toolbar tidak dirender). Worktree dibersihkan setelah uji.
+
+---
+
+# PROGRESS - Sesi 2026-11-28 (Searchbar HP ringkas, UX voucher, lanjutan tag Panas/Dingin)
+
+> Lanjutan branch `feature/fe-dine-in-ux`; rencana di `.opencode/DINE_IN_UX_PLAN.md`.
+
+## SELESAI
+- Searchbar sticky dine-in dibuat ringkas di HP: input `h-9` + teks lebih kecil (`xs`), ikon search/mic diperkecil, tab Resto/Cafe dan pill kategori digabung dalam satu baris scroll di semua breakpoint. Grup Resto/Cafe diberi wadah pill `border border-border/60 bg-muted/60 p-0.5 sm:p-1` + pemisah vertikal `w-px h-5 sm:h-6` agar **jelas terpisah** dari kategori biasa di HP; jarak internal antar Resto/Cafe tetap disamakan (`gap-1.5 sm:gap-2`). Kartu filter tidak lagi mendesak grid menu.
+- Voucher: kartu besar di halaman menu dihapus. `VoucherPicker` diexpor dari `cart-sheet.tsx` dan dipakai `CartSheet` + `FloatingCartPanel`: daftar kartu (nama, kode, diskon %, minimal belanja), status `Pakai` / `Dipakai` / `Belum cukup`, lepas voucher, dan input kode yang tersembunyi sampai dibuka. Validasi tetap `validateVoucher` (server) di kedua pemilih.
+- Mic pencarian dibuat lebih terlihat sebagai chip ikon sekunder (tanpa tulisan): `border-primary/25 bg-primary/10 text-primary shadow-sm`, `size-8 sm:size-9`, + tooltip, bukan ghost icon. Sheet menjelaskan kuota rekomendasi AI terbatas; setelah hasil muncul, tombol mic/manual dinonaktifkan sampai **Cari lagi** ditekan agar klik ganda tidak menghabiskan free API key Gemini. Rate limit server tetap `voice: 10x/10 menit` (`rate-limiter.ts`).
+- Lanjutan tag Panas/Dingin: `print-struk.ts` kini membaca tag `[Varian: ...]` lewat `pisahCatatanItem`, mencetak varian sebagai `[PANAS]`/`[DINGIN]` pada copy pelanggan & kitchen serta catatan item terpisah; tag mentah tidak dicetak. Test struk ditambahkan.
+- Error `RoleUser.gudang` diperbaiki: entri `gudang` dihapus dari `KIND_PER_ROLE` (`notifikasi.ts`) dan `roleColors`/`roleLabels` (`users/page.tsx`). `gudang` adalah nilai `LokasiStok`, bukan role user; enum Prisma `RoleUser` hanya `owner | cashier | waiter | kitchen`, dan `owner` sudah menerima notifikasi `stok_menipis`.
+- Catatan hasil merge `feature/ai-voice-spk`: skema/migrasi role GUDANG dari branch AI dipertahankan, sehingga `KIND_PER_ROLE`, `roleColors`, `roleLabels`, dan opsi role di `users/page.tsx` diselaraskan kembali dengan enum `RoleUser` yang memuat `gudang`. Notifikasi `stok_menipis` kini menjadi milik role `gudang`.
+- Kartu menu & detail customer: angka stok harian **tidak ditampilkan** lagi (`Sisa N porsi` / `Sisa 10 porsi` dihapus dari kartu dan dialog) karena cepat basi dan membuat kartu ramai. `getMenusForCustomer()` sekarang ikut mengembalikan menu ber-`statusMenu: 'habis'` (stok harian 0) supaya tetap terlihat dengan badge/teks **Habis**; stok harian tetap membatasi jumlah di keranjang, `handleTambah`, dan validasi checkout. Test `getMenusForCustomer` diperluas untuk menu habis.
+- Tampilan habis diperbagus: state netral (bukan merah error), border `border-border/70` + latar `bg-muted/20`, foto diredupkan ringan, badge `Ban` + "Habis", keterangan kecil "Stok habis" di bawah harga, dan detail dialog berisi ikon + judul situasional + pesan + tombol **Lihat menu lain** (`DialogClose`). Nama/harga tetap terbaca, customer tidak menemui jalan buntu.
+- Dokumen disinkronkan: PRD (catatan UX dine-in, varian suhu, PBI-10.4) + `DINE_IN_UX_PLAN.md`.
+
+## VERIFIKASI
+- `npx eslint` pada 5 file yang diubah: 0 error.
+- `npx vitest run src/test/unit/lib/print-struk.test.ts src/test/unit/lib/catatan-item.test.ts`: 14/14 passed.
+- `npx vitest run src/test/unit/app/actions/notifikasi.test.ts src/test/unit/lib/print-struk.test.ts src/test/unit/lib/catatan-item.test.ts`: 29 passed / 1 failed. Satu failure pre-existing (`membatalkan pesanan basi saat sweep tengah malam dan mencatat log`): mock `prisma.reservasi` belum ada, `finalizeReservasiUntukMeja` error di `reservasi.ts:91`. Tidak ada ekspektasi test yang diubah.
+- `npx vitest run src/test/unit/app/actions/pesanan.test.ts -t getMenusForCustomer`: 1 passed / 86 skipped (fixture menu `statusMenu: 'habis'`, `stokManual: 0` ikut terpetakan dengan `porsiTersedia: 0`).
+- `npm run lint -- --quiet`: 0 error (43 warning pre-existing di plugin/coverage/kode lama).
+- `npm run test` (suite penuh): 647 passed / 31 failed / 1 skipped. Kegagalan **pre-existing di luar scope sesi ini**: mock `prisma.reservasi` belum ada di `kasir/pesanan/meja/dashboard/notifikasi/refund`, `after()` Next dipanggil di luar request scope di `pesanan.test.ts`, filter log kategori, dan test refund bergantung tanggal. Tidak ada test yang dilonggarkan/diubah ekspektasinya.
+- `npx tsc --noEmit --incremental false`: **0 error** setelah entri `gudang` dibersihkan.
+- `npm run graph:update` dijalankan ulang setelah perubahan UI habis: 2732 nodes, 5122 edges, 241 communities. `npm run lint -- --quiet` tetap 0 error (43 warning pre-existing) dan `npx tsc --noEmit --incremental false` 0 error setelah revisi `menu-card.tsx` serta chip mic/`voice-order-sheet.tsx`.
+
+## BELUM
+- Uji visual manual via dev server user (searchbar HP, jarak/gaya pill Resto/Cafe vs kategori, pemilih voucher di sheet/panel, kartu & detail menu dengan stok harian habis).
+- Commit `feature/fe-dine-in-ux` (`5867f9f`) dan merge ke `develop` (`36e8704`) sudah dipush. Merge `feature/ai-voice-spk` ke `develop` dan sinkronisasi balik ke branch AI menyusul.
+
+---
+
+# PROGRESS - Sesi 2026-11-27 (UX dine-in meniru pola reservasi)
+
+> Branch `feature/fe-dine-in-ux` dari `develop`; rencana di `.opencode/DINE_IN_UX_PLAN.md`.
+
+## SELESAI
+- Halaman menu dine-in (`src/app/(customer)/[tokenMeja]/page.tsx`): filter search + mic + tab Resto/Cafe + kategori dipindah ke kartu sticky `top-16 z-40` dan **selalu tampil** (auto-hide/reveal dibatalkan sesuai feedback). Layout: mic di dalam kolom search, Resto/Cafe segmented control (`role="tablist"`), kategori pills tanpa scrollbar terlihat. Bar search tidak memuat info meja/item/total/voucher.
+- Nomor meja tetap di header; voucher dan detail lengkap hanya ada di panel/sheet keranjang. Teks "N menu tersedia" dihapus.
+- Voucher jadi kartu ringkas dengan keterangan minimal belanja saat voucher dipilih tapi belum memenuhi syarat; empty state menu punya tombol "Hapus filter".
+- Header responsif: mark "P", brand + badge meja tumpuk di HP / sejajar di `sm+`, aksi ikon-only di HP, cart badge ringkas, `h-14 sm:h-16`; filter sticky `top-14 sm:top-16`. CTA "Pesanan" tetap ada saat ada pesanan aktif.
+- Voucher: kartu "Pakai voucher" dengan toggle pilih/lepas, tombol "Hapus", info kurang nominal / nominal hemat, scrollbar pills disembunyikan.
+- Peringatan "Meja Sedang Digunakan" hanya muncul jika `statusMeja === "terpakai"` dan `adaPesananAktif`; meja kosong tidak muncul.
+- `src/components/customer/floating-cart-panel.tsx` (baru): panel keranjang sticky di kolom kanan breakpoint `xl`, dengan list scroll mandiri, stepper qty, voucher, total, Checkout. Grid menu tidak tertutup.
+- `src/components/customer/cart-sheet.tsx`: prop `side` (`right`/`bottom`) + `getItemKey` diekspor; trigger mobile kini membuka sheet bawah.
+- Bar keranjang mobile/tablet: ringkas di bawah (`inset-x-0`, `3.75rem + env(safe-area-inset-bottom)`, `z-40`, `xl:hidden`, `max-w-sm sm:max-w-md`). Kiri: foto menu bulat maks 3 + badge `+N`, tanpa nama; tengah: ringkasan `N item · Rp total` + "Ketuk untuk lihat keranjang" (atau "Belum ada menu dipilih"); kanan: ikon `ShoppingCart` primary. Ditekan membuka keranjang samping `side="right"`. Toast `7.25rem + safe-area`; `main` `pb-32`.
+- Dialog konfirmasi saat pindah meja / scan meja lain sementara keranjang belum kosong.
+
+## VERIFIKASI
+- `npx eslint` pada 3 file yang diubah: 0 error. (`npm run lint -- --quiet` terakhir: 0 error, warning lama tetap.)
+- `npx tsc --noEmit --incremental false`: 3 error pre-existing di luar scope ini — `src/app/actions/notifikasi.ts:85` dan `src/app/dashboard/users/page.tsx:46,54` (`gudang` belum ada di `RoleUser`).
+- `npm run graph:update`: sukses setelah revisi layout searchbar & bar keranjang.
+- Belum: cek visual manual via dev server user; perbaikan error `RoleUser` jika disetujui; `npm run build`; test tidak dijalankan tanpa permintaan eksplisit.
+
+## BELUM
+- Commit/PR (belum diminta user).
+---
+
+# PROGRESS - Sesi 2026-11-25 (Kartu QR meja siap cetak + hide label mode tipe)
+
+## Selesai
+- `src/app/dashboard/meja/page.tsx`: dialog QR didesain ulang sebagai kartu meja (brand, nomor besar, QR 196px, instruksi singkat, tipe + kapasitas) dengan tombol **Cetak QR** (`window.print()`) dan **Unduh PNG**. Status/token/info reservasi jadi info layar saja.
+- `src/app/globals.css`: `@media print` scoped via `body:has(.qr-print-dialog)` — hanya `.qr-print-card` yang tampil di kertas; tidak memengaruhi print halaman lain.
+- Label mode tipe ("1 customer", "Bebas", duplikat nama tipe) dihapus dari tabel `/dashboard/meja` dan pilihan meja form reservasi customer (`src/app/reservasi/[kodeAkses]/page.tsx`); tombol auto jadi "Resto pilihkan meja".
+- PRD: PBI-8.1 done + catatan kartu cetak & label mode tipe.
+- Banner "Sudah punya reservasi?" di step 1 form reservasi dihapus (duplikat tombol sticky "Cek Reservasi" di header).
+
+## Verifikasi
+- `npm run lint -- --quiet`: 0 error (45 warning baseline di luar file yang diubah).
+- `npx tsc --noEmit`: hanya 1 error baseline `dashboard.test.ts:38` (`getStaleOrders`), tidak ada error baru.
+- Test tidak dijalankan sesuai rule. `npm run graph:update` dijalankan setelah perubahan.
+
+---
+
+# PROGRESS - Sesi 2026-11-23 (Meja QR kosong di reservasi + rule test)
+
+## Selesai
+- Investigasi feedback `/reservasi/PRINGSEWU26`: dari 8 meja, 5 berstatus `kosong` dan punya QR, tapi 3 di antaramya (K002, K004, A1) terblokir reservasi `dikonfirmasi` lama (Nov 4/6/19) yang tidak pernah di-expire — `expireReservasiLazy()` hanya memproses `menunggu_kedatangan`.
+- `src/lib/reservasi.ts`: expiry lazy kini juga menutup reservasi `dikonfirmasi` lewat `batasKonfirmasi` (tanpa `pesananId`) menjadi `no_show` + `noShowAt`, selain `expired` untuk `menunggu_kedatangan`.
+- Filter reservasi aktif di `reservasi-customer.ts` (list + submit), `meja.ts` (`getMeja`), dan `reservasi.ts` (create + daftar meja tersedia) kini menyertakan `batasKonfirmasi >= sekarang`.
+- UI form reservasi: ringkasan "X meja QR kosong · Y meja Tanpa QR kosong" ditampilkan di atas pilihan meja, sehingga semua meja kosong terlihat jelas.
+- Cek menu owner `/dashboard/meja`: fitur Kriteria/tipe meja (token acak, `khususSatuCustomer`, `modeBebas`, prefix K001/KA001 otomatis) sudah terpasang. Data existing: 8 meja belum diberi kriteria (tampil "Umum"), 2 kriteria sudah ada di DB.
+- Rule baru: `AGENTS.md` → dilarang menjalankan/membuat kode test kecuali diminta eksplisit; `CONVENTIONS.md` §3 diselaraskan (verifikasi wajib lint + tsc, bukan npm test).
+- Dokumen PRD/ARCHITECTURE diperbarui; graphify di-refresh.
+
+## Follow-up: error halaman /dashboard/meja owner
+- Penyebab: migrasi `20261123000000_kriteria_meja_dynamic_tipe` belum terpasang di DB (kolom `prefix_kode` tidak ada), jadi `getMeja()` (raw SQL) dan `getKriteriaMejas()` (Prisma) error saat halaman dibuka.
+- File migrasi memiliki BOM UTF-8 di awal → `migrate deploy` gagal dengan `P3018` / syntax error `\ufeff`. BOM dihapus, failed migration di-`resolve --rolled-back`, lalu `npx prisma migrate deploy` sukses (35 migrasi terpasang).
+- Prefix kriteria yang dihasilkan migrasi: `Meja Bebas` → `ME`, `Meja Khusus 1 Customer` → `M` (keduanya unik).
+- Perbaikan TS baseline di `src/app/actions/meja.ts`: `kriteriaMejaId` yang `null` kini ditolak sebelum `generateNomorMeja()`.
+
+## Verifikasi
+- `npx tsc --noEmit`: tersisa 1 error baseline di file test lama (`dashboard.test.ts:38` — `getStaleOrders`), tidak ada error baru di kode aplikasi.
+- `npm run lint -- --quiet`: 0 error pada file aplikasi yang diubah; 2 error lama di `meja.test.ts:129` & `pesanan.test.ts:1` (`no-explicit-any`) sengaja tidak disentuh sesuai rule test.
+- Query DB read-only setelah perbaikan: 5 meja QR kosong tampil (A1, K002, K003, K004, K005), sebelumnya hanya 2.
+- Query ORM + raw SQL untuk kriteria/meja.owner sukses setelah migrasi.
+- Test sengaja **tidak dijalankan/dibuat** sesuai rule baru.
+
+---
+
+# PROGRESS - Sesi 2026-11-20 (Role GUDANG + scope notifikasi + agentation dev-only)
+
+## Selesai
+- `agentation`: toolbar kini muncul otomatis saat `NODE_ENV=development` (tanpa env flag) dan tetap tersembunyi di production/preview Vercel (`next build` → `NODE_ENV=production`).
+- Role baru **GUDANG**: `prisma/schema.prisma` + migrasi `20261120000000_add_role_gudang`, `prisma generate`, `prisma migrate deploy` berhasil.
+- Akses stok bahan: `/dashboard/stok-bahan` + seluruh action `stok-bahan.ts` hanya untuk GUDANG (`requireGudang`). OWNER tidak lagi melihat menu sidebar (desktop & mobile), diblokir proxy, dan action menolak.
+- Sidebar GUDANG hanya Dashboard + Stok Bahan; halaman Users punya label/filter/opsi role Gudang; skeleton & judul dashboard mendukung GUDANG; stat GUDANG menyembunyikan pendapatan/meja.
+- Notifikasi: pesanan aktif & refund difilter `createdAt >= awal hari` (pesanan >1 hari tidak muncul di dropdown lonceng). Notifikasi `stok_menipis` hanya untuk GUDANG, bukan OWNER.
+- Test diperbarui sesuai spek baru: `notifikasi.test.ts`, `stok-bahan.test.ts`, `proxy.test.ts`, helper `auth-mock`/`prisma-mock` (tambah model `reservasi`).
+- Dokumen: PRD (Modul 6 & 8), ARCHITECTURE (roles, route, action, notifikasi). Graphify diperbarui.
+
+## Hasil verifikasi
+- `npx vitest run` pada 3 file yang diubah: 57/57 passed; `proxy.test.ts`: 13/13 passed.
+- `npm test` (full): 650 passed, 26 failed, 1 skipped — 25 kegagalan **pribadi** (fixture usang: dpNominal/kembalian, getStaleOrders, log filter, meja reservasi, refund 3 hari); 1 kegagalan owner→stok-bahan sudah diperbaiki di test proxy.
+- `npx eslint` pada 16 file yang diubah: bersih.
+- `npx tsc --noEmit`: hanya 1 error pribadi (`dashboard.test.ts:38` — `getStaleOrders` tidak diekspor), sudah ada sebelum sesi ini.
+- `npm run graph:update`: sukses (percobaan pertama gagal karena file lock, retry berhasil).
+- Belum dijalankan: build (perlu konfirmasi; dev server sudah dimatikan user).
+
+## Berikutnya
+- Verifikasi manual: login sebagai GUDANG → Stok Bahan; login OWNER → menu/route Stok Bahan tidak ada; lonceng tidak menampilkan pesanan kemarin.
+- Putuskan apakah 25 test pribadi ingin dibersihkan/diperbaiki dalam sesi terpisah.
+
+---
+
+# PROGRESS - Sesi 2026-11-19 (Popup koneksi terputus global)
+
+> Mengganti halaman error Next.js dengan popup peringatan koneksi di semua role & halaman publik.
+
+## Selesai
+- `src/lib/koneksi.ts`: deteksi error jaringan + event `pringmoni:koneksi-putus`.
+- `src/components/layout/ConnectionGuard.tsx`: dialog global "Koneksi Terputus" (online/offline, error tak tertangani, laporan manual). Dipasang di `src/app/layout.tsx` → berlaku untuk OWNER/CASHIER/WAITER/KITCHEN/GUDANG, customer, reservasi, login.
+- `src/components/layout/KoneksiErrorFallback.tsx` + `src/app/error.tsx` + `src/app/dashboard/error.tsx` + `src/app/global-error.tsx`: fallback ramah pengguna menggantikan error default Next.js.
+- Customer dine-in: token tidak valid kini dialog; catch jaringan (muat menu, checkout, scan QR, input manual) memicu popup koneksi.
+- Reservasi: catch jaringan saat muat data, submit reservasi, upload bukti DP, dan cek status memicu popup; error muat jadi dialog.
+- Dokumen: PRD PBI-9.5 + catatan, ARCHITECTURE §9. Graphify diperbarui.
+
+## Hasil verifikasi
+- `npx eslint --quiet` pada 10 file yang diubah: bersih.
+- `npx tsc --noEmit`: hanya 1 error pribadi (`src/test/unit/app/actions/dashboard.test.ts:38` — `getStaleOrders` tidak diekspor), sudah ada sebelum perubahan ini.
+- Belum dijalankan: build (dev server user kemungkinan aktif).
+
+## Berikutnya
+- Verifikasi manual di browser: matikan Wi-Fi → popup muncul di dashboard tiap role, customer, dan reservasi.
+---
+
 # PROGRESS - Sesi 2026-11-17 (Skeleton dashboard per role)
 
 > Menyamakan ketentuan skeleton dashboard untuk role selain OWNER (CASHIER / WAITER / KITCHEN).
@@ -603,5 +822,56 @@
 - Verifikasi: `npm test` 75 passed, `npx tsc --noEmit` bersih, `npm run lint -- --quiet` bersih.
 - `npm run build` sukses saat dev server mati; route `/api/cron/similarity` terbentuk; `.next` dibersihkan setelahnya agar dev server membangun ulang artefaknya.
 - `npm run graph:update` sudah dijalankan setelah perubahan cron.
+
+## 🏷️ Rekomendasi 8/Tampil 4 + Statistik + Detail Menu Berbasis Tag
+- Schema: `Menu.detailMenu`, model `TagMenu` + `MenuTag`, enum `JenisTagMenu`; migration additive `20261129000000_tambah_tag_detail_menu` dengan seed tag (additive, tanpa DELETE/reset).
+- Backend: CRUD tag OWNER + `getTagMenus`, validasi tag aktif, write `tagIds`/`detailMenu` dalam transaksi create/update menu; customer data mengembalikan tag & detail.
+- Mesin: `tagIds` (maks 10) divalidasi, CBF membaca `tag:<slug>` + `detailMenu` + nama tag, `topN=8`, `alasanSingkat` deterministik, `statistik` rata-rata CBF/CF/Stok + 8 bar skor.
+- UI: sheet 4 kartu (peringkat, foto, alasan, CTA) + panel "Kenapa rekomendasi ini?" berisi 8 kandidat; chip tag customer; badge tag & "Detail masakan" di `menu-card`; tab **Tag Menu** di `/dashboard/menu`; textarea detail + pemilih tag di form menu.
+- Verifikasi: `npx prisma validate` + `npx prisma generate` sukses (dev server mati), `npx tsc --noEmit` bersih, `npm run lint -- --quiet` 0 error.
+- `npx prisma migrate deploy` berhasil; `npx prisma migrate status` = database up to date.
+- `npm run build` sukses saat dev server mati; `.next` dibersihkan setelahnya agar dev server membangun ulang artefaknya.
+- Tests tidak dibuat/dijalankan (sesuai batasan); fixture `route.test.ts` disesuaikan agar typecheck tetap lolos.
+- OWNER juga mendapat tombol **Tambah Tag** di header Menu Management (sejajar dengan **Tambah Kategori**), selain tab **Tag Menu** untuk CRUD lengkap.
+- Kartu rekomendasi customer dibuat 2 kolom pada layar `sm+` menanggapi feedback lebar sheet; mobile tetap 1 kolom.
+- Migration `20261129000001_tambah_tag_bahan_umum`: 40 tag aktif (termasuk Petai, Timun, Kopi, Teh) + 61 relasi menu-tag; penautan otomatis berdasarkan teks menu lama, tetap additive.
+- Tabel Menu Management sekarang punya kolom **Tag** (maks 2 badge + "+n") supaya owner bisa melihat tag tiap menu langsung dari daftar.
+- Kolom **Detail Menu** di tabel Menu Management **dihapus** sesuai feedback; action inline `updateDetailMenu()` juga dihapus. Textarea detail di dialog menu juga dihapus, sehingga setelah Deskripsi langsung tampil baris **Pilih tag** + chip tag. Nilai `detailMenu` lama tetap dipertahankan di data/edit menu (tidak dikirim ulang lewat UI baru).
+- Tampilan tab **Tag Menu** dinaikkan: header banner emerald dengan ikon + penjelasan alur, 4 kartu statistik, lalu kartu per jenis (Bahan/Rasa/Karakter/Lainnya) dengan ikon, deskripsi singkat, jumlah, dan chip tag berwarna; empty state dan skeleton juga rapi.
+- Pemilih tag di dialog menu berupa popup tersendiri berisi pencarian, panduan per jenis + contoh tag, tag terpilih ditandai centang, dan tombol **Selesai memilih (n/10)**.
+- `createTagMenu`/`updateTagMenu` kini menolak duplikat nama/slug (aktif maupun nonaktif) dengan pesan jelas, mencegah error unique constraint `TagMenu.slug`.
+- Tab Menu / Tag Menu / Voucher kini punya penanda aktif yang jelas (putih, bayangan, teks oranye); Voucher langsung menampilkan tabel saat tab dibuka (kartu ringkasan dipindah menjadi ringkasan ringkas di baris pencarian).
+- Rencana lengkap: `.opencode/REKOMENDASI_TAG_PLAN.md`.
 - Uji live saat dev server aktif: `GET /api/cron/similarity` → 200 (28 menu, 52 pasangan, tersimpan); `POST /api/rekomendasi` → 200 (mood `panas`, 4 rekomendasi).
 - Belum: uji manual precision@4 dengan data pesanan nyata.
+
+## 2026-11-30 — UI/UX Jadwal & Riwayat Shift
+- Halaman `/dashboard/shift` direkerja: tab menjadi **Jadwal / Riwayat** (owner) dan **Riwayat** (kasir) memakai komponen `Tabs` Radix (navigasi keyboard + `aria` bawaan).
+- Hak akses diselaraskan dengan PRD: OWNER hanya atur jadwal + monitoring, tidak membuka/menutup shift kasir; buka/tutup tetap lewat panel Kasir.
+- `alert`/`confirm`/`prompt` diganti `Dialog`; pesan sukses/error memakai `role="status"`/`role="alert"`.
+- Riwayat tidak lagi duplikat kartu+tabel: satu daftar kartu responsif dengan ringkasan **Aktif / Transaksi / Tunai / Selisih**, status berikon+teks, filter periode `aria-pressed`, dan paginasi berlabel.
+- Form jadwal dan konfirmasi hapus lewat dialog dengan label/input jelas; submit dibungkus `try/catch/finally` agar tombol tidak stuck saat gagal.
+- `ShiftKasirPanel`: saran uang awal diringkas jadi tombol pilihan, duplikat kartu saran dihapus, label/ringkasan dipangkas, error memakai `role="alert"`.
+- Perhitungan uang akhir panel kasir mengurangi `totalKasKeluar`, mengikuti helper server `uangHarapAkhir`.
+- Dokumen usang `.opencode/AI-PLAN.md` dan `.opencode/AI-RESEARCH.md` dihapus; `.opencode/VOICE_ORDER_PLAN.md` dan `.opencode/REKOMENDASI_TAG_PLAN.md` tetap dipertahankan sebagai spesifikasi SPK aktif.
+- Rencana: `.opencode/SHIFT_UX_PLAN.md`. Verifikasi: `npm run lint -- --quiet` 0 error (44 warning lama), `npx tsc --noEmit` bersih, `npm run graph:update` sukses. `npm run build` sengaja dilewati karena dev server aktif di port 3000 (user memilih commit tanpa build).
+
+## 2026-11-30 — Revisi feedback `/dashboard/shift`
+- Tab Radix dihapus karena tampil menyamping dan membingungkan. Owner melihat dua bagian berurutan: **Atur jadwal** lalu **Riwayat shift**; kasir hanya **Riwayat shift**.
+- Tombol utama owner menjadi **Tambah jadwal manual**. Dialog memakai placeholder contoh, label jam mulai/selesai, bantuan singkat untuk 24:00, dan penjelasan status slot.
+- `ShiftKasirPanel`: saran uang awal dipindah seluruhnya ke dalam dialog buka shift sebagai pilihan opsional; input utama diberi label **Uang di laci** dan duplikat nominal dihapus.
+- Hak akses dan logika server tidak berubah. Verifikasi: `npm run lint -- --quiet` 0 error (44 warning lama), `npx tsc --noEmit` bersih, `npm run graph:update` sukses. `npm run build` tetap dilewati karena dev server aktif.
+
+## 2026-12-03 - Caching server actions (L1/L2/L3)
+- `src/lib/cache.ts`: `cachedJSON` (L2 `unstable_cache` + L3 Upstash opsional) dan `bumpVersi`/versi domain; fail-open tanpa env Upstash.
+- Domain ter-cache: menu/kategori/tag/voucher, pesanan/dashboard/kasir, users, meja/tipeMeja, stok, logs, shift, reservasi, laporan, pengaturan.
+- Invalidasi ditambahkan pada mutasi terkait, termasuk bump `meja` saat status meja berubah dan bump `voucher` saat pesanan dibuat.
+- Fungsi yang sengaja tidak di-cache didokumentasikan di `.opencode/CACHING_PLAN.md` (validasi voucher, lookup meja by token, info pembayaran, shift/kas, notifikasi berside-effect, data reservasi customer).
+- `.env.example` ditambah `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` (opsional); dependency `@upstash/redis` ditambahkan.
+- Verifikasi: `npx tsc --noEmit` bersih, ESLint file yang diubah bersih, `npm run build` sukses saat dev server mati, `.next` dibersihkan, `npm run graph:update` sukses.
+- Lanjutan 2026-12-03: L3 diuji runtime dengan Upstash asli (`PING`/`PONG`, `SET`/`GET`/`DEL`), invalidasi lintas klien Redis lolos (versi naik, key baru miss), dan `src/test/unit/lib/cache.test.ts` ditambahkan (miss, hit, fail-open, dependency `laporan`, dedup domain; 6 test).
+- Dependency invalidasi: `pesanan`/`menu`/`kategori`/`meja`/`users` ikut `laporan`; `menu`/`meja` ikut `dashboard`; `users` ikut `logs`/`shift`/`reservasi`/`pesanan`; `voucher` ikut `reservasi`; `tipeMeja` ikut `pesanan`.
+- Phase 2: `getDashboardStats` + `getDashboardCharts` diparallelkan via `Promise.allSettled`; polling kasir satu action tidak lagi memakai `Promise.all`.
+- Serialisasi cache: `KasirPesananItem` dan hasil `getPesananBelumBayar`/`getPesananRiwayatKasir` memakai `createdAt`/`updatedAt` string ISO agar konsisten dengan hasil `cachedJSON` (Date jadi string).
+- Verifikasi akhir: `npx tsc --noEmit` bersih, `npm run lint -- --quiet` 0 error (43 warning), `npx vitest run` 698 passed/1 skipped.
+- Belum: verifikasi manual aplikasi penuh di dev server dan evaluasi hit rate/TTL di produksi.

@@ -1,3 +1,4 @@
+vi.mock('next/server', () => ({ after: (fn: () => void | Promise<void>) => { try { const r = fn(); if (r && typeof (r as Promise<void>).then === 'function') (r as Promise<void>).catch(() => {}) } catch {} } }))
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { StatusPesanan } from '@prisma/client'
 
@@ -27,12 +28,15 @@ vi.mock('@/lib/shift', () => ({
   requireShiftAktif: vi.fn(),
   shiftAktifSlotSekarang: vi.fn(),
 }))
-vi.mock('next/cache', () => ({ revalidatePath: revalidatePathMock }))
+vi.mock('next/cache', () => ({ revalidatePath: revalidatePathMock, unstable_cache: (fn: unknown) => fn }))
 vi.mock('react', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react')>()
   return { ...actual, cache: (fn: unknown) => fn }
 })
-vi.mock('@/app/actions/menu', () => ({ getKategoriMenus: vi.fn() }))
+vi.mock('@/app/actions/menu', () => ({ getKategoriMenus: vi.fn(), getTagMenus: vi.fn() }))
+vi.mock('@/lib/spk/refresh-similarity', () => ({
+  refreshMatriksSimilarity: vi.fn().mockResolvedValue(undefined),
+}))
 vi.mock('@/lib/prisma', async () => {
   const { prismaMock } = await import('@/test/helpers/prisma-mock')
   return { default: prismaMock }
@@ -47,7 +51,7 @@ import {
   pesananFixture,
   voucherFixture,
 } from '@/test/helpers/fixtures'
-import { getKategoriMenus } from '@/app/actions/menu'
+import { getKategoriMenus, getTagMenus } from '@/app/actions/menu'
 import { requireShiftAktif, shiftAktifSlotSekarang } from '@/lib/shift'
 import {
   cancelExpiredOrders,
@@ -582,11 +586,11 @@ describe('getMejaTersediaPindah', () => {
     expect(hasil).toEqual({ error: 'Tidak ada pesanan aktif yang bisa dipindah di meja ini' })
   })
 
-  it('mengembalikan daftar meja kosong dengan tipe lesehan/kursi', async () => {
+  it('mengembalikan daftar meja kosong dengan tipe dari tipe', async () => {
     prismaMock.pesanan.findFirst.mockResolvedValue({ id: 1 })
     prismaMock.meja.findMany.mockResolvedValue([
-      { id: 2, nomorMeja: 'L01', kapasitas: 6, tokenMeja: 'TOKEN02' },
-      { id: 3, nomorMeja: 'K02', kapasitas: 4, tokenMeja: 'TOKEN03' },
+      { id: 2, nomorMeja: 'L01', kapasitas: 6, tokenMeja: 'TOKEN02', tipeMeja: { namaTipe: 'Lesehan' } },
+      { id: 3, nomorMeja: 'K02', kapasitas: 4, tokenMeja: 'TOKEN03', tipeMeja: { namaTipe: 'Kursi' } },
     ])
 
     const hasil = await getMejaTersediaPindah('TOKEN01')
@@ -594,8 +598,8 @@ describe('getMejaTersediaPindah', () => {
     expect(hasil).toEqual({
       mejaSaatIni: { nomorMeja: 'K01', kapasitas: 4 },
       daftar: [
-        { id: 2, nomorMeja: 'L01', tipeMeja: 'lesehan', kapasitas: 6, tokenMeja: 'TOKEN02' },
-        { id: 3, nomorMeja: 'K02', tipeMeja: 'kursi', kapasitas: 4, tokenMeja: 'TOKEN03' },
+        { id: 2, nomorMeja: 'L01', tipeMeja: 'Lesehan', kapasitas: 6, tokenMeja: 'TOKEN02' },
+        { id: 3, nomorMeja: 'K02', tipeMeja: 'Kursi', kapasitas: 4, tokenMeja: 'TOKEN03' },
       ],
     })
     expect(prismaMock.meja.findMany).toHaveBeenCalledWith(
@@ -710,7 +714,7 @@ function barisPesanan(
 
   return {
     ...pesananFixture({ id: 1, totalHarga: 50000 }),
-    meja: { nomorMeja: 'L01' },
+    meja: { nomorMeja: 'L01', tipeMeja: { namaTipe: 'Lesehan' } },
     waiter: null,
     kasir: null,
     voucher: null,
@@ -720,7 +724,7 @@ function barisPesanan(
 }
 
 describe('getMenusForCustomer', () => {
-  it('memetakan menu tersedia beserta foto dan porsi harian', async () => {
+  it('memetakan menu tersedia dan habis beserta foto dan porsi harian', async () => {
     prismaMock.menu.findMany.mockResolvedValue([
       {
         id: 7,
@@ -730,6 +734,7 @@ describe('getMenusForCustomer', () => {
         statusMenu: 'tersedia',
         stokManual: 5,
         kategori: { namaKategori: 'Makanan', lokasi: 'dapur', pilihanSuhu: 'panas' },
+        menuTags: [],
         menuFoto: [
           { id: 1, fotoUrl: 'a.jpg' },
           { id: 2, fotoUrl: 'b.jpg' },
@@ -743,6 +748,18 @@ describe('getMenusForCustomer', () => {
         statusMenu: 'tersedia',
         stokManual: null,
         kategori: { namaKategori: 'Minuman', lokasi: 'bar', pilihanSuhu: 'dingin' },
+        menuTags: [],
+        menuFoto: [],
+      },
+      {
+        id: 9,
+        namaMenu: 'Nasi Ayam',
+        deskripsi: 'Menu yang stok hariannya habis',
+        harga: 20000,
+        statusMenu: 'habis',
+        stokManual: 0,
+        kategori: { namaKategori: 'Makanan', lokasi: 'dapur', pilihanSuhu: 'panas' },
+        menuTags: [],
         menuFoto: [],
       },
     ])
@@ -760,6 +777,9 @@ describe('getMenusForCustomer', () => {
     })
     expect(hasil[0].menuFoto).toHaveLength(2)
     expect(hasil[1]).toMatchObject({ fotoUrl: null, porsiTersedia: 0 })
+    // Menu habis tetap dikirim supaya UI bisa menampilkan label "Habis".
+    expect(hasil).toHaveLength(3)
+    expect(hasil[2]).toMatchObject({ id: 9, statusMenu: 'habis', porsiTersedia: 0 })
   })
 })
 
@@ -769,19 +789,21 @@ describe('getCustomerMenuData', () => {
 
     const hasil = await getCustomerMenuData('TOKEN-X')
 
-    expect(hasil).toEqual({ meja: null, menus: [], kategoris: [] })
+    expect(hasil).toEqual({ meja: null, menus: [], kategoris: [], tags: [] })
     expect(prismaMock.menu.findMany).not.toHaveBeenCalled()
   })
 
   it('menggabungkan meja, menu, dan kategori', async () => {
     prismaMock.menu.findMany.mockResolvedValue([])
     vi.mocked(getKategoriMenus).mockResolvedValue([{ id: 1, namaKategori: 'Makanan' }] as never)
+    vi.mocked(getTagMenus).mockResolvedValue([])
 
     const hasil = await getCustomerMenuData('TOKEN01')
 
     expect(hasil.meja).toMatchObject({ nomorMeja: 'K01' })
     expect(hasil.menus).toEqual([])
     expect(hasil.kategoris).toEqual([{ id: 1, namaKategori: 'Makanan' }])
+    expect(hasil.tags).toEqual([])
   })
 })
 
@@ -803,7 +825,7 @@ describe('getPesananForDashboard', () => {
       barisPesanan({
         id: 2,
         mejaId: 2,
-        meja: { nomorMeja: 'K02' },
+        meja: { nomorMeja: 'K02', tipeMeja: { namaTipe: 'Kursi' } },
         waiter: { username: 'waiter1' },
         kasir: null,
         createdAt: new Date('2026-11-05T02:00:00.000Z'),
@@ -826,7 +848,7 @@ describe('getPesananForDashboard', () => {
 
     const daftar = hasil as Exclude<typeof hasil, { error: string }>
     expect(daftar[0]).toMatchObject({
-      tipeMeja: 'lesehan',
+      tipeMeja: 'Lesehan',
       items: 4,
       itemNames: ['Menu 1', 'Menu 2', 'Menu 3'],
       sisaItems: 1,
@@ -834,7 +856,7 @@ describe('getPesananForDashboard', () => {
       namaPelanggan: null,
     })
     expect(daftar[1]).toMatchObject({
-      tipeMeja: 'kursi',
+      tipeMeja: 'Kursi',
       waiterUsername: 'waiter1',
       kasirUsername: null,
       updatedAt: '2026-11-05T02:30:00.000Z',
@@ -923,7 +945,7 @@ describe('getPesananById', () => {
         jumlahBayar: 60000,
         kembalian: 10000,
         catatan: 'tanpa sambal',
-        meja: { nomorMeja: 'L02' },
+        meja: { nomorMeja: 'L02', tipeMeja: { namaTipe: 'Lesehan' } },
         waiter: { username: 'waiter1' },
         kasir: { username: 'kasir1' },
         voucher: { kode: 'HEBAT', namaVoucher: 'Hebat', diskonPersen: 10 },
@@ -934,7 +956,7 @@ describe('getPesananById', () => {
     const detail = hasil as NonNullable<Exclude<typeof hasil, { error: string }>>
 
     expect(detail).toMatchObject({
-      tipe_meja: 'lesehan',
+      tipe_meja: 'Lesehan',
       voucher_kode: 'HEBAT',
       voucher_diskon_persen: 10,
       biaya_admin: 1000,
@@ -1075,7 +1097,7 @@ describe('getPesananByTokenAndId', () => {
         midtransOrderId: 'PUB-1',
         namaPelanggan: null,
         metodePembayaran: 'tunai',
-        meja: { nomorMeja: 'K01' },
+        meja: { nomorMeja: 'K01', tipeMeja: { namaTipe: 'Kursi' } },
       })
     )
 

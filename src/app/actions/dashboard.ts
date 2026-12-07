@@ -2,6 +2,7 @@
 
 import prisma from "@/lib/prisma"
 import { auth } from "@/lib/auth"
+import { cachedJSON, bumpVersi } from "@/lib/cache"
 import { createLog } from "@/lib/log"
 import { finalizeReservasiUntukMeja } from "@/lib/reservasi"
 import { triggerPusher, ORDERS_CHANNEL, PESANAN_EVENTS } from "@/lib/pusher"
@@ -15,6 +16,13 @@ export async function getDashboardStats() {
   const session = await auth()
   const role = session?.user?.role as RoleUser | undefined
 
+  return cachedJSON(
+    { domain: 'dashboard', key: `stats:${role ?? 'guest'}`, ttl: 30 },
+    () => hitungDashboardStats(role)
+  )
+}
+
+async function hitungDashboardStats(role: RoleUser | undefined) {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
 
@@ -84,6 +92,15 @@ export async function getDashboardStats() {
       }
     }
 
+    if (role === 'gudang') {
+      return {
+        pesananHariIni: stats.pesananHariIni,
+        pesananMenunggu: stats.pesananMenunggu,
+        showPendapatan: false,
+        showMeja: false,
+      }
+    }
+
     return {
       ...stats,
       showMeja: true,
@@ -106,6 +123,13 @@ export async function getDashboardCharts() {
   const session = await auth()
   const role = session?.user?.role as RoleUser | undefined
 
+  return cachedJSON(
+    { domain: 'dashboard', key: `charts:${role ?? 'guest'}`, ttl: 30 },
+    () => hitungDashboardCharts(role)
+  )
+}
+
+async function hitungDashboardCharts(role: RoleUser | undefined) {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
 
@@ -314,6 +338,7 @@ export async function autoCancelStaleUnpaid() {
     await createLog('CANCEL_ORDER_EXPIRED', `Auto-cancel ${stale.length} pesanan tidak dibayar 60 menit (${rincian})`)
 
     await triggerPusher(ORDERS_CHANNEL, PESANAN_EVENTS.orderUpdated, {})
+    await bumpVersi('pesanan', 'dashboard', 'meja')
 
 return { cancelled: stale.length }
   } catch (error) {
@@ -343,6 +368,13 @@ export async function getPaidStaleWarnings() {
   const role = session?.user?.role as RoleUser | undefined
   if (!role || role === 'owner') return []
 
+  return cachedJSON(
+    { domain: 'dashboard', key: `paid-stale:${role}`, ttl: 10 },
+    ambilPaidStaleWarnings
+  )
+}
+
+async function ambilPaidStaleWarnings() {
   const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000)
 
   try {

@@ -21,34 +21,33 @@ export default async function DashboardPage() {
     }
   } catch {}
 
-  let stats
-  try {
-    stats = await getDashboardStats()
-  } catch {
-    stats = {
-      pesananHariIni: 0,
-      totalPendapatan: 0,
-      mejaKosong: 0,
-      mejaTerpakai: 0,
-      pesananMenunggu: 0,
-      pesananDiproses: 0,
-      itemTerjual: 0,
-      showMeja: true,
-      showPesananDiproses: true,
-    }
-  }
+  const [statsResult, chartsResult] = await Promise.allSettled([
+    getDashboardStats(),
+    getDashboardCharts(),
+  ])
 
-  let charts: Record<string, unknown> = {}
-  try {
-    charts = await getDashboardCharts()
-  } catch {
-    charts = {}
-  }
+  const stats = statsResult.status === "fulfilled"
+    ? statsResult.value
+    : {
+        pesananHariIni: 0,
+        totalPendapatan: 0,
+        mejaKosong: 0,
+        mejaTerpakai: 0,
+        pesananMenunggu: 0,
+        pesananDiproses: 0,
+        itemTerjual: 0,
+        showMeja: true,
+        showPesananDiproses: true,
+      }
+
+  const charts: Record<string, unknown> = chartsResult.status === "fulfilled"
+    ? chartsResult.value
+    : {}
 
   return (
     <div>
       <h1 className="text-2xl font-bold mb-6 capitalize">
-        Dashboard {role === 'owner' ? 'Owner' : role === 'cashier' ? 'Kasir' : role === 'kitchen' ? 'Kitchen' : 'Waiter'}
+        Dashboard {role === 'owner' ? 'Owner' : role === 'cashier' ? 'Kasir' : role === 'kitchen' ? 'Kitchen' : role === 'gudang' ? 'Gudang' : 'Waiter'}
       </h1>
       <StatGrid stats={stats} role={role} />
       <DashboardCharts charts={charts} />

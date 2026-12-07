@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { getMejaByToken, getMenusForCustomer } from "@/app/actions/pesanan"
+import { getTagMenus } from "@/app/actions/menu"
 import { analisaKriteriaGemini } from "@/lib/gemini"
 import { consumeRateLimit } from "@/lib/rate-limiter"
 import { POST } from "./route"
@@ -8,6 +9,7 @@ vi.mock("@/app/actions/pesanan", () => ({
   getMejaByToken: vi.fn(),
   getMenusForCustomer: vi.fn(),
 }))
+vi.mock("@/app/actions/menu", () => ({ getTagMenus: vi.fn() }))
 vi.mock("@/lib/gemini", () => ({ analisaKriteriaGemini: vi.fn() }))
 vi.mock("@/lib/rate-limiter", () => ({ consumeRateLimit: vi.fn() }))
 
@@ -29,6 +31,7 @@ describe("POST /api/rekomendasi", () => {
       blockedUntil: null,
     })
     vi.mocked(getMejaByToken).mockResolvedValue({ id: 1 } as Awaited<ReturnType<typeof getMejaByToken>>)
+    vi.mocked(getTagMenus).mockResolvedValue([])
     vi.mocked(getMenusForCustomer).mockResolvedValue([{
       id: 7,
       namaMenu: "Es Teh Manis",
@@ -44,6 +47,9 @@ describe("POST /api/rekomendasi", () => {
       resepLengkap: true,
       porsiTersedia: 12,
       bahanPembatas: [],
+      detailMenu: null,
+      tagIds: [],
+      tags: [],
     }] as Awaited<ReturnType<typeof getMenusForCustomer>>)
     vi.mocked(analisaKriteriaGemini).mockResolvedValue({
       mood: "panas",
