@@ -5,6 +5,7 @@ import prisma from "@/lib/prisma"
 import { auth } from "@/lib/auth"
 import { createLog } from "@/lib/log"
 import { finalizeReservasiUntukMeja } from "@/lib/reservasi"
+import { awalHariJakarta } from "@/lib/waktu"
 import { triggerPusher, ORDERS_CHANNEL, PESANAN_EVENTS } from "@/lib/pusher"
 
 /**
@@ -85,9 +86,7 @@ const KIND_PER_ROLE: Record<RoleUser, NotifikasiKind[]> = {
 }
 
 function awalHari(now: Date) {
-  const d = new Date(now)
-  d.setHours(0, 0, 0, 0)
-  return d
+  return awalHariJakarta(now)
 }
 
 export async function sweepTengahMalam(hariIni: Date) {
