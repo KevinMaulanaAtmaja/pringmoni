@@ -1,3 +1,14 @@
+# PROGRESS - Sesi 2026-12-08 (Agentation tidak tampil di production)
+
+## SELESAI
+- `next.config.ts`: `AGENTATION_ENABLED` dipaksa `false` saat `VERCEL_ENV === "production"`, jadi toolbar tidak pernah dirender di deployment production meski branch bukan `main` atau env override di-set. Perilaku lokal (deteksi branch) dan preview tetap sama.
+
+## VERIFIKASI
+- `npx tsc --noEmit`: 0 error. `npx eslint next.config.ts`: 0 error.
+- Belum deploy ulang (menunggu push + redeploy Vercel).
+
+---
+
 # PROGRESS - Sesi 2026-12-05 (Health check + probe cache L2/L3)
 
 ## SELESAI

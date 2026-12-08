@@ -13,8 +13,11 @@ function isAgentationBranch() {
   }
 }
 
-const agentationEnabled =
-  process.env.AGENTATION_ENABLED === undefined
+const isVercelProduction = process.env.VERCEL_ENV === "production";
+
+const agentationEnabled = isVercelProduction
+  ? false
+  : process.env.AGENTATION_ENABLED === undefined
     ? isAgentationBranch()
     : process.env.AGENTATION_ENABLED === "true";
 
