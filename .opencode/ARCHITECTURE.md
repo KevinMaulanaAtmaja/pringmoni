@@ -245,5 +245,5 @@ Fokus: mengurangi query DB berulang dari server actions yang dipanggil di `useEf
 - Status L3: teruji runtime dengan Upstash asli (`PING`/`PONG`, `SET`/`GET`/`DEL`); invalidasi lintas klien lolos. Test unit: `src/test/unit/lib/cache.test.ts`.
 - Auth selalu di luar cache: `auth()`/`cookies()` dicek dulu, lalu argumen (`role`, filter, token) masuk key.
 - Domain yang di-cache: `menu`, `kategori`, `tag`, `voucher`, `pesanan`, `dashboard`, `kasir` (domain `pesanan`), `users`, `meja`, `tipeMeja`, `stok`, `logs`, `shift`, `reservasi`, `laporan`, `pengaturan`.
-- Sengaja tidak di-cache: validasi voucher, lookup meja by token, ketersediaan meja pindah, info pembayaran, shift aktif/kas keluar/sisa pesanan, notifikasi yang memanggil sweep, dan data reservasi customer (akurasi/privasi/side-effect). Detail: `.opencode/CACHING_PLAN.md`.
+- Sengaja tidak di-cache: validasi voucher, lookup meja by token, ketersediaan meja pindah, info pembayaran, shift aktif/kas keluar/sisa pesanan, notifikasi yang memanggil sweep, dan data reservasi customer (akurasi/privasi/side-effect). Detail: `.opencode/plan/CACHING_PLAN.md`.
 - Catatan: `Date` yang masuk cache terserialisasi menjadi string; konsumen yang memakai field Date harus menerima `Date | string` atau memformat ulang.

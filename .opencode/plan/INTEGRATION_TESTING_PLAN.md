@@ -4,7 +4,7 @@
 > memakai Prisma nyata dan otomatis **skip** bila `TEST_DATABASE_URL` tidak valid.
 > Terakhir diperbarui: 2026-11-08.
 
-Referensi: `.opencode/WHITEBOX_TESTING_PLAN.md` §8.3-8.4, `.opencode/SECURITY.md`.
+Referensi: `.opencode/plan/WHITEBOX_TESTING_PLAN.md` §8.3-8.4, `.opencode/SECURITY.md`.
 
 ---
 

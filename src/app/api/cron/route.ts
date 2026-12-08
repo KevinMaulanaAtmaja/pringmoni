@@ -2,10 +2,20 @@ import { NextResponse } from "next/server"
 import { autoCancelStaleUnpaid } from "@/app/actions/dashboard"
 import { sweepTengahMalam } from "@/app/actions/notifikasi"
 import { expireReservasiLazy } from "@/lib/reservasi"
+import { awalHariJakarta } from "@/lib/waktu"
 
 const CRON_SECRET = process.env.CRON_SECRET
 
 export const runtime = "nodejs"
+export const dynamic = "force-dynamic"
+export const maxDuration = 30
+
+interface HasilTugas {
+  tugas: string
+  ok: boolean
+  hasil?: unknown
+  error?: string
+}
 
 export async function GET(req: Request) {
   const secret = req.headers.get("authorization")
@@ -14,28 +24,36 @@ export async function GET(req: Request) {
     return new Response("Unauthorized", { status: 401 })
   }
 
-  try {
-    const hariIni = new Date()
-    hariIni.setHours(0, 0, 0, 0)
+  const hariIni = awalHariJakarta()
 
-    const [cancelOrder, sweep, reservasi] = await Promise.all([
-      autoCancelStaleUnpaid(),
-      sweepTengahMalam(hariIni),
-      expireReservasiLazy(),
-    ])
+  const tugas: Array<{ nama: string; jalankan: () => Promise<unknown> }> = [
+    { nama: "autoCancelStaleUnpaid", jalankan: () => autoCancelStaleUnpaid() },
+    { nama: "sweepTengahMalam", jalankan: () => sweepTengahMalam(hariIni) },
+    { nama: "expireReservasiLazy", jalankan: () => expireReservasiLazy() },
+  ]
 
-    return NextResponse.json({
-      ok: true,
-      cancelOrder,
-      sweep,
-      reservasi,
-      ranAt: new Date().toISOString(),
+  const hasil = await Promise.all(
+    tugas.map(async (t): Promise<HasilTugas> => {
+      try {
+        const value = await t.jalankan()
+        return { tugas: t.nama, ok: true, hasil: value }
+      } catch (error) {
+        return { tugas: t.nama, ok: false, error: String(error) }
+      }
     })
-  } catch (error) {
-    console.error("cron expiry error:", error)
-    return NextResponse.json(
-      { ok: false, error: String(error) },
-      { status: 500 }
-    )
+  )
+
+  const gagal = hasil.filter((h) => !h.ok)
+  if (gagal.length > 0) {
+    console.error("cron: sebagian tugas gagal:", gagal)
   }
+
+  return NextResponse.json(
+    {
+      ok: gagal.length === 0,
+      hasil,
+      ranAt: new Date().toISOString(),
+    },
+    { status: gagal.length === 0 ? 200 : 500 }
+  )
 }

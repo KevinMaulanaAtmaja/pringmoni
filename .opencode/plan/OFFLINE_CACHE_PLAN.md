@@ -1,7 +1,7 @@
 # OFFLINE CACHE PLAN — Pringmoni
 
 > Status: **RENCANA**. Implementasi dilakukan bertahap hanya atas perintah user.
-> Dokumen ini melengkapi `.opencode/CACHING_PLAN.md` (L2/L3 server cache) dengan strategi **akses data terakhir saat internet/client mati**.
+> Dokumen ini melengkapi `.opencode/plan/CACHING_PLAN.md` (L2/L3 server cache) dengan strategi **akses data terakhir saat internet/client mati**.
 
 ## 1. Tujuan
 
@@ -81,7 +81,7 @@ File yang akan disentuh (perkiraan):
 - `src/lib/cache.ts`
 - `src/test/unit/lib/cache.test.ts`
 - domain actions yang masih mengembalikan `Date` mentah (mis. reservasi/voucher/stok)
-- `.opencode/CACHING_PLAN.md`, `.opencode/PROGRESS.md`
+- `.opencode/plan/CACHING_PLAN.md`, `.opencode/PROGRESS.md`
 
 **DoD:** test/typecheck/lint hijau; không ada perubahan perilaku bisnis.
 

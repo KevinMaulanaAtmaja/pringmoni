@@ -37,15 +37,15 @@
 
 # PROGRESS - Sesi 2026-12-04 (Hardening cache L2/L3)
 
-> Lanjutan `.opencode/CACHING_PLAN.md`; bukan implementasi offline.
+> Lanjutan `.opencode/plan/CACHING_PLAN.md`; bukan implementasi offline.
 
 ## SELESAI
 - `src/lib/cache.ts`: tambah **single-flight** per cache key (`pending` map) agar permintaan bersamaan saat miss tidak menembak DB berulang.
 - `src/lib/cache.ts`: tambah counter `l3Hit`/`l3Miss`/`l3Error`/`sumber`/`singleFlight` + `getStatistikCache()`.
 - `src/lib/cache.ts`: log diagnostic via `CACHE_DEBUG=1` (event + domain, tanpa key/PII).
 - `.env.example`: tambah `CACHE_DEBUG=0`.
-- `.opencode/CACHING_PLAN.md`: catat invarian single-flight/observability dan status follow-up.
-- `.opencode/OFFLINE_CACHE_PLAN.md`: rencana offline ditulis terpisah (belum diimplementasi).
+- `.opencode/plan/CACHING_PLAN.md`: catat invarian single-flight/observability dan status follow-up.
+- `.opencode/plan/OFFLINE_CACHE_PLAN.md`: rencana offline ditulis terpisah (belum diimplementasi).
 
 ## VERIFIKASI
 - `npx tsc --noEmit --pretty false`: 0 error.
@@ -74,7 +74,7 @@
 
 # PROGRESS - Sesi 2026-11-28 (Searchbar HP ringkas, UX voucher, lanjutan tag Panas/Dingin)
 
-> Lanjutan branch `feature/fe-dine-in-ux`; rencana di `.opencode/DINE_IN_UX_PLAN.md`.
+> Lanjutan branch `feature/fe-dine-in-ux`; rencana di `.opencode/plan/DINE_IN_UX_PLAN.md`.
 
 ## SELESAI
 - Searchbar sticky dine-in dibuat ringkas di HP: input `h-9` + teks lebih kecil (`xs`), ikon search/mic diperkecil, tab Resto/Cafe dan pill kategori digabung dalam satu baris scroll di semua breakpoint. Grup Resto/Cafe diberi wadah pill `border border-border/60 bg-muted/60 p-0.5 sm:p-1` + pemisah vertikal `w-px h-5 sm:h-6` agar **jelas terpisah** dari kategori biasa di HP; jarak internal antar Resto/Cafe tetap disamakan (`gap-1.5 sm:gap-2`). Kartu filter tidak lagi mendesak grid menu.
@@ -105,7 +105,7 @@
 
 # PROGRESS - Sesi 2026-11-27 (UX dine-in meniru pola reservasi)
 
-> Branch `feature/fe-dine-in-ux` dari `develop`; rencana di `.opencode/DINE_IN_UX_PLAN.md`.
+> Branch `feature/fe-dine-in-ux` dari `develop`; rencana di `.opencode/plan/DINE_IN_UX_PLAN.md`.
 
 ## SELESAI
 - Halaman menu dine-in (`src/app/(customer)/[tokenMeja]/page.tsx`): filter search + mic + tab Resto/Cafe + kategori dipindah ke kartu sticky `top-16 z-40` dan **selalu tampil** (auto-hide/reveal dibatalkan sesuai feedback). Layout: mic di dalam kolom search, Resto/Cafe segmented control (`role="tablist"`), kategori pills tanpa scrollbar terlihat. Bar search tidak memuat info meja/item/total/voucher.
@@ -226,7 +226,7 @@
 - Skeleton waiter disesuaikan dengan kartu asli: 3 kartu stat berjudul teks asli + placeholder ikon, chart `Pesanan Per Jam` `h-48`, chart `Status Antar Item` pie `h-24 w-24` + legenda.
 - Loading internal kasir tidak lagi menghilangkan judul: `Kelola Kasir`, `Buat Pesanan Baru`, `Pembayaran` dirender teks asli lewat `PageTitle` (`kasir/page.tsx`, `kasir/pesanan-baru/page.tsx`, `kasir/pesanan-baru/[id]/page.tsx`).
 - `src/app/dashboard/page.tsx`: perbaikan judul role `kitchen` (sebelumnya tampil "Dashboard Waiter").
-- `.opencode/SKELETON_PLAN.md`: aturan judul diperbarui + tambah matriks preset per role (5.1).
+- `.opencode/plan/SKELETON_PLAN.md`: aturan judul diperbarui + tambah matriks preset per role (5.1).
 
 ## Berikutnya
 - Verifikasi visual skeleton di tiap role saat dev server aktif.
@@ -245,7 +245,7 @@
 - `page-loader.tsx` dihapus, diganti `skeleton.tsx` + `page-skeleton.tsx`.
 - Fix error Prisma: `getLogs()` hanya query enum `JenisAksiLog` yang valid; `getPesananForDashboard()` memfilter relasi meja ke enum `StatusMeja` yang valid.
 - Data DB usang dibersihkan: meja K003 `dipesan` → `kosong` (tidak ada pesanan aktif). Sisa log reservasi lama masih disembunyikan filter.
-- `.opencode/SKELETON_PLAN.md`: rencana, aturan judul, klasifikasi route, dan status implementasi.
+- `.opencode/plan/SKELETON_PLAN.md`: rencana, aturan judul, klasifikasi route, dan status implementasi.
 - `.gitignore`: abaikan `playwright/.auth/` dan `playwright-report/` (mengandung session/auth state).
 
 ## Hasil verifikasi
@@ -287,7 +287,7 @@
 
 ## Selesai
 - Branch: `test/whitebox` jadi branch utama whitebox; `test/blackbox` gabungan e2e modul 1-2; `test/whitebox-unit-restructure` dihapus (sudah ter-merge); `develop` berisi merge `test/whitebox`.
-- `.opencode/INTEGRATION_TESTING_PLAN.md`: rencana 5 alur (pesanan+pembayaran, stok dapur, shift, refund, voucher), helper truncate, prasyarat `.env.test`/`prisma migrate deploy`, DoD.
+- `.opencode/plan/INTEGRATION_TESTING_PLAN.md`: rencana 5 alur (pesanan+pembayaran, stok dapur, shift, refund, voucher), helper truncate, prasyarat `.env.test`/`prisma migrate deploy`, DoD.
 
 ## Hasil verifikasi
 - `npx vitest run` (test/whitebox & develop): 35 file passed / 1 skipped, 660 passed / 1 skipped.
@@ -322,7 +322,7 @@
 
 # PROGRESS - Sesi 2026-11-06 (Whitebox Testing S1-S3 lanjutan)
 
-> Melanjutkan backlog coverage S1-S3 dari `.opencode/WHITEBOX_TESTING_PLAN.md`. Commit belum dibuat.
+> Melanjutkan backlog coverage S1-S3 dari `.opencode/plan/WHITEBOX_TESTING_PLAN.md`. Commit belum dibuat.
 
 ## Selesai
 - S1: file baru `src/test/unit/lib/auth.test.ts` (18 test) — `authorize` (kredensial kosong, user tidak ada/nonaktif, password salah, sukses + deviceId, P1001/DatabaseNotReachable -> `DATABASE_ERROR`, error lain diteruskan), `jwt` (simpan user, `takenOver` saat versi beda, catat aktivitas, id non-angka, versi non-angka), `session` (mapping + default + token null).
@@ -351,7 +351,7 @@
 
 # PROGRESS - Sesi 2026-11-05 (Whitebox Testing S3-S6)
 
-> Eksekusi S3 (Pembayaran/Kasir/Shift), S4 (High Support), S5 (Medium CRUD), dan S6 (Finalisasi) dari `.opencode/WHITEBOX_TESTING_PLAN.md`. Commit belum dibuat.
+> Eksekusi S3 (Pembayaran/Kasir/Shift), S4 (High Support), S5 (Medium CRUD), dan S6 (Finalisasi) dari `.opencode/plan/WHITEBOX_TESTING_PLAN.md`. Commit belum dibuat.
 
 ## Selesai
 - Restrukturisasi test ke `src/test/unit/{app/actions,lib}` + `src/test/unit/proxy.test.ts`; folder `src/test/integration/` disiapkan (masih kosong).
@@ -383,7 +383,7 @@
 
 # PROGRESS - Sesi 2026-11-05 (Whitebox Testing S2)
 
-> Eksekusi S2 (Pesanan & Stok Gate) dari `.opencode/WHITEBOX_TESTING_PLAN.md`. Commit belum dibuat.
+> Eksekusi S2 (Pesanan & Stok Gate) dari `.opencode/plan/WHITEBOX_TESTING_PLAN.md`. Commit belum dibuat.
 
 ## Selesai
 - Test baru: `src/app/actions/pesanan.test.ts` (44 test), `menu.test.ts` (16 test).
@@ -404,7 +404,7 @@
 
 # PROGRESS - Sesi 2026-11-05 (Whitebox Testing S1)
 
-> Eksekusi S1 (Auth & Sesi) dari `.opencode/WHITEBOX_TESTING_PLAN.md`. Commit belum dibuat.
+> Eksekusi S1 (Auth & Sesi) dari `.opencode/plan/WHITEBOX_TESTING_PLAN.md`. Commit belum dibuat.
 
 ## Selesai
 - Test baru: `src/app/actions/login.test.ts` (16 test), `logout.test.ts` (3), `reset-password.test.ts` (12).
@@ -425,7 +425,7 @@
 
 # PROGRESS - Sesi 2026-11-05 (Whitebox Testing S0)
 
-> Eksekusi S0 dari `.opencode/WHITEBOX_TESTING_PLAN.md`. Commit belum dibuat.
+> Eksekusi S0 dari `.opencode/plan/WHITEBOX_TESTING_PLAN.md`. Commit belum dibuat.
 
 ## Selesai
 - Coverage V8 aktif: pasang `@vitest/coverage-v8@4.1.1` (devDependency) + blok `coverage` dan threshold di `vitest.config.ts`.
@@ -574,7 +574,7 @@
 - **Reservasi offline**: `src/app/actions/reservasi.ts` memvalidasi jam operasional dan memakai cap yang sama.
 - **Test**: `src/lib/reservasi-jadwal.test.ts` — 10 test lulus (slot, periode, validasi, cap).
 - **Verifikasi**: `npx eslint` file terkait → 0 error (2 warning pre-existing di halaman customer); `npx tsc --noEmit` → hanya error stale `.next/types/validator.ts` untuk halaman `testing` yang sudah dihapus.
-- **Dokumen rencana owner**: `.opencode/RESERVASI_PLAN.md` §8 ditambahkan (status RENCANA, belum diimplementasi). Implementasi owner settings yang sempat dibuat sudah dikembalikan seluruhnya.
+- **Dokumen rencana owner**: `.opencode/plan/RESERVASI_PLAN.md` §8 ditambahkan (status RENCANA, belum diimplementasi). Implementasi owner settings yang sempat dibuat sudah dikembalikan seluruhnya.
 - **PRD**: catatan PBI-7.1 diperbarui dengan jadwal tetap + cap DP.
 
 ## BELUM
@@ -623,7 +623,7 @@
 - Integrasi: sidebar (owner/cashier/waiter), proxy guard, tipe `StatusMeja`, log, halaman meja (label/filter/aksi), `deleteMeja` + `kosongkanMeja`.
 - Fix bug pre-existing `src/components/ui/switch.tsx`: `cn` import `"cn"` → `"@/lib/utils"`.
 - Verifikasi: `npx tsc --noEmit` 0 error; `npm run lint -- --quiet` 0 error; `npm run build` sukses (route `/dashboard/reservasi` terbentuk).
-- Dokumentasi: `.opencode/RESERVASI_PLAN.md`, `.opencode/RESERVASI_IMPLEMENTATION.md`; PRD PBI-7.1 → Done.
+- Dokumentasi: `.opencode/plan/RESERVASI_PLAN.md`, `.opencode/RESERVASI_IMPLEMENTATION.md`; PRD PBI-7.1 → Done.
 - Fix error `npm run graph:update`: install CLI `graphifyy` 0.9.102 via pip (+ `graphifyy[sql]`), lalu update graph berhasil — **2712 nodes, 4326 edges, 189 communities**. Graphify juga me-refresh `.opencode/plugins/graphify.js` + `.opencode/opencode.json` untuk kompatibilitas OpenCode 2.
 - `.next` dibersihkan setelah build; dev server dihentikan sementara dan perlu dijalankan ulang user.
 
@@ -817,11 +817,12 @@
   - `src/lib/spk/refresh-similarity.ts`: refresh sekalian update memori `cf.ts`, ada lock + cooldown.
   - `src/lib/spk/cf.ts`: `setMatriksSimilarity()` agar perubahan JSON/matriks langsung dipakai tanpa restart di proses yang sama.
   - `src/app/actions/pesanan.ts`: `after()` memicu refresh otomatis setelah order berhasil (cooldown 60 detik).
-  - `src/app/api/cron/similarity/route.ts` + `vercel.json`: schedule tiap 15 menit, dilindungi `CRON_SECRET`.
+  - `src/app/api/cron/similarity/route.ts`: dijadwalkan via cron-job.org tiap 60 menit (Vercel cron dihapus), dilindungi `CRON_SECRET`.
   - `.env.example`: `CRON_SECRET` ditambahkan.
 - Verifikasi: `npm test` 75 passed, `npx tsc --noEmit` bersih, `npm run lint -- --quiet` bersih.
 - `npm run build` sukses saat dev server mati; route `/api/cron/similarity` terbentuk; `.next` dibersihkan setelahnya agar dev server membangun ulang artefaknya.
 - `npm run graph:update` sudah dijalankan setelah perubahan cron.
+- Migrasi scheduler (2026-12-08): Vercel cron dihapus total dari `vercel.json`. `/api/cron` dijadwalkan cron-job.org tiap 5 menit dan `/api/cron/similarity` tiap 60 menit, dengan header `Authorization: Bearer <CRON_SECRET>`. Route cron memakai eksekusi per-tugas yang tidak saling menggagalkan, `maxDuration = 30`, dan mengembalikan 500 jika ada tugas gagal agar notifikasi cron-job.org terpicu. Batas hari kini 00:00 WIB via `src/lib/waktu.ts` (`awalHariJakarta`) yang dipakai route cron dan `awalHari()` notifikasi. Rencana: `.opencode/plan/CRON_JOB_ORG_PLAN.md`.
 
 ## 🏷️ Rekomendasi 8/Tampil 4 + Statistik + Detail Menu Berbasis Tag
 - Schema: `Menu.detailMenu`, model `TagMenu` + `MenuTag`, enum `JenisTagMenu`; migration additive `20261129000000_tambah_tag_detail_menu` dengan seed tag (additive, tanpa DELETE/reset).
@@ -841,7 +842,7 @@
 - Pemilih tag di dialog menu berupa popup tersendiri berisi pencarian, panduan per jenis + contoh tag, tag terpilih ditandai centang, dan tombol **Selesai memilih (n/10)**.
 - `createTagMenu`/`updateTagMenu` kini menolak duplikat nama/slug (aktif maupun nonaktif) dengan pesan jelas, mencegah error unique constraint `TagMenu.slug`.
 - Tab Menu / Tag Menu / Voucher kini punya penanda aktif yang jelas (putih, bayangan, teks oranye); Voucher langsung menampilkan tabel saat tab dibuka (kartu ringkasan dipindah menjadi ringkasan ringkas di baris pencarian).
-- Rencana lengkap: `.opencode/REKOMENDASI_TAG_PLAN.md`.
+- Rencana lengkap: `.opencode/plan/REKOMENDASI_TAG_PLAN.md`.
 - Uji live saat dev server aktif: `GET /api/cron/similarity` → 200 (28 menu, 52 pasangan, tersimpan); `POST /api/rekomendasi` → 200 (mood `panas`, 4 rekomendasi).
 - Belum: uji manual precision@4 dengan data pesanan nyata.
 
@@ -853,8 +854,8 @@
 - Form jadwal dan konfirmasi hapus lewat dialog dengan label/input jelas; submit dibungkus `try/catch/finally` agar tombol tidak stuck saat gagal.
 - `ShiftKasirPanel`: saran uang awal diringkas jadi tombol pilihan, duplikat kartu saran dihapus, label/ringkasan dipangkas, error memakai `role="alert"`.
 - Perhitungan uang akhir panel kasir mengurangi `totalKasKeluar`, mengikuti helper server `uangHarapAkhir`.
-- Dokumen usang `.opencode/AI-PLAN.md` dan `.opencode/AI-RESEARCH.md` dihapus; `.opencode/VOICE_ORDER_PLAN.md` dan `.opencode/REKOMENDASI_TAG_PLAN.md` tetap dipertahankan sebagai spesifikasi SPK aktif.
-- Rencana: `.opencode/SHIFT_UX_PLAN.md`. Verifikasi: `npm run lint -- --quiet` 0 error (44 warning lama), `npx tsc --noEmit` bersih, `npm run graph:update` sukses. `npm run build` sengaja dilewati karena dev server aktif di port 3000 (user memilih commit tanpa build).
+- Dokumen usang `.opencode/AI-PLAN.md` dan `.opencode/AI-RESEARCH.md` dihapus; `.opencode/plan/VOICE_ORDER_PLAN.md` dan `.opencode/plan/REKOMENDASI_TAG_PLAN.md` tetap dipertahankan sebagai spesifikasi SPK aktif.
+- Rencana: `.opencode/plan/SHIFT_UX_PLAN.md`. Verifikasi: `npm run lint -- --quiet` 0 error (44 warning lama), `npx tsc --noEmit` bersih, `npm run graph:update` sukses. `npm run build` sengaja dilewati karena dev server aktif di port 3000 (user memilih commit tanpa build).
 
 ## 2026-11-30 — Revisi feedback `/dashboard/shift`
 - Tab Radix dihapus karena tampil menyamping dan membingungkan. Owner melihat dua bagian berurutan: **Atur jadwal** lalu **Riwayat shift**; kasir hanya **Riwayat shift**.
@@ -866,7 +867,7 @@
 - `src/lib/cache.ts`: `cachedJSON` (L2 `unstable_cache` + L3 Upstash opsional) dan `bumpVersi`/versi domain; fail-open tanpa env Upstash.
 - Domain ter-cache: menu/kategori/tag/voucher, pesanan/dashboard/kasir, users, meja/tipeMeja, stok, logs, shift, reservasi, laporan, pengaturan.
 - Invalidasi ditambahkan pada mutasi terkait, termasuk bump `meja` saat status meja berubah dan bump `voucher` saat pesanan dibuat.
-- Fungsi yang sengaja tidak di-cache didokumentasikan di `.opencode/CACHING_PLAN.md` (validasi voucher, lookup meja by token, info pembayaran, shift/kas, notifikasi berside-effect, data reservasi customer).
+- Fungsi yang sengaja tidak di-cache didokumentasikan di `.opencode/plan/CACHING_PLAN.md` (validasi voucher, lookup meja by token, info pembayaran, shift/kas, notifikasi berside-effect, data reservasi customer).
 - `.env.example` ditambah `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` (opsional); dependency `@upstash/redis` ditambahkan.
 - Verifikasi: `npx tsc --noEmit` bersih, ESLint file yang diubah bersih, `npm run build` sukses saat dev server mati, `.next` dibersihkan, `npm run graph:update` sukses.
 - Lanjutan 2026-12-03: L3 diuji runtime dengan Upstash asli (`PING`/`PONG`, `SET`/`GET`/`DEL`), invalidasi lintas klien Redis lolos (versi naik, key baru miss), dan `src/test/unit/lib/cache.test.ts` ditambahkan (miss, hit, fail-open, dependency `laporan`, dedup domain; 6 test).

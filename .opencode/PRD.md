@@ -85,7 +85,7 @@
 > Catatan PBI-2.1: Pemesanan tunduk pada validasi stok harian — menu harus `tersedia` dan `stokManual` mencukupi; jika tidak, ditolak server (lihat Modul 6). Angka sisa stok tidak ditampilkan di kartu/detail customer; menu dengan stok 0 tetap muncul dengan label **Habis** agar jelas, bukan menghilang dari daftar. Tampilan **Habis** memakai state netral (bukan error merah) dengan badge berikon, keterangan "Stok habis", dan tombol detail **Lihat menu lain** agar customer bisa langsung memilih menu lain.
 >
 > Catatan UX menu dine-in: filter (cari + mikrofon + tab Resto/Cafe + kategori) kini berupa kartu sticky di bawah header yang **selalu tampil**, dengan versi ringkas (search `h-9` di HP; tab Resto/Cafe dan kategori satu baris scroll di semua breakpoint, grup Resto/Cafe punya wadah berborder + pemisah vertikal yang jelas di HP dengan jarak internal tetap sama seperti kategori biasa) agar tidak banyak memakan ruang. Nomor meja ada di header; jumlah item, voucher, dan total hanya tampil di panel keranjang `xl` / sheet keranjang mobile — bukan di bar search. Mobile/tablet memakai bar keranjang ringkas di bawah berisi foto menu bulat (maks 3 + `+N`), ringkasan item/total, dan ikon keranjang yang membuka keranjang samping. Header responsif (brand, badge meja, ikon keranjang); kartu voucher di halaman menu dihapus — voucher dipilih/dilepas dari panel/sheet keranjang; peringatan "Meja Sedang Digunakan" hanya muncul saat meja benar-benar punya pesanan aktif. Tombol mic bersifat opsional dan kini tampil sebagai ikon ber-ring primary yang jelas (tanpa label teks), dengan penjelasan kuota AI terbatas di sheet; hasil hanya bisa diulang lewat **Cari lagi**.
- Rencana & detail: `.opencode/DINE_IN_UX_PLAN.md`.
+ Rencana & detail: `.opencode/plan/DINE_IN_UX_PLAN.md`.
 >
 > Catatan varian suhu: pilihan **Panas / Dingin** hanya muncul untuk kategori yang mengaktifkan `pilihanSuhu`. Varian ikut tersimpan di `DetailPesanan.catatanItem` sebagai tag `[Varian: ...]`, ditampilkan sebagai badge di keranjang, checkout, detail pesanan customer/dashboard, kasir, dan struk (copy pelanggan + kitchen) tanpa menampilkan tag mentah.
 
@@ -135,7 +135,7 @@
 | PBI-7.4 | Auto-kosongkan meja + pesanan (pesanan selesai / pesanan lama dibayar) | Done |
 | PBI-7.5 | Refund + bukti foto | Done |
 
-> Catatan PBI-7.1: Reservasi offline dikelola dari `/dashboard/reservasi` **hanya oleh CASHIER** (owner/waiter tidak punya akses). Meja di-hold dengan status `dipesan` tanpa memotong stok. Konfirmasi kedatangan membuat pesanan dan memotong `menu.stokManual` dalam satu transaksi. Reservasi yang melewati `batasKonfirmasi` otomatis menjadi `expired` dan meja dikembalikan ke `kosong`. Detail teknis: `.opencode/RESERVASI_PLAN.md` dan `.opencode/RESERVASI_IMPLEMENTATION.md`.
+> Catatan PBI-7.1: Reservasi offline dikelola dari `/dashboard/reservasi` **hanya oleh CASHIER** (owner/waiter tidak punya akses). Meja di-hold dengan status `dipesan` tanpa memotong stok. Konfirmasi kedatangan membuat pesanan dan memotong `menu.stokManual` dalam satu transaksi. Reservasi yang melewati `batasKonfirmasi` otomatis menjadi `expired` dan meja dikembalikan ke `kosong`. Detail teknis: `.opencode/plan/RESERVASI_PLAN.md` dan `.opencode/RESERVASI_IMPLEMENTATION.md`.
 >
 > Catatan penandaan meja: `/dashboard/meja` menampilkan tanda/status pada meja ber-token QR — badge mark di kolom QR (`Dipesan`/`Terpakai`) saat status bukan `kosong`, serta dialog QR menampilkan badge status dan frame berwarna (hijau `kosong` → merah `terpakai` / amber `dipesan`). Server action `getMeja` kini mengembalikan `reservasiAktif` terbaru per meja.
 >
@@ -147,7 +147,7 @@
 >
 > Catatan alias token tipe: **hanya tipe Bebas** yang boleh punya alias token (`tokenTipeAlias`, migration `20261124000002_alias_token_tipe_bebas`, unik, nullable). Token asli (`tokenTipe`) dibuat otomatis saat pertama buat dan **tidak pernah berubah/terhapus** — alias hanya pengganti tampilan & matching (mis. `BEBAS12`). Alur: UI edit tipe → input "Alias token" muncul saat checkbox Bebas dicentang → server memvalidasi format (2–24 karakter, `A-Z0-9-_`), unik antar tipe, dan tidak sama dengan token asli mana pun. Reservasi customer mencocokkan pool Bebas dengan `OR: [tokenTipe, tokenTipeAlias]`, lalu menampilkan/mengirim token efektif (alias jika ada, kalau tidak token asli). Form tipe baru default nama "Kursi"; tidak ada tipe yang dihapus saat perubahan ini.
 >
-> Jadwal reservasi saat ini **tetap** (belum dapat diatur owner): jam buka 13:00, kedatangan terakhir 20:30, jam tutup 21:00, slot tiap 30 menit, maksimal 7 hari ke depan. `batasKonfirmasi` DP dihitung dari waktu kedatangan + expiry (default 3 jam) tetapi **di-cap pada jam tutup 21:00** hari yang sama. Rencana pengaturan jam oleh owner ada di `.opencode/RESERVASI_PLAN.md` §8 (status: rencana, belum diimplementasi).
+> Jadwal reservasi saat ini **tetap** (belum dapat diatur owner): jam buka 13:00, kedatangan terakhir 20:30, jam tutup 21:00, slot tiap 30 menit, maksimal 7 hari ke depan. `batasKonfirmasi` DP dihitung dari waktu kedatangan + expiry (default 3 jam) tetapi **di-cap pada jam tutup 21:00** hari yang sama. Rencana pengaturan jam oleh owner ada di `.opencode/plan/RESERVASI_PLAN.md` §8 (status: rencana, belum diimplementasi).
 >
 > Reservasi customer memakai **link umum** `/reservasi/PRINGSEWU26` (kode akses publik di `src/lib/reservasi-akses.ts`, bukan token meja). Customer memilih sendiri meja yang masih kosong — termasuk meja yang belum punya QR — lalu server memvalidasi ulang status meja secara transaksional. Rentang tanggal = hari ini s/d H+7 (**8 tanggal**, dihitung ulang saat melewati tengah malam). Pemilih bulan/tahun manual dihapus; cukup chip tanggal. Link lama per meja (`/reservasi/<tokenMeja>`) tidak dipakai lagi.
 >
@@ -166,7 +166,7 @@
 > - **OWNER** — configuring jadwal shift (tambah/edit/hapus slot) + monitoring seluruh riwayat shift (read-only, termasuk filter per kasir). Tidak membuka/menutup shift kasir.
 > - **WAITER** — **tidak punya akses shift sama sekali** (menu disembunyikan, route `/dashboard/shift` diblokir proxy, aksi shift menolak role ini). Alasan: shift melacak uang awal/akhir kas (drawer) yang dipegang kasir.
 > - Jadwal shift & riwayat shift berada di satu halaman `/dashboard/shift` (dua bagian berurutan, tanpa tab). Menu sidebar owner: "Shift" (mobile & desktop) — sebelumnya ada link `/dashboard/jadwal-shift` yang **404**.
-> - Tampilan shift (`2026-11-30`, revisi feedback): tab dihapus; owner melihat bagian **Atur jadwal** + **Tambah jadwal manual** lalu **Riwayat shift**, kasir hanya **Riwayat shift**. Owner hanya mengatur jadwal + monitoring (tidak membuka/menutup shift). Dialog menggantikan `alert`/`confirm`/`prompt`; riwayat memakai satu daftar kartu responsif dengan ringkasan 4 angka, status berikon/teks, dan label tombol aksesibel. Rencana: `.opencode/SHIFT_UX_PLAN.md`.
+> - Tampilan shift (`2026-11-30`, revisi feedback): tab dihapus; owner melihat bagian **Atur jadwal** + **Tambah jadwal manual** lalu **Riwayat shift**, kasir hanya **Riwayat shift**. Owner hanya mengatur jadwal + monitoring (tidak membuka/menutup shift). Dialog menggantikan `alert`/`confirm`/`prompt`; riwayat memakai satu daftar kartu responsif dengan ringkasan 4 angka, status berikon/teks, dan label tombol aksesibel. Rencana: `.opencode/plan/SHIFT_UX_PLAN.md`.
 
 ### Modul 8: Notifikasi, QR & Backup
 *Fitur prioritas. Detail user story & spesifikasi menyusul.*
@@ -209,7 +209,7 @@
 
 > Catatan PBI-9.5: popup **Koneksi Terputus** tampil otomatis di semua halaman saat browser offline (`online`/`offline`) maupun saat server action gagal karena jaringan. Berlaku untuk seluruh role dashboard (OWNER/CASHIER/WAITER/KITCHEN/GUDANG), customer dine-in, dan reservasi. Tombol **Coba Lagi** memuat ulang halaman; **Tutup Sementara** menyembunyikan popup (muncul lagi saat berpindah halaman selagi offline). Error tak tertangani kini memakai fallback ramah pengguna (`error.tsx` root + dashboard, `global-error.tsx`) bukan halaman error Next.js. Token meja tidak valid dan gagal memuat reservasi ditampilkan sebagai dialog, bukan kartu inline. Sumber: `src/components/layout/ConnectionGuard.tsx`, `src/lib/koneksi.ts`, `src/components/layout/KoneksiErrorFallback.tsx`.
 
-> Catatan PBI-9.1: caching data read-heavy di server actions memakai `src/lib/cache.ts` — L1 React `cache()` untuk dedup per-request (mis. `getCustomerMenuData`), L2 `unstable_cache` lintas-request per-instance, dan L3 Upstash Redis opsional untuk lintas-instance/cold start. Invalidasi memakai versi domain (`bumpVersi`) + TTL pendek untuk data volatil; tanpa env Upstash tetap berjalan (fail-open). Detail: `.opencode/CACHING_PLAN.md`.
+> Catatan PBI-9.1: caching data read-heavy di server actions memakai `src/lib/cache.ts` — L1 React `cache()` untuk dedup per-request (mis. `getCustomerMenuData`), L2 `unstable_cache` lintas-request per-instance, dan L3 Upstash Redis opsional untuk lintas-instance/cold start. Invalidasi memakai versi domain (`bumpVersi`) + TTL pendek untuk data volatil; tanpa env Upstash tetap berjalan (fail-open). Detail: `.opencode/plan/CACHING_PLAN.md`.
 
 ### Modul 10: Voucher & Diskon
 *Fitur prioritas. Detail user story & spesifikasi menyusul.*
@@ -233,7 +233,7 @@
 | PBI-11.4 | Panel statistik terpisah menampilkan ke-8 skor + rata-rata CBF/CF/Stok (tanpa angka sisa stok) | Done |
 | PBI-11.5 | Tag & detail masakan ikut memperkaya CBF; bobot hybrid tetap 60/30/10 | Done |
 
-> Detail rencana & acceptance: `.opencode/REKOMENDASI_TAG_PLAN.md`. Migration additive `20261129000000_tambah_tag_detail_menu` sudah di-apply ke database.
+> Detail rencana & acceptance: `.opencode/plan/REKOMENDASI_TAG_PLAN.md`. Migration additive `20261129000000_tambah_tag_detail_menu` sudah di-apply ke database.
 
 ## 4. Definition of Done
 

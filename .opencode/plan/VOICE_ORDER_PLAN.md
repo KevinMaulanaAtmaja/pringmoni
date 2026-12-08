@@ -40,7 +40,7 @@ transkrip "aduh panas banget, pengen yang seger"
    â””â”€[5] Top-N = 8 kandidat -> 4 kartu ditampilkan + panel statistik berisi ke-8 skor
 ```
 
-> **Update 2026-11-29:** setelah F1-F5 selesai, user menyetujui perluasan ini. CBF juga membaca chip tag global (`tag:<slug>`) dan `detailMenu`; payload API menerima `tagIds?`. Detail: `.opencode/REKOMENDASI_TAG_PLAN.md`.
+> **Update 2026-11-29:** setelah F1-F5 selesai, user menyetujui perluasan ini. CBF juga membaca chip tag global (`tag:<slug>`) dan `detailMenu`; payload API menerima `tagIds?`. Detail: `.opencode/plan/REKOMENDASI_TAG_PLAN.md`.
 
 Bobot 60/30/10 adalah **hipotesis awal yang bisa diuji**; nilai ini ditulis sebagai konstanta di satu modul supaya mudah diubah saat sidang/demo.
 

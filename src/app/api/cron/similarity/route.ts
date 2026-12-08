@@ -2,6 +2,7 @@ import { refreshMatriksSimilarity } from "@/lib/spk/refresh-similarity"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
+export const maxDuration = 30
 
 function terotentikasi(request: Request): boolean {
   const rahasia = process.env.CRON_SECRET

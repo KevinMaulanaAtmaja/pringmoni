@@ -84,7 +84,7 @@ Sementara itu halaman reservasi customer (`src/app/reservasi/[kodeAkses]/page.ts
 - `src/app/actions/pesanan.ts`, `src/test/unit/app/actions/pesanan.test.ts` (menu habis tetap dikirim ke customer)
 - `src/app/actions/notifikasi.ts`, `src/app/dashboard/users/page.tsx` (hapus entri role `gudang` yang tidak ada di enum Prisma)
 - `.opencode/PRD.md`, `.opencode/PROGRESS.md` (sinkron dokumen)
-- `.opencode/DINE_IN_UX_PLAN.md` (dokumen ini)
+- `.opencode/plan/DINE_IN_UX_PLAN.md` (dokumen ini)
 
 Tidak ada perubahan schema atau route baru. Server action yang disentuh: `notifikasi.ts` (hapus role usang) dan `pesanan.ts` (filter menu customer), bukan API baru.
 
