@@ -28,6 +28,7 @@ import {
   Hamburger,
   IceCream,
   IceCreamCone,
+  LayoutGrid,
   Leaf,
   Lollipop,
   Martini,
@@ -85,6 +86,7 @@ export const CATEGORY_ICON_OPTIONS: KategoriIconOption[] = [
  * kategori. Preview tetap bisa merender ikon-ikon ini.
  */
 const EXTRA_CATEGORY_ICONS: Record<string, LucideIcon> = {
+  LayoutGrid,
   Milk,
   Beer,
   Wine,
@@ -125,6 +127,8 @@ const LEGACY_ICON_ALIASES: Record<string, string> = {
 
 export function suggestKategoriIcon(nama: string): string {
   const n = nama.toLowerCase();
+
+  if (n === 'semua' || n === 'all') return 'LayoutGrid';
 
   if (n.includes('paket') || n.includes('bundle') || n.includes('hemat')) return 'Boxes';
   if (n.includes('es krim') || n.includes('ice cream') || n.includes('gelato') || n.includes('popsicle')) return 'IceCream';

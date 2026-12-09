@@ -130,7 +130,7 @@ export default function CustomerMenuPage() {
     // Pill kategori untuk tab aktif (resto/cafe) + opsi "Semua"
     const kategoriPill = useMemo(() => {
         const list = kategoris.filter((kat) => kat.lokasi === activeTempat);
-        return [{ id: 0, nama: "Semua", lokasi: activeTempat, icon: null }, ...list];
+        return [{ id: 0, nama: "Semua", lokasi: activeTempat, icon: "LayoutGrid" }, ...list];
     }, [kategoris, activeTempat]);
 
     // Nama kategori di DB bisa lowercase (mis. "paket ramadhan"),
@@ -714,8 +714,7 @@ export default function CustomerMenuPage() {
                                             />
                                             <div className="flex shrink-0 gap-1.5 sm:gap-2">
                                                 {kategoriPill.map((kat) => {
-                                                    const Icon =
-                                                        kat.nama === "Semua" ? null : getKategoriIcon(kat.nama, kat.icon);
+                                                    const Icon = getKategoriIcon(kat.nama, kat.icon);
                                                     const aktif = activeKategori === kat.nama;
                                                     return (
                                                         <Button
@@ -732,7 +731,7 @@ export default function CustomerMenuPage() {
                                                                 setItemsToShow(12);
                                                             }}
                                                         >
-                                                            {Icon && <Icon className="mr-1 size-3 sm:mr-1.5 sm:size-3.5" />}
+                                                            <Icon className="mr-1 size-3 sm:mr-1.5 sm:size-3.5" />
                                                             {formatKategoriNama(kat.nama)}
                                                         </Button>
                                                     );
