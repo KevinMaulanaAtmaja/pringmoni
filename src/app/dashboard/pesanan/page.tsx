@@ -41,20 +41,21 @@ import { useOrdersRealtime } from "@/hooks/use-orders-realtime"
 import { RefundDialog } from "@/components/pesanan/refund-dialog"
 import { REFUND_LIMIT_DAYS, isRefundWithinLimit } from "@/lib/refund"
 import { useSession } from "next-auth/react"
+import { DashboardPage, DashboardPageHeader } from "@/components/ui/dashboard-page"
 
 const statusColors: Record<string, string> = {
-  menunggu: "bg-yellow-100 text-yellow-800",
+  menunggu: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
   diproses: "bg-chart-5/15 text-chart-5",
-  selesai: "bg-green-100 text-green-800",
-  dibatalkan: "bg-red-100 text-red-800",
-  refund: "bg-purple-100 text-purple-800",
+  selesai: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+  dibatalkan: "bg-destructive/10 text-destructive",
+  refund: "bg-violet-500/10 text-violet-700 dark:text-violet-400",
 }
 
 const statusBayarColors: Record<string, string> = {
-  menunggu: "bg-yellow-100 text-yellow-800",
-  berhasil: "bg-green-100 text-green-800",
-  dibatalkan: "bg-red-100 text-red-800",
-  refund: "bg-purple-100 text-purple-800",
+  menunggu: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
+  berhasil: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+  dibatalkan: "bg-destructive/10 text-destructive",
+  refund: "bg-violet-500/10 text-violet-700 dark:text-violet-400",
 }
 
 const ACTIVE_ORDER_WINDOW_MS = 24 * 60 * 60 * 1000
@@ -428,25 +429,19 @@ export default function PesananPage() {
   }
   if (debugError) {
     return (
-      <div className="max-w-6xl mx-auto space-y-6 p-4">
-        <div className="text-center py-12 text-red-500 bg-red-50 rounded-lg border border-red-200">
-          <p className="text-lg font-medium mb-2">Error: {debugError}</p>
-          <p className="text-sm text-gray-600 mb-4">Pastikan Anda sudah login dan memiliki akses.</p>
-          <Button onClick={() => { setDebugError(null); fetchData(); }}>
-            Coba Lagi
-          </Button>
+      <DashboardPage>
+        <div className="rounded-2xl border border-destructive/20 bg-destructive/5 py-12 text-center">
+          <p className="mb-2 text-lg font-medium text-destructive">Error: {debugError}</p>
+          <p className="mb-4 text-sm text-muted-foreground">Pastikan Anda sudah login dan memiliki akses.</p>
+          <Button onClick={() => { setDebugError(null); fetchData(); }}>Coba Lagi</Button>
         </div>
-      </div>
+      </DashboardPage>
     )
   }
   
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Kelola Pesanan</h1>
-      </div>
-
+    <DashboardPage>
+      <DashboardPageHeader title="Kelola Pesanan" description="Pantau dan proses pesanan masuk." />
       {/* Tabs & Filter */}
       <div className="flex flex-wrap gap-3 items-center justify-between">
         <div className="flex gap-3">
@@ -515,7 +510,7 @@ export default function PesananPage() {
                <button
                  type="button"
                  onClick={() => setFilterSearchAktif("")}
-                 className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700"
+                 className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground/80"
                >
                  <XCircle className="w-4 h-4" />
                </button>
@@ -548,7 +543,7 @@ export default function PesananPage() {
       {activeTab === "aktif" ? (
         /* ---- TAB AKTIF ---- */
         filteredAktif.length === 0 ? (
-          <div className="text-center py-20 text-gray-500 bg-white rounded-lg border">
+          <div className="text-center py-20 text-muted-foreground bg-card rounded-lg border">
             {filterSearchAktif ? (
               <SearchX className="w-20 h-20 mx-auto mb-4 text-orange-400" />
             ) : (
@@ -562,17 +557,17 @@ export default function PesananPage() {
             {paginatedAktif.map((p) => (
               <div
                 key={p.id}
-                className="flex flex-col rounded-xl border border-dashed border-gray-300 bg-white shadow-sm transition-shadow hover:shadow-md"
+                className="flex flex-col rounded-xl border border-dashed border-border bg-card shadow-sm transition-shadow hover:shadow-md"
               >
                 {/* Kop struk */}
                 <div className="flex items-start justify-between gap-2 px-4 pt-3 pb-2">
                   <div className="min-w-0">
                     <h3 className="truncate font-heading text-lg font-bold leading-tight">Meja {p.meja}</h3>
-                    <p className="font-mono text-[11px] text-gray-400">#{p.id}</p>
+                    <p className="font-mono text-[11px] text-muted-foreground">#{p.id}</p>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     {Date.now() - new Date(p.updatedAt).getTime() < 60000 && p.statusBayar === 'berhasil' && (
-                      <Badge className="bg-green-500 text-white text-[10px] px-1.5 py-0">Baru Dibayar</Badge>
+                      <Badge className="bg-emerald-600 text-white text-[10px] px-1.5 py-0">Baru Dibayar</Badge>
                     )}
                     <Badge className={`${p.statusBayar === 'berhasil' && p.status === 'menunggu' ? 'bg-orange-100 text-orange-800 border-orange-300' : statusBayarColors[p.statusBayar]} text-[11px] px-2 py-0.5`}>
                       {p.statusBayar === 'menunggu' ? 'Belum Bayar' : p.statusBayar === 'berhasil' && p.status === 'menunggu' ? 'Menunggu Konfirmasi' : p.statusBayar === 'berhasil' ? 'Lunas' : p.statusBayar === 'refund' ? 'Refund' : 'Dibatalkan'}
@@ -580,10 +575,10 @@ export default function PesananPage() {
                   </div>
                 </div>
 
-                <div className="mx-4 border-t border-dashed border-gray-200" />
+                <div className="mx-4 border-t border-dashed border-border" />
 
                 {/* Waktu & waiter */}
-                <div className="flex items-center justify-between gap-2 px-4 py-1.5 text-[11px] text-gray-500">
+                <div className="flex items-center justify-between gap-2 px-4 py-1.5 text-[11px] text-muted-foreground">
                   <span className="flex items-center gap-1">
                     <Clock className="h-3 w-3" />
                     {new Date(p.waktu).toLocaleString("id-ID", { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' })}
@@ -593,39 +588,39 @@ export default function PesananPage() {
                   )}
                 </div>
 
-                <div className="mx-4 border-t border-dashed border-gray-200" />
+                <div className="mx-4 border-t border-dashed border-border" />
 
                 {/* Daftar item ala struk */}
-                <div className="flex-1 px-4 py-2 font-mono text-[12px] leading-5 text-gray-700">
+                <div className="flex-1 px-4 py-2 font-mono text-[12px] leading-5 text-foreground/80">
                   {p.namaPelanggan && (
-                    <p className="text-gray-500">
-                      <span className="text-gray-400">a/n </span>
+                    <p className="text-muted-foreground">
+                      <span className="text-muted-foreground">a/n </span>
                       {p.namaPelanggan}
                     </p>
                   )}
                   {p.itemNames.map((nama, i) => (
                     <p key={i} className="flex gap-1.5">
-                      <span className="text-gray-400">•</span>
+                      <span className="text-muted-foreground">•</span>
                       <span className="truncate">{nama}</span>
                     </p>
                   ))}
                   {p.sisaItems > 0 && (
-                    <p className="mt-1 text-gray-400">+{p.sisaItems} item lainnya</p>
+                    <p className="mt-1 text-muted-foreground">+{p.sisaItems} item lainnya</p>
                   )}
                 </div>
 
-                <div className="mx-4 border-t border-dashed border-gray-200" />
+                <div className="mx-4 border-t border-dashed border-border" />
 
                 {/* Total */}
                 <div className="flex items-center justify-between px-4 py-2">
-                  <span className="text-xs text-gray-500">Total</span>
-                  <span className="font-mono text-sm font-bold text-gray-900">
+                  <span className="text-xs text-muted-foreground">Total</span>
+                  <span className="font-mono text-sm font-bold text-foreground">
                     Rp {Number(p.total).toLocaleString("id-ID")}
                   </span>
                 </div>
 
                 {/* Aksi */}
-                <div className="flex flex-wrap gap-1.5 border-t border-dashed border-gray-200 bg-gray-50/70 px-3 py-2">
+                <div className="flex flex-wrap gap-1.5 border-t border-dashed border-border bg-muted/50 px-3 py-2">
                   <Button variant="outline" size="sm" onClick={() => openDetailModal(p.id)} className="h-8 flex-1 text-xs">
                     <Eye className="w-3.5 h-3.5 mr-1" /> Detail
                   </Button>
@@ -661,7 +656,7 @@ export default function PesananPage() {
               <ChevronLeft className="w-4 h-4" />
               Prev
             </Button>
-            <span className="text-sm text-gray-500">
+            <span className="text-sm text-muted-foreground">
               {aktifPage} / {totalAktifPages}
             </span>
             <Button
@@ -681,12 +676,12 @@ export default function PesananPage() {
         <>
           {/* Stats Cards */}
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3 sm:gap-4">
-              <div className="bg-white rounded-xl border p-3 sm:p-4 text-center">
-                <p className="text-xs sm:text-sm text-gray-500">Total Riwayat</p>
-                <p className="text-2xl sm:text-3xl font-bold text-gray-800">{filteredRiwayat.length}</p>
+              <div className="bg-card rounded-xl border p-3 sm:p-4 text-center">
+                <p className="text-xs sm:text-sm text-muted-foreground">Total Riwayat</p>
+                <p className="text-2xl sm:text-3xl font-bold text-foreground">{filteredRiwayat.length}</p>
               </div>
-              <div className="bg-white rounded-xl border p-3 sm:p-4 text-center">
-                <p className="text-xs sm:text-sm text-gray-500">Total Pendapatan</p>
+              <div className="bg-card rounded-xl border p-3 sm:p-4 text-center">
+                <p className="text-xs sm:text-sm text-muted-foreground">Total Pendapatan</p>
                 <p className="text-2xl sm:text-3xl font-bold text-green-700">
                   {totalPendapatan >= 1000
                     ? totalPendapatan >= 1000000
@@ -695,28 +690,28 @@ export default function PesananPage() {
                     : String(totalPendapatan)}
                 </p>
               </div>
-              <div className="bg-white rounded-xl border p-3 sm:p-4 text-center">
-                <p className="text-xs sm:text-sm text-gray-500">Selesai</p>
+              <div className="bg-card rounded-xl border p-3 sm:p-4 text-center">
+                <p className="text-xs sm:text-sm text-muted-foreground">Selesai</p>
                 <p className="text-2xl sm:text-3xl font-bold text-chart-5">{jumlahSelesai}</p>
               </div>
-              <div className="bg-white rounded-xl border p-3 sm:p-4 text-center">
-                <p className="text-xs sm:text-sm text-gray-500">Dibatalkan</p>
+              <div className="bg-card rounded-xl border p-3 sm:p-4 text-center">
+                <p className="text-xs sm:text-sm text-muted-foreground">Dibatalkan</p>
                 <p className="text-2xl sm:text-3xl font-bold text-red-600">{jumlahDibatalkan}</p>
               </div>
-              <div className="bg-white rounded-xl border p-3 sm:p-4 text-center col-span-2 md:col-span-1">
-                <p className="text-xs sm:text-sm text-gray-500">Meja Terfavorit</p>
+              <div className="bg-card rounded-xl border p-3 sm:p-4 text-center col-span-2 md:col-span-1">
+                <p className="text-xs sm:text-sm text-muted-foreground">Meja Terfavorit</p>
                 <p className="text-xl sm:text-2xl font-bold text-purple-600 truncate">
                   {mejaFavorit ? `Meja ${mejaFavorit.meja}` : "-"}
                 </p>
                 {mejaFavorit && (
-                  <p className="text-xs sm:text-sm text-gray-400 mt-1">{mejaFavorit.count} pesanan</p>
+                  <p className="text-xs sm:text-sm text-muted-foreground mt-1">{mejaFavorit.count} pesanan</p>
                 )}
               </div>
             </div>
 
           {/* Table Riwayat */}
           <div>
-          <div className="bg-white rounded-lg overflow-x-auto">
+          <div className="bg-card rounded-lg overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -733,7 +728,7 @@ export default function PesananPage() {
               <TableBody>
                 {paginatedRiwayat.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center py-8 text-gray-500">
+                    <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
                       Tidak ada riwayat pesanan
                     </TableCell>
                   </TableRow>
@@ -837,7 +832,7 @@ export default function PesananPage() {
               <ChevronLeft className="w-4 h-4" />
               Prev
             </Button>
-            <span className="text-sm text-gray-500">
+            <span className="text-sm text-muted-foreground">
               {riwayatPage} / {totalRiwayatPages}
             </span>
             <Button
@@ -871,19 +866,19 @@ export default function PesananPage() {
                <div className="flex flex-col min-h-0 overflow-hidden">
                   <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
                     <div>
-                      <span className="text-gray-500">Meja:</span>
+                      <span className="text-muted-foreground">Meja:</span>
                       <p className="font-medium">{selectedPesanan.nomor_meja}</p>
                     </div>
                     <div>
-                      <span className="text-gray-500">Pelanggan:</span>
+                      <span className="text-muted-foreground">Pelanggan:</span>
                       <p className="font-medium">{selectedPesanan.nama_pelanggan || '-'}</p>
                     </div>
                     <div>
-                      <span className="text-gray-500">Tipe:</span>
+                      <span className="text-muted-foreground">Tipe:</span>
                       <p className="font-medium">{selectedPesanan.tipe_meja || "-"}</p>
                     </div>
                     <div>
-                      <span className="text-gray-500">Status:</span>
+                      <span className="text-muted-foreground">Status:</span>
                        <Badge className={`${statusColors[selectedPesanan.status_pesanan]} text-xs px-2 py-0.5`}>
                          {selectedPesanan.status_pesanan === 'menunggu' ? 'Menunggu' : 
                           selectedPesanan.status_pesanan === 'diproses' ? 'Diproses' :
@@ -891,7 +886,7 @@ export default function PesananPage() {
                        </Badge>
                     </div>
                     <div>
-                      <span className="text-gray-500">Status Bayar:</span>
+                      <span className="text-muted-foreground">Status Bayar:</span>
                       <Badge className={`${selectedPesanan.status_pembayaran === 'berhasil' && selectedPesanan.status_pesanan === 'menunggu' ? 'bg-orange-100 text-orange-800 border-orange-300' : statusBayarColors[selectedPesanan.status_pembayaran]} text-xs px-2 py-0.5`}>
                         {selectedPesanan.status_pembayaran === 'menunggu' ? 'Menunggu' : 
                          selectedPesanan.status_pembayaran === 'berhasil' && selectedPesanan.status_pesanan === 'menunggu' ? 'Menunggu Konfirmasi' :
@@ -899,22 +894,22 @@ export default function PesananPage() {
                       </Badge>
                     </div>
                     <div>
-                      <span className="text-gray-500">Waiter:</span>
+                      <span className="text-muted-foreground">Waiter:</span>
                       <p className="font-medium">{selectedPesanan.waiter_username || '-'}</p>
                     </div>
                     <div>
-                      <span className="text-gray-500">Kasir:</span>
+                      <span className="text-muted-foreground">Kasir:</span>
                       <p className="font-medium">{selectedPesanan.kasir_username || '-'}</p>
                     </div>
                     <div>
-                      <span className="text-gray-500">Pesanan Dibuat:</span>
+                      <span className="text-muted-foreground">Pesanan Dibuat:</span>
                       <p className="font-medium">
                         {new Date(selectedPesanan.created_at).toLocaleString("id-ID")}
                       </p>
                     </div>
                     {activeTab === "riwayat" && (
                       <div>
-                        <span className="text-gray-500">Terakhir Dilayani:</span>
+                        <span className="text-muted-foreground">Terakhir Dilayani:</span>
                         <p className="font-medium">
                           {new Date(selectedPesanan.updated_at).toLocaleString("id-ID")}
                         </p>
@@ -937,7 +932,7 @@ export default function PesananPage() {
                         <div key={item.id} className="p-2 flex items-center justify-between text-xs">
                           <div>
                             <p className="font-medium">{item.nama_menu}</p>
-                            <p className="text-gray-500">
+                            <p className="text-muted-foreground">
                               {item.jumlah}x Rp {Number(item.harga_saat_pesan).toLocaleString("id-ID")}
                             </p>
                             {(varian || catatan) && (
@@ -963,7 +958,7 @@ export default function PesananPage() {
                   <h4 className="font-medium text-xs mb-1.5 mt-3">Rincian Harga</h4>
                   <div className="text-xs space-y-0.5 border rounded-lg p-3">
                     <div className="flex justify-between">
-                      <span className="text-gray-500">Subtotal</span>
+                      <span className="text-muted-foreground">Subtotal</span>
                       <span>Rp {Number(selectedPesanan.total_harga).toLocaleString("id-ID")}</span>
                     </div>
                     {(Number(selectedPesanan.dp_nominal) || 0) > 0 && (
@@ -974,13 +969,13 @@ export default function PesananPage() {
                     )}
                     {(Number(selectedPesanan.biaya_admin) || 0) > 0 && (
                       <div className="flex justify-between">
-                        <span className="text-gray-500">Biaya Admin</span>
+                        <span className="text-muted-foreground">Biaya Admin</span>
                         <span>Rp {Number(selectedPesanan.biaya_admin).toLocaleString("id-ID")}</span>
                       </div>
                     )}
                     {(Number(selectedPesanan.ppn) || 0) > 0 && (
                       <div className="flex justify-between">
-                        <span className="text-gray-500">PPN</span>
+                        <span className="text-muted-foreground">PPN</span>
                         <span>Rp {Number(selectedPesanan.ppn).toLocaleString("id-ID")}</span>
                       </div>
                     )}
@@ -1044,11 +1039,11 @@ export default function PesananPage() {
               <div className="flex flex-col min-h-0 overflow-hidden">
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span className="text-gray-500">Meja:</span>
+                    <span className="text-muted-foreground">Meja:</span>
                     <p className="font-medium">{selectedPesananForComplete.nomor_meja}</p>
                   </div>
                   <div>
-                    <span className="text-gray-500">Pelanggan:</span>
+                    <span className="text-muted-foreground">Pelanggan:</span>
                     <p className="font-medium">{selectedPesananForComplete.nama_pelanggan || '-'}</p>
                   </div>
                 </div>
@@ -1065,7 +1060,7 @@ export default function PesananPage() {
                         <div 
                           key={item.id} 
                           className={`p-3 flex items-center justify-between cursor-pointer transition-colors rounded-lg ${
-                            isChecked ? 'bg-chart-5/10' : 'hover:bg-gray-50'
+                            isChecked ? 'bg-chart-5/10' : 'hover:bg-muted'
                           }`}
                         >
                           <div className="flex items-center gap-3">
@@ -1075,7 +1070,7 @@ export default function PesananPage() {
                               className="h-5 w-5 data-[state=checked]:bg-chart-5 data-[state=checked]:border-chart-5"
                             />
                             <div>
-                              <p className={`font-medium ${isChecked ? 'line-through text-gray-400' : ''}`}>
+                              <p className={`font-medium ${isChecked ? 'line-through text-muted-foreground' : ''}`}>
                                 {item.jumlah}x {item.nama_menu}
                               </p>
                               {(varian || catatan) && (
@@ -1094,7 +1089,7 @@ export default function PesananPage() {
                       )
                     })}
                   </div>
-                  <div className="mt-3 text-sm text-gray-500">
+                  <div className="mt-3 text-sm text-muted-foreground">
                     {selectedPesananForComplete.items.filter(i => checkedMap[`${selectedPesananForComplete.id}-${i.id}`]).length} / {selectedPesananForComplete.items.length} item dicek
                   </div>
                 </div>
@@ -1145,6 +1140,6 @@ export default function PesananPage() {
             fetchData()
           }}
         />
-     </div>
-   )
- }
+    </DashboardPage>
+  )
+}

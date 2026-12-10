@@ -25,6 +25,7 @@ import {
   TableBodySkeleton,
   TableSkeleton,
 } from '@/components/ui/page-skeleton'
+import { DashboardPage, DashboardPageHeader } from '@/components/ui/dashboard-page'
 import {
   Table,
   TableBody,
@@ -113,9 +114,9 @@ const satuanLabels: Record<SatuanStok, string> = {
 }
 
 const statusColors: Record<StatusStok, string> = {
-  tersedia: 'bg-green-100 text-green-800',
-  menipis: 'bg-yellow-100 text-yellow-800',
-  habis: 'bg-red-100 text-red-800',
+  tersedia: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+  menipis: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
+  habis: 'bg-destructive/10 text-destructive',
 }
 
 const statusLabels: Record<StatusStok, string> = {
@@ -340,9 +341,9 @@ function getBahanLogoConfig(namaBahan: string, kategori?: KategoriBahan): BahanL
   ) {
     return {
       icon: Flame,
-      bgColor: 'bg-red-50',
+      bgColor: 'bg-destructive/5',
       textColor: 'text-red-500',
-      borderColor: 'border-red-200',
+      borderColor: 'border-destructive/20',
     }
   }
 
@@ -480,7 +481,7 @@ function getBahanLogoConfig(namaBahan: string, kategori?: KategoriBahan): BahanL
     return {
       icon: Banana,
       bgColor: 'bg-yellow-50',
-      textColor: 'text-yellow-600',
+      textColor: 'text-amber-600',
       borderColor: 'border-yellow-200',
     }
   }
@@ -574,9 +575,9 @@ function getBahanLogoConfig(namaBahan: string, kategori?: KategoriBahan): BahanL
   if (kategori === 'bumbu') {
     return {
       icon: Flame,
-      bgColor: 'bg-red-50',
+      bgColor: 'bg-destructive/5',
       textColor: 'text-red-500',
-      borderColor: 'border-red-200',
+      borderColor: 'border-destructive/20',
     }
   }
 
@@ -870,36 +871,31 @@ export default function StokBahanPage() {
   )
 
   return (
-    <div className="p-2 sm:p-4 space-y-4 max-w-7xl mx-auto">
-      {/* Header Title & Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold font-heading text-foreground">
-            Stok Bahan
-          </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground">
-            Kelola data inventaris bahan baku restoran dan mutasi stok
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {items.length > 0 && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setIsResetOpen(true)}
-              className="h-8 text-xs text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700"
-              title="Reset seluruh data bahan ke 0"
-            >
-              <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
-              Hapus Semua Stok Bahan
+    <DashboardPage size="wide">
+      <DashboardPageHeader
+        title="Stok Bahan"
+        description="Kelola data inventaris bahan baku restoran dan mutasi stok."
+        action={
+          <div className="flex items-center gap-2">
+            {items.length > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsResetOpen(true)}
+                className="h-8 text-xs text-destructive border-destructive/30 hover:bg-destructive/5"
+                title="Reset seluruh data bahan ke 0"
+              >
+                <RotateCcw className="size-3.5" />
+                Hapus Semua Stok Bahan
+              </Button>
+            )}
+            <Button onClick={() => openDialog()} size="sm" className="h-8 text-xs">
+              <Plus className="size-3.5" />
+              Tambah Bahan
             </Button>
-          )}
-          <Button onClick={() => openDialog()} size="sm" className="h-8 text-xs">
-            <Plus className="w-3.5 h-3.5 mr-1.5" />
-            Tambah Bahan
-          </Button>
-        </div>
-      </div>
+          </div>
+        }
+      />
 
       {/* Indicator / monitoring summary */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
@@ -932,18 +928,18 @@ export default function StokBahanPage() {
             </div>
             <div className="min-w-0">
               <p className="text-[11px] sm:text-xs text-muted-foreground truncate">Menipis</p>
-              <p className="text-lg sm:text-2xl font-bold text-yellow-600">{countMenipis}</p>
+              <p className="text-lg sm:text-2xl font-bold text-amber-600">{countMenipis}</p>
             </div>
           </CardContent>
         </Card>
         <Card size="sm" className="py-3 px-1 gap-2 shadow-xs">
           <CardContent className="flex items-center gap-2.5 sm:gap-3 p-2">
-            <div className="p-2 sm:p-2.5 rounded-lg bg-red-100 text-red-700 shrink-0">
+            <div className="p-2 sm:p-2.5 rounded-lg bg-red-100 text-destructive shrink-0">
               <PackageX className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div className="min-w-0">
               <p className="text-[11px] sm:text-xs text-muted-foreground truncate">Habis</p>
-              <p className="text-lg sm:text-2xl font-bold text-red-600">{countHab}</p>
+              <p className="text-lg sm:text-2xl font-bold text-destructive">{countHab}</p>
             </div>
           </CardContent>
         </Card>
@@ -993,11 +989,11 @@ export default function StokBahanPage() {
       </div>
 
       {/* 1. Desktop Table View (hidden on mobile, visible md and up) */}
-      <div className="hidden md:block bg-white rounded-lg border shadow-xs overflow-hidden">
+      <div className="hidden md:block bg-card rounded-lg border shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
-              <TableRow className="h-9 bg-gray-50/50">
+              <TableRow className="h-9 bg-muted/50">
                 <TableHead className="h-9 w-12 text-center">No</TableHead>
                 <TableHead className="h-9">Nama Bahan</TableHead>
                 <TableHead className="h-9">Kategori</TableHead>
@@ -1021,7 +1017,7 @@ export default function StokBahanPage() {
                 </TableRow>
               ) : (
                 paginatedItems.map((item, index) => (
-                  <TableRow key={item.id} className="h-12 hover:bg-gray-50/70 transition-colors group">
+                  <TableRow key={item.id} className="h-12 hover:bg-muted/70 transition-colors group">
                     <TableCell className="py-2 text-center text-xs text-muted-foreground">
                       {(currentPage - 1) * ITEMS_PER_PAGE + index + 1}
                     </TableCell>
@@ -1041,7 +1037,7 @@ export default function StokBahanPage() {
                       </div>
                     </TableCell>
                     <TableCell className="py-2 text-xs">
-                      <span className="bg-gray-100 text-gray-700 px-2 py-0.5 rounded-full text-xs">
+                      <span className="bg-muted text-muted-foreground px-2 py-0.5 rounded-full text-xs">
                         {kategoriLabels[item.kategori]}
                       </span>
                     </TableCell>
@@ -1132,7 +1128,7 @@ export default function StokBahanPage() {
             gridClassName="grid grid-cols-1 gap-3"
           />
         ) : paginatedItems.length === 0 ? (
-          <div className="text-center py-8 bg-white rounded-lg border text-muted-foreground text-sm">
+          <div className="text-center py-8 bg-card rounded-lg border text-muted-foreground text-sm">
             {search || filterKategori !== 'all' || filterStatus !== 'all'
               ? 'Tidak ada bahan yang sesuai filter'
               : 'Belum ada data stok bahan (Total: 0)'}
@@ -1141,7 +1137,7 @@ export default function StokBahanPage() {
           paginatedItems.map((item, index) => (
             <div
               key={item.id}
-              className="bg-white border rounded-xl p-3.5 shadow-xs space-y-3 transition-all"
+              className="bg-card border rounded-xl p-3.5 shadow-xs space-y-3 transition-all"
             >
               {/* Card Header: Logo, Name, Category, Status */}
               <div className="flex items-start justify-between gap-2.5">
@@ -1167,7 +1163,7 @@ export default function StokBahanPage() {
               </div>
 
               {/* Transposed Grid (Key-Value) */}
-              <div className="grid grid-cols-2 gap-2 bg-gray-50/80 p-2.5 rounded-lg text-xs border border-gray-100">
+              <div className="grid grid-cols-2 gap-2 bg-muted/60 p-2.5 rounded-lg text-xs border border-border">
                 <div>
                   <span className="text-muted-foreground block text-[10px] uppercase font-semibold">
                     Stok Saat Ini
@@ -1203,7 +1199,7 @@ export default function StokBahanPage() {
               </div>
 
               {/* Actions Toolbar - Mobile friendly touch buttons */}
-              <div className="flex items-center justify-end gap-1.5 pt-1 border-t border-gray-100">
+              <div className="flex items-center justify-end gap-1.5 pt-1 border-t border-border">
                 <Button
                   variant="outline"
                   size="sm"
@@ -1424,7 +1420,7 @@ export default function StokBahanPage() {
             </div>
 
             {error && (
-              <div className="p-2 rounded bg-red-50 text-red-600 text-xs border border-red-200">
+              <div className="p-2 rounded bg-destructive/5 text-destructive text-xs border border-destructive/20">
                 {error}
               </div>
             )}
@@ -1451,7 +1447,7 @@ export default function StokBahanPage() {
             </div>
           </DialogHeader>
           <div className="space-y-3 py-2">
-            <p className="text-xs text-muted-foreground bg-gray-50 p-2 rounded border">
+            <p className="text-xs text-muted-foreground bg-muted p-2 rounded border">
               Menambahkan stok untuk: <strong className="text-foreground">{restockKet}</strong>
             </p>
             <div className="grid gap-2">
@@ -1510,7 +1506,7 @@ export default function StokBahanPage() {
             ) : (
               <Table>
                 <TableHeader>
-                  <TableRow className="h-9 bg-gray-50/50">
+                  <TableRow className="h-9 bg-muted/50">
                     <TableHead className="h-9 text-xs">Waktu</TableHead>
                     <TableHead className="h-9 text-xs">Jenis</TableHead>
                     <TableHead className="h-9 text-xs">Perubahan</TableHead>
@@ -1600,6 +1596,6 @@ export default function StokBahanPage() {
         item={transferItem}
         onDone={loadData}
       />
-    </div>
+    </DashboardPage>
   )
 }

@@ -24,6 +24,7 @@ import { TableBodySkeleton } from '@/components/ui/page-skeleton'
 import { Search, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
 import { getLogs, getUniqueUsers, getLogCount, type LogItem } from '@/app/actions/logs'
 import { useOrdersRealtime } from '@/hooks/use-orders-realtime'
+import { DashboardPage, DashboardPageHeader } from '@/components/ui/dashboard-page'
 
 type JenisAksi =
   | 'LOGIN' | 'LOGOUT' | 'RESET_PASSWORD'
@@ -34,7 +35,7 @@ type JenisAksi =
 
 const aksiColors: Record<JenisAksi, string> = {
   LOGIN: 'bg-blue-100 text-blue-800',
-  LOGOUT: 'bg-slate-100 text-slate-800',
+  LOGOUT: 'bg-muted text-muted-foreground',
   RESET_PASSWORD: 'bg-purple-100 text-purple-800',
   CREATE_ORDER: 'bg-amber-100 text-amber-800',
   UPDATE_ORDER_STATUS: 'bg-amber-100 text-amber-800',
@@ -42,7 +43,7 @@ const aksiColors: Record<JenisAksi, string> = {
   CANCEL_ORDER_EXPIRED: 'bg-yellow-100 text-yellow-800',
   CANCEL_ORDER_STALE: 'bg-yellow-100 text-yellow-800',
   PROCESS_PAYMENT: 'bg-green-100 text-green-800',
-  EMPTY_TABLE: 'bg-slate-100 text-slate-700',
+  EMPTY_TABLE: 'bg-muted text-muted-foreground',
   OPEN_SHIFT: 'bg-teal-100 text-teal-800',
   CLOSE_SHIFT: 'bg-indigo-100 text-indigo-800',
 }
@@ -142,29 +143,21 @@ export default function LoggingPage() {
   )
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold">Logging</h1>
-        <div className="flex items-center gap-3">
-          <span className="text-sm text-gray-500">
-            {loading ? <Skeleton className="h-4 w-24" /> : `${totalCount} total log`}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={fetchData}
-            disabled={loading}
-            className="h-8"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${loading ? 'animate-spin' : ''}`} />
+    <DashboardPage>
+      <DashboardPageHeader
+        title="Logging"
+        description={loading ? 'Memuat log...' : `${totalCount} total log aktivitas.`}
+        action={
+          <Button variant="outline" size="sm" onClick={fetchData} disabled={loading}>
+            <RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />
             Refresh
           </Button>
-        </div>
-      </div>
+        }
+      />
 
-      <div className="flex flex-wrap items-center gap-2 mb-6">
+      <div className="flex flex-wrap items-center gap-2">
         <div className="relative">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-gray-400" />
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
           <Input
             placeholder="Cari..."
             value={search}
@@ -199,7 +192,7 @@ export default function LoggingPage() {
         </Select>
       </div>
 
-      <div className="rounded-xl border bg-white">
+      <div className="overflow-hidden rounded-2xl border border-border bg-card">
         <Table>
           <TableHeader>
             <TableRow>
@@ -216,23 +209,23 @@ export default function LoggingPage() {
               <TableBodySkeleton columns={6} rows={6} />
             ) : paginatedLogs.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="text-center py-12 text-gray-500">
+                <TableCell colSpan={6} className="py-12 text-center text-muted-foreground">
                   Tidak ada log yang ditemukan
                 </TableCell>
               </TableRow>
             ) : (
               paginatedLogs.map((log) => (
                 <TableRow key={log.id}>
-                  <TableCell className="text-gray-500 text-xs font-mono">{log.id}</TableCell>
-                  <TableCell className="text-xs text-gray-600 whitespace-nowrap">{log.createdAt}</TableCell>
+                  <TableCell className="font-mono text-xs text-muted-foreground">{log.id}</TableCell>
+                  <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{log.createdAt}</TableCell>
                   <TableCell className="font-medium">{log.userName || '-'}</TableCell>
                   <TableCell>
                     <Badge className={aksiColors[log.aksi as JenisAksi]}>
                       {aksiLabels[log.aksi as JenisAksi]}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-sm text-gray-600 max-w-md truncate">{log.keterangan}</TableCell>
-                  <TableCell className="text-xs text-gray-500 font-mono">{log.ipAddress}</TableCell>
+                  <TableCell className="max-w-md truncate text-sm text-muted-foreground">{log.keterangan}</TableCell>
+                  <TableCell className="font-mono text-xs text-muted-foreground">{log.ipAddress}</TableCell>
                 </TableRow>
               ))
             )}
@@ -252,7 +245,7 @@ export default function LoggingPage() {
             <ChevronLeft className="w-4 h-4" />
             Prev
           </Button>
-          <span className="text-sm text-gray-500">
+          <span className="text-sm text-muted-foreground">
             {currentPage} / {totalPages}
           </span>
           <Button
@@ -267,6 +260,6 @@ export default function LoggingPage() {
           </Button>
         </div>
       )}
-    </div>
+    </DashboardPage>
   )
 }

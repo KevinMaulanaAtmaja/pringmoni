@@ -4,8 +4,9 @@ import { getDashboardStats, getDashboardCharts, autoCancelStaleUnpaid } from "@/
 import { StatGrid } from "@/components/dashboard/StatGrid"
 import { DashboardCharts } from "@/components/dashboard/DashboardCharts"
 import { DashboardRealtimeRefresh } from "@/components/dashboard/DashboardRealtimeRefresh"
+import { DashboardPage, DashboardPageHeader } from "@/components/ui/dashboard-page"
 
-export default async function DashboardPage() {
+export default async function DashboardHome() {
   const session = await auth()
 
   if (!session) {
@@ -44,14 +45,26 @@ export default async function DashboardPage() {
     ? chartsResult.value
     : {}
 
+  const roleLabel =
+    role === "owner"
+      ? "Owner"
+      : role === "cashier"
+        ? "Kasir"
+        : role === "kitchen"
+          ? "Kitchen"
+          : role === "gudang"
+            ? "Gudang"
+            : "Waiter"
+
   return (
-    <div>
-      <h1 className="text-2xl font-bold mb-6 capitalize">
-        Dashboard {role === 'owner' ? 'Owner' : role === 'cashier' ? 'Kasir' : role === 'kitchen' ? 'Kitchen' : role === 'gudang' ? 'Gudang' : 'Waiter'}
-      </h1>
+    <DashboardPage>
+      <DashboardPageHeader
+        title={`Dashboard ${roleLabel}`}
+        description="Ringkasan operasional hari ini."
+      />
       <StatGrid stats={stats} role={role} />
       <DashboardCharts charts={charts} />
       <DashboardRealtimeRefresh />
-    </div>
+    </DashboardPage>
   )
 }

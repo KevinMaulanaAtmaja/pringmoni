@@ -88,7 +88,7 @@ const KIND_META: Record<NotifikasiKind, KindMeta> = {
   },
   refund: {
     icon: RefreshCcw,
-    iconClass: "text-slate-500",
+    iconClass: "text-muted-foreground",
     chipClass: "border-border bg-transparent text-muted-foreground",
     label: "Refund",
   },
@@ -149,7 +149,7 @@ function NotifikasiRow({ item }: { item: NotifikasiItem }) {
   return (
     <DropdownMenuItem
       asChild
-      className="p-0 cursor-pointer rounded-lg transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800 focus:bg-neutral-100 dark:focus:bg-neutral-800 data-[highlighted]:bg-neutral-100 dark:data-[highlighted]:bg-neutral-800 focus:text-inherit! hover:text-inherit! not-data-[variant=destructive]:focus:**:text-inherit! not-data-[variant=destructive]:hover:**:text-inherit! not-data-[variant=destructive]:focus:**:[svg]:text-inherit! not-data-[variant=destructive]:hover:**:[svg]:text-inherit!"
+      className="p-0 cursor-pointer rounded-lg transition-colors hover:bg-muted dark:hover:bg-muted focus:bg-muted dark:focus:bg-muted data-[highlighted]:bg-muted dark:data-[highlighted]:bg-muted focus:text-inherit! hover:text-inherit! not-data-[variant=destructive]:focus:**:text-inherit! not-data-[variant=destructive]:hover:**:text-inherit! not-data-[variant=destructive]:focus:**:[svg]:text-inherit! not-data-[variant=destructive]:hover:**:[svg]:text-inherit!"
     >
       <Link
         href={item.href}
@@ -249,21 +249,21 @@ export function StaleNotificationBell() {
           type="button"
           aria-label={total > 0 ? `Notifikasi, ${total} item` : "Notifikasi"}
           title="Notifikasi pesanan & stok"
-          className="relative flex items-center gap-1 px-2 py-1 text-xs rounded transition hover:bg-gray-50 focus-visible:ring-0 focus-visible:ring-transparent active:bg-transparent data-[state=open]:bg-transparent"
+          className="relative flex items-center gap-1 px-2 py-1 text-xs rounded transition hover:bg-muted focus-visible:ring-0 focus-visible:ring-transparent active:bg-transparent data-[state=open]:bg-transparent"
         >
           <Bell
             className={`size-5 ${
               adaTerlambat
                 ? "text-red-500"
                 : total > 0
-                  ? "text-slate-600"
-                  : "text-gray-400"
+                  ? "text-foreground"
+                  : "text-muted-foreground"
             }`}
           />
           {total > 0 && (
             <span
               className={`absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full text-white text-[10px] leading-4 font-semibold flex items-center justify-center ${
-                adaTerlambat ? "bg-red-500" : "bg-slate-500"
+                adaTerlambat ? "bg-destructive" : "bg-muted-foreground"
               }`}
             >
               {total > 99 ? "99+" : total}
@@ -302,7 +302,7 @@ export function StaleNotificationBell() {
         <div className="border-t p-1">
           <DropdownMenuItem
             asChild
-            className="cursor-pointer rounded-lg p-0 transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800 data-[highlighted]:bg-neutral-100 dark:data-[highlighted]:bg-neutral-800 focus:text-inherit! hover:text-inherit!"
+            className="cursor-pointer rounded-lg p-0 transition-colors hover:bg-muted dark:hover:bg-muted data-[highlighted]:bg-muted dark:data-[highlighted]:bg-muted focus:text-inherit! hover:text-inherit!"
           >
             <Link
               href="/dashboard/pesanan"

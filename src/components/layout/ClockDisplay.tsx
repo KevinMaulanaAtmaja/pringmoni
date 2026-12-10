@@ -24,7 +24,7 @@ export function ClockDisplay() {
   const label = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   return (
-    <p className="text-sm font-bold text-gray-800 tabular-nums tracking-wide">
+    <p className="text-sm font-bold text-foreground tabular-nums tracking-wide">
       {label}
     </p>
   );

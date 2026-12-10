@@ -95,7 +95,7 @@ export default function PesananSelesaiPage() {
   if (error) {
     return (
       <div className="max-w-lg mx-auto py-8 text-center">
-        <p className="text-red-500 mb-4">{error}</p>
+        <p className="mb-4 text-destructive">{error}</p>
         <Button onClick={() => router.push("/dashboard/kasir/pesanan-baru")}>
           Kembali
         </Button>
@@ -107,17 +107,17 @@ export default function PesananSelesaiPage() {
     <div className="max-w-lg mx-auto pt-8 space-y-6">
       <button
         onClick={() => setShowExitDialog(true)}
-        className="flex items-center gap-2 text-sm text-gray-500 hover:text-gray-700"
+        className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground/80"
       >
         <ArrowLeft size={16} />
         Kembali
       </button>
 
       <div className="text-center">
-        <h1 className="text-2xl font-bold">
+        <h1 className="font-heading text-2xl font-bold text-foreground">
           {metode === "tunai" ? "Menunggu Pembayaran" : "Pembayaran QRIS"}
         </h1>
-        <p className="text-gray-500 mt-1">
+        <p className="text-muted-foreground mt-1">
           Pesanan #{orderId} — Meja {nomorMeja || "-"}
           {namaPelanggan && <> — Pelanggan: {namaPelanggan}</>}
         </p>
@@ -130,14 +130,14 @@ export default function PesananSelesaiPage() {
               {metodeIcon}
             </div>
             <div>
-              <p className="text-xs text-gray-500">Metode Pembayaran</p>
+              <p className="text-xs text-muted-foreground">Metode Pembayaran</p>
               <p className="font-semibold">{metodeLabel}</p>
             </div>
           </div>
 
           {metode === "qris" && (
             <div className="text-center space-y-2">
-              <div className="inline-block bg-white p-1 rounded-lg border">
+              <div className="inline-block bg-card p-1 rounded-lg border">
                 {paymentInfo?.qrUrl ? (
                   <img
                     src={paymentInfo.qrUrl}
@@ -153,11 +153,11 @@ export default function PesananSelesaiPage() {
                   />
                 )}
               </div>
-              <p className="text-[11px] text-gray-400">
+              <p className="text-[11px] text-muted-foreground">
                 Scan QRIS di atas menggunakan aplikasi pembayaran
               </p>
-              <div className="flex justify-between items-center bg-gray-50 rounded-xl p-3">
-                <span className="text-gray-600">Total Pesanan</span>
+              <div className="flex justify-between items-center bg-muted rounded-xl p-3">
+                <span className="text-muted-foreground">Total Pesanan</span>
                 <span className="font-semibold">Rp {totalHarga.toLocaleString()}</span>
               </div>
               <Button
@@ -174,7 +174,7 @@ export default function PesananSelesaiPage() {
               >
                 Konfirmasi Pembayaran
               </Button>
-              <p className="text-xs text-center text-gray-400">
+              <p className="text-xs text-center text-muted-foreground">
                 Pastikan pembayaran QRIS sudah diterima sebelum konfirmasi
               </p>
             </div>
@@ -186,8 +186,8 @@ export default function PesananSelesaiPage() {
                 <span className="text-amber-700 font-medium">Status</span>
                 <span className="font-bold text-amber-700">Menunggu Pembayaran</span>
               </div>
-              <div className="flex justify-between bg-gray-50 rounded-xl p-3">
-                <span className="text-gray-600">Total Pesanan</span>
+              <div className="flex justify-between bg-muted rounded-xl p-3">
+                <span className="text-muted-foreground">Total Pesanan</span>
                 <span className="font-semibold">Rp {totalHarga.toLocaleString()}</span>
               </div>
               <Button
@@ -196,7 +196,7 @@ export default function PesananSelesaiPage() {
               >
                 Konfirmasi Pembayaran
               </Button>
-              <p className="text-xs text-center text-gray-400">
+              <p className="text-xs text-center text-muted-foreground">
                 Konfirmasi pembayaran tunai akan dilakukan di halaman kasir
               </p>
             </div>
@@ -212,7 +212,7 @@ export default function PesananSelesaiPage() {
               Tinggalkan halaman?
             </DialogTitle>
           </DialogHeader>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-muted-foreground">
             Halaman ini tidak dapat diakses lagi setelah Anda kembali. Pastikan customer sudah melihat kode pembayaran.
           </p>
           <DialogFooter className="gap-2 mt-2">

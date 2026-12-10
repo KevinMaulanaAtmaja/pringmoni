@@ -188,7 +188,7 @@ export default function PesananDetailPage() {
       <TableSkeleton columns={6} rows={4} />
     </div>
   )
-  if (error) return <div className="p-8 text-center text-red-500">{error}</div>
+  if (error) return <div className="p-8 text-center text-destructive">{error}</div>
   if (!pesanan) return <div className="p-8 text-center">Pesanan tidak ditemukan</div>
 
   return (
@@ -197,7 +197,7 @@ export default function PesananDetailPage() {
         <Button variant="outline" size="icon" onClick={() => router.back()}>
           <ArrowLeft className="w-4 h-4" />
         </Button>
-        <h1 className="text-2xl font-bold">Detail Pesanan #{pesanan.id}</h1>
+        <h1 className="font-heading text-2xl font-bold text-foreground">Detail Pesanan #{pesanan.id}</h1>
       </div>
 
       {/* Info Pesanan */}
@@ -395,14 +395,14 @@ export default function PesananDetailPage() {
                                 <button
                                   type="button"
                                   onClick={() => handleImageNav(item.id, 'prev', fotoUrls.length)}
-                                  className="absolute left-0.5 top-1/2 -translate-y-1/2 bg-black/60 text-white rounded-full p-0.5 hover:bg-black/80 transition-colors"
+                                  className="absolute left-0.5 top-1/2 -translate-y-1/2 bg-foreground/60 text-background rounded-full p-0.5 hover:bg-foreground/80 transition-colors"
                                 >
                                   <ChevronLeft className="w-3 h-3" />
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => handleImageNav(item.id, 'next', fotoUrls.length)}
-                                  className="absolute right-0.5 top-1/2 -translate-y-1/2 bg-black/60 text-white rounded-full p-0.5 hover:bg-black/80 transition-colors"
+                                  className="absolute right-0.5 top-1/2 -translate-y-1/2 bg-foreground/60 text-background rounded-full p-0.5 hover:bg-foreground/80 transition-colors"
                                 >
                                   <ChevronRight className="w-3 h-3" />
                                 </button>
@@ -417,7 +417,7 @@ export default function PesananDetailPage() {
                                   type="button"
                                   onClick={() => setImageIndexes(prev => ({ ...prev, [item.id]: idx }))}
                                   className={`w-1.5 h-1.5 rounded-full transition-colors ${
-                                    idx === currentIndex ? 'bg-chart-5' : 'bg-gray-300 hover:bg-gray-400'
+                                    idx === currentIndex ? 'bg-chart-5' : 'bg-muted-foreground/30 hover:bg-muted-foreground/50'
                                   }`}
                                 />
                               ))}
@@ -425,8 +425,8 @@ export default function PesananDetailPage() {
                           )}
                         </div>
                       ) : (
-                        <div className="w-20 h-20 bg-gray-200 rounded-lg flex items-center justify-center">
-                          <span className="text-xs text-gray-400">No img</span>
+                        <div className="w-20 h-20 bg-muted rounded-lg flex items-center justify-center">
+                          <span className="text-xs text-muted-foreground">No img</span>
                         </div>
                       )}
                     </TableCell>

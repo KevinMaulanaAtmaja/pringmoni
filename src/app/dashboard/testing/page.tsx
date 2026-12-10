@@ -12,6 +12,7 @@ import {
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { DashboardPage, DashboardPageHeader } from "@/components/ui/dashboard-page"
 import {
   bacaCoverage,
   bacaLaporanTest,
@@ -42,7 +43,7 @@ function formatWaktu(iso: string | null): string {
 
 const gayaStatusTest: Record<StatusTest, string> = {
   passed: "bg-emerald-100 text-emerald-700",
-  failed: "bg-red-100 text-red-700",
+  failed: "bg-destructive/10 text-destructive",
   skipped: "bg-amber-100 text-amber-700",
 }
 
@@ -55,7 +56,7 @@ const labelStatusTest: Record<StatusTest, string> = {
 const gayaStatusFase: Record<StatusFase, string> = {
   selesai: "bg-emerald-100 text-emerald-700",
   sebagian: "bg-amber-100 text-amber-700",
-  belum: "bg-red-100 text-red-700",
+  belum: "bg-destructive/10 text-destructive",
 }
 
 const labelStatusFase: Record<StatusFase, string> = {
@@ -72,7 +73,7 @@ function BadgeStatusTest({ status }: { status: StatusTest }) {
 
 function IkonStatus({ status }: { status: StatusTest }) {
   if (status === "failed") {
-    return <XCircle className="size-4 shrink-0 text-red-600" />
+    return <XCircle className="size-4 shrink-0 text-destructive" />
   }
   if (status === "skipped") {
     return <MinusCircle className="size-4 shrink-0 text-amber-600" />
@@ -116,7 +117,7 @@ function BarisTest({ test }: { test: DetailTest }) {
         <p className="text-sm font-medium break-words">{test.nama}</p>
         <p className="text-xs text-muted-foreground">{test.grup}</p>
         {test.error ? (
-          <p className="mt-1 rounded-lg bg-red-50 px-2.5 py-1.5 font-mono text-xs text-red-700">
+          <p className="mt-1 rounded-lg bg-destructive/5 px-2.5 py-1.5 font-mono text-xs text-destructive">
             {test.error.ringkasan}
           </p>
         ) : null}
@@ -219,7 +220,7 @@ export default async function TestingPage() {
     : []
 
   return (
-    <div className="space-y-6 pb-8">
+    <DashboardPage className="space-y-6 pb-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Whitebox Testing</h1>
@@ -232,7 +233,7 @@ export default async function TestingPage() {
           className={
             laporan.sukses
               ? "bg-emerald-100 text-emerald-700"
-              : "bg-red-100 text-red-700"
+              : "bg-destructive/10 text-destructive"
           }
         >
           {laporan.sukses ? "Semua test lulus" : `${laporan.gagal} test gagal`}
@@ -244,7 +245,7 @@ export default async function TestingPage() {
           judul="Total test"
           nilai={laporan.total}
           ikon={FlaskConical}
-          warna="bg-slate-100 text-slate-700"
+          warna="bg-muted text-muted-foreground"
         />
         <KartuRingkasan
           judul="Lulus"
@@ -256,7 +257,7 @@ export default async function TestingPage() {
           judul="Gagal"
           nilai={laporan.gagal}
           ikon={XCircle}
-          warna="bg-red-100 text-red-700"
+          warna="bg-destructive/10 text-destructive"
         />
         <KartuRingkasan
           judul="Dilewati"
@@ -302,7 +303,7 @@ export default async function TestingPage() {
       {kegagalan.length > 0 ? (
         <Card size="sm" className="ring-red-200">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base text-red-700">
+            <CardTitle className="flex items-center gap-2 text-base text-destructive">
               <AlertTriangle className="size-4" />
               Ringkasan Kegagalan ({kegagalan.length})
             </CardTitle>
@@ -311,13 +312,13 @@ export default async function TestingPage() {
             {kegagalan.map(({ file, path, test }) => (
               <div
                 key={`${path}-${test.grup}-${test.nama}`}
-                className="rounded-xl border border-red-200/70 bg-red-50/60 p-3"
+                className="rounded-xl border border-destructive/20 bg-destructive/5 p-3"
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge className="bg-red-600 text-white">{file}</Badge>
+                  <Badge className="bg-destructive text-destructive-foreground">{file}</Badge>
                   <span className="text-sm font-medium">{test.nama}</span>
                 </div>
-                <p className="mt-1 font-mono text-xs text-red-700">
+                <p className="mt-1 font-mono text-xs text-destructive">
                   {test.error?.ringkasan}
                 </p>
                 <p className="mt-1 truncate text-[11px] text-muted-foreground">
@@ -401,6 +402,6 @@ export default async function TestingPage() {
           <KartuFile key={file.path} file={file} />
         ))}
       </div>
-    </div>
+    </DashboardPage>
   )
 }

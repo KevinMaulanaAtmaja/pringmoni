@@ -4,6 +4,7 @@ import { useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { LaporanClient } from "@/components/dashboard/LaporanClient"
 import { useUserRole } from "@/lib/user-context"
+import { DashboardPage, DashboardPageHeader } from "@/components/ui/dashboard-page"
 
 export default function LaporanPage() {
   const role = useUserRole()
@@ -16,9 +17,12 @@ export default function LaporanPage() {
   }, [role, router])
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold mb-6">Laporan &amp; Analitik</h1>
+    <DashboardPage>
+      <DashboardPageHeader
+        title="Laporan & Analitik"
+        description="Pantau performa penjualan dan operasional."
+      />
       <LaporanClient />
-    </div>
+    </DashboardPage>
   )
 }

@@ -200,12 +200,12 @@ export function VoucherManagement({ tabs }: { tabs?: ReactNode } = {}) {
   const totalDipakai = vouchers.reduce((sum, v) => sum + v.jumlahDipakai, 0);
 
   return (
-    <div className="p-4 md:p-6 space-y-5">
+    <div className="space-y-5">
       {/* Header */}
       <div className="space-y-2">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-xl font-bold flex items-center gap-2">
+            <h2 className="font-heading text-2xl font-bold flex items-center gap-2">
               <span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <Ticket className="size-5" />
               </span>
@@ -234,9 +234,9 @@ export function VoucherManagement({ tabs }: { tabs?: ReactNode } = {}) {
           />
         </div>
         <p className="text-xs text-muted-foreground">
-          <span className="font-medium text-green-600">{jumlahAktif} aktif</span>
+          <span className="font-medium text-primary">{jumlahAktif} aktif</span>
           {' · '}
-          <span className="font-medium text-gray-500">{jumlahNonaktif} nonaktif</span>
+          <span className="font-medium text-muted-foreground">{jumlahNonaktif} nonaktif</span>
           {' · '}Total penggunaan: <span className="font-medium text-foreground">{totalDipakai}x</span>
         </p>
       </div>
@@ -304,8 +304,8 @@ export function VoucherManagement({ tabs }: { tabs?: ReactNode } = {}) {
                         variant="outline"
                         className={
                           voucher.statusVoucher === 'aktif'
-                            ? 'bg-green-100 text-green-800 border-green-200'
-                            : 'bg-gray-100 text-gray-800 border-gray-200'
+                            ? 'border-emerald-600/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                            : 'border-border bg-muted text-muted-foreground'
                         }
                       >
                         {voucher.statusVoucher === 'aktif' ? 'Aktif' : 'Nonaktif'}
@@ -325,12 +325,12 @@ export function VoucherManagement({ tabs }: { tabs?: ReactNode } = {}) {
                         >
                           {voucher.statusVoucher === 'aktif' ? (
                             <>
-                              <ToggleRight className="size-4 mr-1 text-green-600" />
+                              <ToggleRight className="mr-1 size-4 text-primary" />
                               Aktif
                             </>
                           ) : (
                             <>
-                              <ToggleLeft className="size-4 mr-1 text-gray-400" />
+                              <ToggleLeft className="size-4 mr-1 text-muted-foreground" />
                               Nonaktif
                             </>
                           )}

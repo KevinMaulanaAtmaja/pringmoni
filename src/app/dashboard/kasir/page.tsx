@@ -22,6 +22,7 @@ import { isRefundWithinLimit } from "@/lib/refund"
 import { VarianBadge } from "@/components/ui/varian-badge"
 import { ShiftKasirPanel, useShiftAktif } from "@/components/kasir/ShiftKasirPanel"
 import { useOrdersRealtime } from "@/hooks/use-orders-realtime"
+import { DashboardPage, DashboardPageHeader } from "@/components/ui/dashboard-page"
 
 const metodeLabels: Record<MetodePembayaran, string> = {
   qris: "QRIS",
@@ -36,9 +37,9 @@ const metodeIcons: Record<MetodePembayaran, React.ReactNode> = {
 }
 
 const statusBayarColors: Record<StatusBayar, string> = {
-  menunggu: "bg-yellow-100 text-yellow-800 border-yellow-300",
+  menunggu: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-yellow-300",
   berhasil: "bg-emerald-100 text-emerald-800 border-emerald-300",
-  dibatalkan: "bg-red-100 text-red-800 border-red-300",
+  dibatalkan: "bg-destructive/10 text-destructive border-red-300",
   refund: "bg-purple-100 text-purple-800 border-purple-300",
 }
 
@@ -487,8 +488,8 @@ export default function KasirPage() {
   if (error) {
     return (
       <div className="max-w-6xl mx-auto p-4">
-        <div className="text-center py-12 text-red-500 bg-red-50 rounded-lg border border-red-200">
-          <XCircle className="w-16 h-16 mx-auto mb-4 text-red-400" />
+        <div className="rounded-2xl border border-destructive/20 bg-destructive/5 py-12 text-center text-destructive">
+          <XCircle className="w-16 h-16 mx-auto mb-4 text-destructive/70" />
           <p className="text-lg font-medium">Error: {error}</p>
           <Button size="lg" className="mt-4" onClick={() => { setError(null); fetchData(); }}>
             Coba Lagi
@@ -499,14 +500,13 @@ export default function KasirPage() {
   }
 
   return (
-    <div className="w-full min-w-0 max-w-6xl mx-auto space-y-6">
-      <h1 className="text-2xl font-bold text-foreground">Kelola Kasir</h1>
+    <DashboardPage>
+      <DashboardPageHeader title="Kasir" description="Kelola pembayaran pesanan." />
 
       {!isOwner && (
         <ShiftKasirPanel onShiftChange={() => { refreshShift(); fetchData(true) }} />
       )}
-      {/* Header Tabs */}
-      <div className="flex flex-wrap gap-2 items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex gap-2">
           {!isOwner && (
             <Button
@@ -649,7 +649,7 @@ export default function KasirPage() {
                     </div>
                     <div className="flex gap-1 items-start">
                     {isWithinMinutes(p.createdAt, 1) && (
-                      <Badge className="bg-emerald-500 text-white text-xs px-2 py-0.5">New</Badge>
+                      <Badge className="bg-primary text-primary-foreground text-xs px-2 py-0.5">New</Badge>
                     )}
                     {p.statusPembayaran === 'berhasil' && p.statusPesanan === 'menunggu' ? (
                     <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300 text-sm px-3 py-1.5">
@@ -661,12 +661,12 @@ export default function KasirPage() {
                         Menunggu Konfirmasi
                       </Badge>
                     ) : (
-                      <Badge className="bg-yellow-100 text-yellow-800 border-yellow-300 text-sm px-3 py-1.5">
+                      <Badge className="bg-amber-500/10 text-amber-700 dark:text-amber-400 border-yellow-300 text-sm px-3 py-1.5">
                         Menunggu
                       </Badge>
                     )
                   ) : (
-                    <Badge className="bg-yellow-100 text-yellow-800 border-yellow-300 text-sm px-3 py-1.5">
+                    <Badge className="bg-amber-500/10 text-amber-700 dark:text-amber-400 border-yellow-300 text-sm px-3 py-1.5">
                       Belum Bayar
                     </Badge>
                   )}
@@ -708,7 +708,7 @@ export default function KasirPage() {
                       <>
                         {p.statusPembayaran === 'berhasil' && p.statusPesanan === 'diproses' ? (
                           <Button
-                            className="text-base min-h-[52px] bg-emerald-600 hover:bg-emerald-700 text-white"
+                            className="text-base min-h-[52px] bg-primary hover:bg-primary/90 text-primary-foreground"
                             onClick={async () => {
                               const result = await selesaikanPesananKasir(p.id)
                               if ('error' in result) {
@@ -846,7 +846,7 @@ export default function KasirPage() {
                       <TableCell className="text-sm">{p.nomorMeja}</TableCell>
                       <TableCell className="hidden sm:table-cell">
                         {p.statusPembayaran === 'dibatalkan' ? (
-                          <Badge className="bg-red-100 text-red-800 border-red-300 text-xs px-2 py-0.5">-</Badge>
+                          <Badge className="bg-destructive/10 text-destructive border-red-300 text-xs px-2 py-0.5">-</Badge>
                         ) : p.metodePembayaran ? (
                           <Badge className={`${metodeColors[p.metodePembayaran as MetodePembayaran]} text-xs px-2 py-0.5`}>
                             {metodeLabels[p.metodePembayaran as MetodePembayaran]}
@@ -1105,8 +1105,8 @@ export default function KasirPage() {
               {selectedPesanan && (selectedPesanan.dpNominal || 0) > 0 && (
                 <div className="bg-emerald-50/90 border border-emerald-200 rounded-lg p-2.5 text-xs text-emerald-800 space-y-1">
                   <div className="flex justify-between">
-                    <span className="text-gray-600">Total Pre-order / Menu:</span>
-                    <span className="font-medium text-gray-900">{formatRupiah(selectedPesanan.totalHarga)}</span>
+                    <span className="text-muted-foreground">Total Pre-order / Menu:</span>
+                    <span className="font-medium text-foreground">{formatRupiah(selectedPesanan.totalHarga)}</span>
                   </div>
                   <div className="flex justify-between text-emerald-700">
                     <span>DP Reservasi (Telah Lunas):</span>
@@ -1143,8 +1143,8 @@ export default function KasirPage() {
                           selectedMetode === metode
                             ? "border-emerald-600 bg-emerald-50 scale-105"
                             : isDisabled
-                              ? "border-gray-100 bg-muted opacity-50 cursor-not-allowed"
-                              : "border-border hover:border-gray-300"
+                              ? "border-border bg-muted opacity-50 cursor-not-allowed"
+                              : "border-border hover:border-foreground/30"
                         }`}
                       >
                         {metodeIcons[metode]}
@@ -1159,7 +1159,7 @@ export default function KasirPage() {
                       Metode diubah dari {metodeLabels[selectedPesanan.metodePembayaran as MetodePembayaran]} — pastikan pelanggan setuju.
                     </p>
                   ) : selectedPesanan.metodePembayaran === "tunai" && selectedMetode !== "tunai" ? (
-                    <p className="text-xs text-red-600">
+                    <p className="text-xs text-destructive">
                       Hanya bisa ganti dari QRIS ke Tunai
                     </p>
                   ) : null
@@ -1173,7 +1173,7 @@ export default function KasirPage() {
                 <div className="bg-yellow-50 border-2 border-yellow-200 rounded-xl p-4 text-center space-y-2">
                   <CheckCircle className="w-10 h-10 mx-auto text-yellow-600" />
                   <p className="text-base font-bold">Konfirmasi Pembayaran Tunai</p>
-                  <div className="bg-white rounded-lg p-3 space-y-1.5 text-left text-sm">
+                  <div className="bg-card rounded-lg p-3 space-y-1.5 text-left text-sm">
                     {selectedPesanan && (selectedPesanan.dpNominal || 0) > 0 && (
                       <div className="flex justify-between text-xs text-emerald-700">
                         <span>DP Reservasi (Lunas)</span>
@@ -1181,7 +1181,7 @@ export default function KasirPage() {
                       </div>
                     )}
                     <div className="flex justify-between">
-                      <span className="text-gray-500">
+                      <span className="text-muted-foreground">
                         {selectedPesanan && (selectedPesanan.dpNominal || 0) > 0 ? "Sisa Tagihan" : "Total Tagihan"}
                       </span>
                       <span className="font-bold">{selectedPesanan && formatRupiah(getGrandTotal(selectedPesanan, selectedMetode))}</span>
@@ -1192,7 +1192,7 @@ export default function KasirPage() {
                     </div>
                     <div className="flex justify-between font-bold border-t pt-1.5">
                       <span>Kembalian</span>
-                      <span className={kembalian >= 0 ? "text-emerald-600" : "text-red-600"}>
+                      <span className={kembalian >= 0 ? "text-emerald-600" : "text-destructive"}>
                         {formatRupiah(kembalian)}
                       </span>
                     </div>
@@ -1225,7 +1225,7 @@ export default function KasirPage() {
                       .000
                     </span>
                   </div>
-                  <div className="bg-gray-50 rounded-xl p-3 space-y-1.5 text-sm divide-y divide-gray-200">
+                  <div className="bg-muted/30 rounded-xl p-3 space-y-1.5 text-sm divide-y divide-border">
                     {selectedPesanan && (selectedPesanan.dpNominal || 0) > 0 && (
                       <div className="flex justify-between pb-1 text-xs text-emerald-700">
                         <span>DP Reservasi (Lunas)</span>
@@ -1233,7 +1233,7 @@ export default function KasirPage() {
                       </div>
                     )}
                     <div className="flex justify-between pb-1.5">
-                      <span className="text-gray-500">
+                      <span className="text-muted-foreground">
                         {selectedPesanan && (selectedPesanan.dpNominal || 0) > 0 ? "Sisa Tagihan" : "Total Tagihan"}
                       </span>
                       <span className="font-semibold">{selectedPesanan && formatRupiah(getGrandTotal(selectedPesanan, selectedMetode))}</span>
@@ -1244,7 +1244,7 @@ export default function KasirPage() {
                     </div>
                     <div className="flex justify-between pt-1.5 text-base">
                       <span className="font-medium">Kembalian</span>
-                      <span className={inputRibuan ? (kembalian >= 0 ? "font-bold text-emerald-600" : "font-bold text-red-600") : "text-muted-foreground"}>
+                      <span className={inputRibuan ? (kembalian >= 0 ? "font-bold text-emerald-600" : "font-bold text-destructive") : "text-muted-foreground"}>
                         {inputRibuan ? formatRupiah(kembalian) : "-"}
                       </span>
                     </div>
@@ -1359,7 +1359,7 @@ export default function KasirPage() {
                         pollData()
                       }
                     }}
-                    className="bg-emerald-600 hover:bg-emerald-700 text-white flex-1"
+                    className="bg-primary hover:bg-primary/90 text-primary-foreground flex-1"
                   >
                     <CheckCircle className="w-5 h-5 mr-2" />
                     Selesai &amp; Kosongkan Meja
@@ -1374,7 +1374,7 @@ export default function KasirPage() {
                       setIsDetailOpen(false)
                       setRefundTarget(target)
                     }}
-                    className="text-red-600 border-red-200 hover:bg-red-50"
+                    className="text-destructive border-red-200 hover:bg-red-50"
                   >
                     <Undo2 className="w-5 h-5 mr-2" />
                     Refund
@@ -1445,7 +1445,7 @@ export default function KasirPage() {
             <DialogTitle className="text-2xl text-center">Batalkan Pesanan</DialogTitle>
           </DialogHeader>
           <div className="text-center py-6">
-            <XCircle className="w-20 h-20 mx-auto mb-4 text-red-500" />
+            <XCircle className="w-20 h-20 mx-auto mb-4 text-destructive" />
             <p className="text-xl font-semibold mb-2">Yakin ingin batalkan pesanan ini?</p>
             <p className="text-muted-foreground">Pesanan #{cancelPesananId} akan dibatalkan dan tidak bisa dikembalikan.</p>
           </div>
@@ -1480,13 +1480,13 @@ export default function KasirPage() {
             <DialogTitle className="text-2xl text-center">Konfirmasi Pembatalan</DialogTitle>
           </DialogHeader>
           <div className="py-4 space-y-4">
-            <div className="bg-red-50 border-2 border-red-200 rounded-xl p-4 text-center">
-              <p className="text-lg font-semibold text-red-700">PERHATIAN!</p>
-              <p className="text-sm text-red-600 mt-1">Tindakan ini tidak dapat dibatalkan.</p>
+            <div className="bg-destructive/5 border-2 border-destructive/20 rounded-xl p-4 text-center">
+              <p className="text-lg font-semibold text-destructive">PERHATIAN!</p>
+              <p className="text-sm text-destructive mt-1">Tindakan ini tidak dapat dibatalkan.</p>
             </div>
             <div>
               <p className="text-sm text-foreground mb-2">
-                Ketik <span className="font-bold text-red-600">KONFIRMASI</span> untuk melanjutkan pembatalan:
+                Ketik <span className="font-bold text-destructive">KONFIRMASI</span> untuk melanjutkan pembatalan:
               </p>
               <Input
                 type="text"
@@ -1560,6 +1560,6 @@ export default function KasirPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </DashboardPage>
   )
 }

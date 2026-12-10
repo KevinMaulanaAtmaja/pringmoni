@@ -7,14 +7,14 @@ export async function Header() {
   const session = await auth()
  
   return (
-    <header className="flex items-center justify-between w-full mb-3 pb-2 border-b">
+    <header className="mb-3 flex w-full items-center justify-between border-b border-border pb-2">
       <div className="flex items-center gap-2">
-        <div className="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center text-green-700 font-semibold text-sm">
+        <div className="flex size-8 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
           {session?.user?.name?.charAt(0).toUpperCase() || "U"}
         </div>
         <div>
-          <p className="font-semibold text-xs">{session?.user?.name || "User"}</p>
-          <p className="text-xs text-gray-500 capitalize">{session?.user?.role || "User"}</p>
+          <p className="text-xs font-semibold text-foreground">{session?.user?.name || "User"}</p>
+          <p className="text-xs capitalize text-muted-foreground">{session?.user?.role || "User"}</p>
         </div>
       </div>
       <div className="flex-1 flex justify-center">

@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Loader2, Users, Phone, Clock, XCircle, CheckCircle, Plus, Minus, Search, Trash2, ImageIcon, ShoppingBag, ArrowLeft, ArrowRight, AlertTriangle, X } from "lucide-react"
 import { useSession } from "next-auth/react"
 import { useUserRole } from "@/lib/user-context"
+import { DashboardPage, DashboardPageHeader } from "@/components/ui/dashboard-page"
 
 import {
   getReservasi,
@@ -490,40 +491,36 @@ export default function ReservasiPage() {
   if (status === "loading" || loading) {
     return (
       <div className="max-w-6xl mx-auto p-4 text-center py-20">
-        <Loader2 className="w-12 h-12 animate-spin mx-auto text-gray-400" />
-        <p className="mt-4 text-gray-500">Memuat data...</p>
+        <Loader2 className="w-12 h-12 animate-spin mx-auto text-muted-foreground" />
+        <p className="mt-4 text-muted-foreground">Memuat data...</p>
       </div>
     )
   }
 
   if (!canReservasi) {
     return (
-      <div className="max-w-6xl mx-auto p-4 text-center py-20 space-y-3">
-        <AlertTriangle className="w-10 h-10 mx-auto text-amber-500" />
-        <h1 className="text-xl font-bold text-gray-800">Akses terbatas</h1>
-        <p className="text-sm text-gray-500">
-          Halaman reservasi hanya bisa diakses oleh kasir.
-        </p>
-        <Button asChild>
-          <Link href="/dashboard">Kembali ke Dashboard</Link>
-        </Button>
-      </div>
+      <DashboardPage className="max-w-2xl py-20 text-center">
+        <div className="mx-auto space-y-3">
+          <AlertTriangle className="mx-auto size-10 text-amber-500" />
+          <h1 className="font-heading text-xl font-bold text-foreground">Akses terbatas</h1>
+          <p className="text-sm text-muted-foreground">Halaman reservasi hanya bisa diakses oleh kasir.</p>
+          <Button asChild><Link href="/dashboard">Kembali ke Dashboard</Link></Button>
+        </div>
+      </DashboardPage>
     )
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6 p-4">
-      <div className="flex flex-col items-center gap-3 text-center">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-800">Kelola Reservasi</h1>
-          <p className="text-sm text-gray-500">Kelola reservasi meja secara terpisah dari kasir</p>
-        </div>
-        {canReservasi && (
+    <DashboardPage>
+      <DashboardPageHeader
+        title="Reservasi"
+        description="Kelola reservasi meja secara terpisah dari kasir."
+        action={canReservasi ? (
           <Button onClick={() => setIsCreateOpen(true)}>
-            <Plus className="w-4 h-4 mr-2" /> Buat Reservasi
+            <Plus className="size-4" /> Buat Reservasi
           </Button>
-        )}
-      </div>
+        ) : undefined}
+      />
 
       <div className="flex gap-2 items-center flex-wrap mb-2">
         {(Object.keys(STATUS_LABEL) as StatusFilter[]).map((s) => (
@@ -549,7 +546,7 @@ export default function ReservasiPage() {
             <button
               type="button"
               onClick={() => setFilterText("")}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground/80"
             >
               <XCircle className="w-4 h-4" />
             </button>
@@ -559,10 +556,10 @@ export default function ReservasiPage() {
 
       {loadingReservasi ? (
         <div className="text-center py-12">
-          <Loader2 className="w-8 h-8 animate-spin mx-auto text-gray-400" />
+          <Loader2 className="w-8 h-8 animate-spin mx-auto text-muted-foreground" />
         </div>
       ) : filteredReservasi.length === 0 ? (
-        <div className="text-center py-20 text-gray-500 bg-white rounded-lg border">
+        <div className="text-center py-20 text-muted-foreground bg-card rounded-lg border">
           <Search className="w-20 h-20 mx-auto mb-4 text-orange-400" />
           <p className="text-xl font-medium">
             {filterText ? `Tidak ditemukan "${filterText}"` : "Belum ada reservasi"}
@@ -571,7 +568,7 @@ export default function ReservasiPage() {
       ) : (
         <div className="grid gap-4 md:grid-cols-3">
           {filteredReservasi.map((r) => (
-            <div key={r.id} className="bg-white rounded-xl border p-4 space-y-3">
+            <div key={r.id} className="bg-card rounded-xl border p-4 space-y-3">
               <div className="flex items-start justify-between">
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
@@ -579,9 +576,9 @@ export default function ReservasiPage() {
                     <Badge
                       className={
                         r.statusReservasi === "menunggu_kedatangan"
-                          ? "bg-yellow-100 text-yellow-800"
+                          ? "bg-amber-500/10 text-amber-700 dark:text-amber-400"
                           : r.statusReservasi === "dikonfirmasi"
-                          ? "bg-green-100 text-green-800"
+                          ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
                           : "bg-gray-100 text-gray-800"
                       }
                     >
@@ -599,38 +596,38 @@ export default function ReservasiPage() {
                     )}
                   </div>
                   {r.kodeReservasi && (
-                    <p className="text-xs text-gray-500 font-mono mt-0.5">{r.kodeReservasi}</p>
+                    <p className="text-xs text-muted-foreground font-mono mt-0.5">{r.kodeReservasi}</p>
                   )}
-                  <p className="text-sm text-gray-600 flex items-center gap-1 mt-1">
+                  <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
                     <Users className="w-3 h-3" /> {r.namaPelanggan} - {r.jumlahOrang} orang
                   </p>
                   {r.noHp && (
-                    <p className="text-sm text-gray-500 flex items-center gap-1">
+                    <p className="text-sm text-muted-foreground flex items-center gap-1">
                       <Phone className="w-3 h-3" /> {r.noHp}
                     </p>
                   )}
-                  <p className="text-sm text-gray-500 flex items-center gap-1">
+                  <p className="text-sm text-muted-foreground flex items-center gap-1">
                     <Clock className="w-3 h-3" /> Kedatangan: {formatWaktu(r.waktuKedatangan)}
                   </p>
                   {r.batasKonfirmasi && (
-                    <p className="text-xs text-gray-500 mt-1">Batas Konfirmasi: {formatWaktu(r.batasKonfirmasi)}</p>
+                    <p className="text-xs text-muted-foreground mt-1">Batas Konfirmasi: {formatWaktu(r.batasKonfirmasi)}</p>
                   )}
-                  {r.catatan && <p className="text-xs text-gray-500 mt-1">Catatan: {r.catatan}</p>}
+                  {r.catatan && <p className="text-xs text-muted-foreground mt-1">Catatan: {r.catatan}</p>}
                 </div>
               </div>
               {r.items.length > 0 && (
-                <div className="bg-gray-50 rounded-lg p-2.5 text-sm space-y-1.5 border border-gray-100">
-                  <p className="font-medium text-xs text-gray-600">Pre-order ({r.items.reduce((s, i) => s + i.jumlah, 0)} item):</p>
+                <div className="bg-muted/30 rounded-lg p-2.5 text-sm space-y-1.5 border border-gray-100">
+                  <p className="font-medium text-xs text-muted-foreground">Pre-order ({r.items.reduce((s, i) => s + i.jumlah, 0)} item):</p>
                   <div className="max-h-24 overflow-y-auto space-y-0.5">
                     {r.items.map((it) => (
-                      <p key={it.id} className="text-xs text-gray-700">
+                      <p key={it.id} className="text-xs text-foreground/80">
                         • {it.jumlah}x {it.namaMenu}{" "}
-                        {it.catatanItem && <span className="text-gray-400">({it.catatanItem})</span>}
+                        {it.catatanItem && <span className="text-muted-foreground">({it.catatanItem})</span>}
                       </p>
                     ))}
                   </div>
-                  <div className="border-t border-gray-200 pt-1.5 mt-1 text-xs space-y-0.5">
-                    <div className="flex justify-between font-medium text-gray-700">
+                  <div className="border-t border-border pt-1.5 mt-1 text-xs space-y-0.5">
+                    <div className="flex justify-between font-medium text-foreground/80">
                       <span>Total Pre-order</span>
                       <span>{formatRupiah(r.totalHarga)}</span>
                     </div>
@@ -646,7 +643,7 @@ export default function ReservasiPage() {
                             ? "border-emerald-300 bg-emerald-50 text-emerald-800"
                             : r.dpStatus === "menunggu"
                             ? "border-amber-300 bg-amber-50 text-amber-800"
-                            : "border-gray-300 bg-gray-50 text-gray-700"
+                            : "border-gray-300 bg-muted/30 text-foreground/80"
                         }
                       >
                         {r.dpStatus === "berhasil"
@@ -666,7 +663,7 @@ export default function ReservasiPage() {
                         </a>
                       )}
                     </div>
-                    <div className="flex justify-between text-gray-600">
+                    <div className="flex justify-between text-muted-foreground">
                       <span>Sisa Tagihan</span>
                       <span>{formatRupiah(Math.max(0, r.totalHarga - r.dpNominal))}</span>
                     </div>
@@ -732,7 +729,7 @@ export default function ReservasiPage() {
             <div className="flex items-center gap-2 pt-1">
               <span
                 className={`inline-flex items-center gap-1.5 text-xs font-medium ${
-                  reservasiStep === 1 ? "text-green-700" : "text-gray-400"
+                  reservasiStep === 1 ? "text-green-700" : "text-muted-foreground"
                 }`}
               >
                 <span
@@ -749,14 +746,14 @@ export default function ReservasiPage() {
               <span className="h-px w-6 bg-gray-200" />
               <span
                 className={`inline-flex items-center gap-1.5 text-xs font-medium ${
-                  reservasiStep === 2 ? "text-green-700" : "text-gray-400"
+                  reservasiStep === 2 ? "text-green-700" : "text-muted-foreground"
                 }`}
               >
                 <span
                   className={`h-5 w-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
                     reservasiStep === 2
                       ? "bg-green-600 text-white"
-                      : "bg-gray-100 text-gray-500"
+                      : "bg-gray-100 text-muted-foreground"
                   }`}
                 >
                   2
@@ -766,14 +763,14 @@ export default function ReservasiPage() {
               <span className="h-px w-6 bg-gray-200" />
               <span
                 className={`inline-flex items-center gap-1.5 text-xs font-medium ${
-                  reservasiStep === 3 ? "text-green-700" : "text-gray-400"
+                  reservasiStep === 3 ? "text-green-700" : "text-muted-foreground"
                 }`}
               >
                 <span
                   className={`h-5 w-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
                     reservasiStep === 3
                       ? "bg-green-600 text-white"
-                      : "bg-gray-100 text-gray-500"
+                      : "bg-gray-100 text-muted-foreground"
                   }`}
                 >
                   3
@@ -787,14 +784,14 @@ export default function ReservasiPage() {
             {reservasiStep === 1 && (
             <div className="max-w-3xl mx-auto">
               {/* Kotak 1: Detail Reservasi */}
-              <section className="rounded-xl border bg-white p-4 space-y-3">
+              <section className="rounded-xl border bg-card p-4 space-y-3">
                 <div className="flex items-center gap-2">
                   <div className="h-7 w-7 rounded-lg bg-green-100 text-green-700 flex items-center justify-center shrink-0">
                     <Users className="w-4 h-4" />
                   </div>
                   <div>
                     <h3 className="font-heading text-sm font-semibold">Detail Reservasi</h3>
-                    <p className="text-xs text-gray-500">Data pelanggan &amp; jadwal kedatangan</p>
+                    <p className="text-xs text-muted-foreground">Data pelanggan &amp; jadwal kedatangan</p>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
@@ -851,7 +848,7 @@ export default function ReservasiPage() {
                   </div>
                   <div className="space-y-1.5 col-span-2">
                     <Label>Catatan</Label>
-                    <p className="text-[11px] text-gray-500">
+                    <p className="text-[11px] text-muted-foreground">
                       Opsional. Pilih jenis acara jika ada, lalu tambahkan detail kebutuhan.
                     </p>
                     <div className="flex flex-wrap gap-1.5">
@@ -865,7 +862,7 @@ export default function ReservasiPage() {
                           className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                             acaraReservasi === acara
                               ? "border-emerald-600 bg-emerald-50 text-emerald-700"
-                              : "border-gray-200 text-gray-600 hover:border-gray-300"
+                              : "border-border text-muted-foreground hover:border-gray-300"
                           }`}
                         >
                           {acara}
@@ -887,7 +884,7 @@ export default function ReservasiPage() {
             {reservasiStep === 2 && (
             <div className="space-y-4">
               {/* Kotak 2: Pilih Menu Pre-order */}
-              <section className="rounded-xl border bg-white flex flex-col min-h-0 overflow-hidden">
+              <section className="rounded-xl border bg-card flex flex-col min-h-0 overflow-hidden">
                 <div className="flex items-center justify-between gap-2 px-4 py-3 border-b">
                   <div className="flex items-center gap-2">
                     <div className="h-7 w-7 rounded-lg bg-green-100 text-green-700 flex items-center justify-center shrink-0">
@@ -895,7 +892,7 @@ export default function ReservasiPage() {
                     </div>
                     <div>
                       <h3 className="font-heading text-sm font-semibold">Pilih Menu Pre-order</h3>
-                      <p className="text-xs text-gray-500">Wajib · minimal 1 menu (DP 20% dari total)</p>
+                      <p className="text-xs text-muted-foreground">Wajib · minimal 1 menu (DP 20% dari total)</p>
                     </div>
                   </div>
                   {reservasiItems.length > 0 && (
@@ -906,7 +903,7 @@ export default function ReservasiPage() {
                 </div>
                 <div className="p-3 border-b">
                   <div className="relative">
-                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-gray-400" />
+                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                     <Input
                       placeholder="Cari menu..."
                       value={menuSearch}
@@ -931,7 +928,7 @@ export default function ReservasiPage() {
                 </div>
                 <div className="flex-1 max-h-[300px] overflow-y-auto p-3">
                   {menuTersedia.length === 0 ? (
-                    <div className="flex items-center justify-center h-full min-h-24 text-sm text-gray-400">
+                    <div className="flex items-center justify-center h-full min-h-24 text-sm text-muted-foreground">
                       {activeKategori !== "Semua"
                         ? `Belum ada menu tersedia di kategori ${formatKategoriNama(activeKategori)}`
                         : "Menu tidak ditemukan"}
@@ -948,7 +945,7 @@ export default function ReservasiPage() {
                             className={`relative text-left rounded-lg border-2 overflow-hidden transition-all active:scale-[0.98] ${
                               qty > 0
                                 ? "border-green-500 bg-green-50"
-                                : "border-gray-200 bg-white hover:border-green-300"
+                                : "border-border bg-card hover:border-green-300"
                             }`}
                           >
                             <div className="flex gap-2 p-2">
@@ -971,7 +968,7 @@ export default function ReservasiPage() {
                                   <p className="text-xs font-bold text-green-700">
                                     Rp {menu.harga.toLocaleString("id-ID")}
                                   </p>
-                                  <span className="text-[10px] text-gray-400 shrink-0">
+                                  <span className="text-[10px] text-muted-foreground shrink-0">
                                     sisa {menu.porsiTersedia}
                                   </span>
                                 </div>
@@ -991,13 +988,13 @@ export default function ReservasiPage() {
               </section>
 
             {/* Kotak 3: Item Pre-order terpilih */}
-            <section className="rounded-xl border bg-white overflow-hidden">
+            <section className="rounded-xl border bg-card overflow-hidden">
               <div className="flex items-center justify-between px-4 py-3 border-b">
                 <h3 className="font-heading text-sm font-semibold">Item Pre-order</h3>
-                <span className="text-xs text-gray-500">{reservasiItems.length} menu dipilih</span>
+                <span className="text-xs text-muted-foreground">{reservasiItems.length} menu dipilih</span>
               </div>
               {reservasiItems.length === 0 ? (
-                <div className="px-4 py-6 text-center text-sm text-gray-400">
+                <div className="px-4 py-6 text-center text-sm text-muted-foreground">
                   Belum ada menu dipilih. Pilih menu di kotak kanan — reservasi wajib memesan minimal 1 menu.
                 </div>
               ) : (
@@ -1024,7 +1021,7 @@ export default function ReservasiPage() {
                           </div>
                           <div className="min-w-0">
                             <p className="font-medium text-sm truncate">{menu.namaMenu}</p>
-                            <p className="text-xs text-gray-500">
+                            <p className="text-xs text-muted-foreground">
                               Rp {menu.harga.toLocaleString("id-ID")} · sisa {menu.porsiTersedia}
                             </p>
                           </div>
@@ -1047,7 +1044,7 @@ export default function ReservasiPage() {
                               max={menu.porsiTersedia}
                               value={item.jumlah}
                               onChange={(e) => setJumlahMenu(item.menuId, e.target.value)}
-                              className="w-11 h-8 text-center text-sm border-x outline-none bg-white"
+                              className="w-11 h-8 text-center text-sm border-x outline-none bg-card"
                             />
                             <Button
                               type="button"
@@ -1073,7 +1070,7 @@ export default function ReservasiPage() {
                             type="button"
                             variant="ghost"
                             size="icon"
-                            className="h-8 w-8 text-gray-400 hover:text-red-500"
+                            className="h-8 w-8 text-muted-foreground hover:text-red-500"
                             onClick={() => hapusMenu(item.menuId)}
                           >
                             <Trash2 className="w-4 h-4" />
@@ -1085,8 +1082,8 @@ export default function ReservasiPage() {
                 </div>
               )}
               {reservasiItems.length > 0 && (
-                <div className="flex items-center justify-between border-t bg-gray-50 px-4 py-2.5">
-                  <span className="text-sm text-gray-600">Total pre-order</span>
+                <div className="flex items-center justify-between border-t bg-muted/30 px-4 py-2.5">
+                  <span className="text-sm text-muted-foreground">Total pre-order</span>
                   <span className="font-bold text-green-700">{formatRupiah(totalPreorder)}</span>
                 </div>
               )}
@@ -1097,7 +1094,7 @@ export default function ReservasiPage() {
             {reservasiStep === 3 && (
             <div className="space-y-4">
             {/* Kotak 4: DP 20% */}
-            <section className="rounded-xl border bg-white overflow-hidden shadow-xs">
+            <section className="rounded-xl border bg-card overflow-hidden shadow-xs">
               <div className="flex items-center justify-between px-4 py-3 border-b bg-emerald-50/50">
                 <div className="flex items-center gap-2">
                   <h3 className="font-heading text-sm font-semibold text-gray-900">DP &amp; Pelunasan</h3>
@@ -1110,10 +1107,10 @@ export default function ReservasiPage() {
               <div className="p-4 space-y-3.5">
                 <div className="space-y-2 text-sm">
                   <div className="flex items-center justify-between">
-                    <span className="text-gray-600">Total Pre-order</span>
+                    <span className="text-muted-foreground">Total Pre-order</span>
                     <span className="font-medium text-gray-900">{formatRupiah(totalPreorder)}</span>
                   </div>
-                  <div className="flex items-center justify-between text-xs text-gray-500">
+                  <div className="flex items-center justify-between text-xs text-muted-foreground">
                     <span>DP {DP_PERSEN}% (perhitungan murni)</span>
                     <span>{formatRupiah(rincianDp.dpMentah)}</span>
                   </div>
@@ -1159,8 +1156,8 @@ export default function ReservasiPage() {
                 </div>
 
                 <div className="flex items-center justify-between text-sm pt-1 border-t">
-                  <span className="text-gray-600">
-                    Total Bayar <span className="text-gray-400">(DP + pelunasan)</span>
+                  <span className="text-muted-foreground">
+                    Total Bayar <span className="text-muted-foreground">(DP + pelunasan)</span>
                   </span>
                   <span className="font-semibold text-gray-900">
                     {formatRupiah(dpNominal + sisaTagihan)}
@@ -1169,7 +1166,7 @@ export default function ReservasiPage() {
 
                 <div className="pt-1">
                   <Label className="text-sm font-semibold text-gray-800">Metode Pembayaran DP</Label>
-                  <p className="text-[11px] text-gray-500 mb-2">Pilih metode yang digunakan pelanggan untuk membayar DP</p>
+                  <p className="text-[11px] text-muted-foreground mb-2">Pilih metode yang digunakan pelanggan untuk membayar DP</p>
                   <div className="grid grid-cols-3 gap-2">
                     {(["tunai", "qris", "transfer"] as const).map((metode) => (
                       <button
@@ -1179,7 +1176,7 @@ export default function ReservasiPage() {
                         className={`rounded-lg border-2 px-2.5 py-2 text-xs font-semibold transition-all ${
                           reservasiForm.dpMetode === metode
                             ? "border-emerald-600 bg-emerald-50 text-emerald-700 shadow-xs"
-                            : "border-gray-200 hover:border-gray-300 text-gray-700"
+                            : "border-border hover:border-gray-300 text-foreground/80"
                         }`}
                       >
                         {METODE_DP_LABEL[metode]}
@@ -1210,10 +1207,10 @@ export default function ReservasiPage() {
             )}
             {reservasiStep === 2 && (
               <>
-                <div className="text-sm text-gray-600 sm:self-center">
+                <div className="text-sm text-muted-foreground sm:self-center">
                   Total Pre-order:{" "}
                   <span className="font-bold text-green-700">{formatRupiah(totalPreorder)}</span>
-                  <span className="text-gray-400"> · </span>
+                  <span className="text-muted-foreground"> · </span>
                   {reservasiItems.reduce((sum, i) => sum + i.jumlah, 0)} item
                 </div>
                 <div className="flex flex-col-reverse gap-2 sm:flex-row">
@@ -1228,14 +1225,14 @@ export default function ReservasiPage() {
             )}
             {reservasiStep === 3 && (
               <>
-                <div className="text-sm text-gray-600 sm:self-center">
+                <div className="text-sm text-muted-foreground sm:self-center">
                   <div>
                     Sisa Pelunasan:{" "}
                     <span className="font-bold text-amber-700">
                       {formatRupiah(sisaTagihan)}
                     </span>
                   </div>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-muted-foreground">
                     DP {formatRupiah(dpNominal)} · Total Bayar{" "}
                     {formatRupiah(dpNominal + sisaTagihan)}
                   </p>
@@ -1462,8 +1459,8 @@ export default function ReservasiPage() {
                     </div>
                     {Number(confirmTarget.diskonVoucher ?? 0) > 0 && (
                       <>
-                        <div className="flex items-center justify-between border-t bg-white px-4 py-2.5 text-sm">
-                          <span className="text-gray-600">Subtotal pre-order</span>
+                        <div className="flex items-center justify-between border-t bg-card px-4 py-2.5 text-sm">
+                          <span className="text-muted-foreground">Subtotal pre-order</span>
                           <span className="text-gray-800">
                             {formatRupiah(confirmTarget.subtotalHarga ?? confirmTarget.totalHarga)}
                           </span>
@@ -1480,7 +1477,7 @@ export default function ReservasiPage() {
                       </>
                     )}
                     <div className="flex items-center justify-between border-t bg-muted/40 px-4 py-2.5 text-sm font-semibold">
-                      <span className="text-gray-700">Total Pre-order</span>
+                      <span className="text-foreground/80">Total Pre-order</span>
                       <span className="text-gray-900">{formatRupiah(confirmTarget.totalHarga)}</span>
                     </div>
                     <div className="flex items-center justify-between border-t bg-emerald-50 px-4 py-2.5 text-sm">
@@ -1561,6 +1558,6 @@ export default function ReservasiPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </DashboardPage>
   )
 }

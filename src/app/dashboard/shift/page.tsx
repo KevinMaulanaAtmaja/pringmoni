@@ -38,6 +38,7 @@ import {
 } from "@/app/actions/shift"
 import { formatJam, jamDariTeks } from "@/lib/jadwal"
 import type { JadwalShift, ShiftRiwayat } from "@/types"
+import { DashboardPage, DashboardPageHeader } from "@/components/ui/dashboard-page"
 
 type Pesan = { teks: string; tone: "sukses" | "error" }
 
@@ -92,7 +93,7 @@ function bedaHari(masuk: string, keluar: string | null): boolean {
 }
 
 function infoSelisih(selisih: number, aktif: boolean) {
-  if (aktif) return { teks: "-", kelas: "text-gray-400" }
+  if (aktif) return { teks: "-", kelas: "text-muted-foreground" }
   if (selisih === 0) return { teks: "Sesuai", kelas: "text-emerald-700" }
   return {
     teks: `${selisih > 0 ? "+" : "-"}${rupiah(Math.abs(selisih))}`,
@@ -124,44 +125,44 @@ function KartuRiwayat({ shift }: { shift: ShiftRiwayat }) {
     : `${tanggalLabel(shift.tanggal)} · ${jamSingkat(shift.waktuMasuk)} → ${aktif ? "sekarang" : jamSingkat(shift.waktuKeluar)}`
 
   return (
-    <li className="rounded-xl border bg-white p-4">
+    <li className="rounded-2xl border border-border border-border bg-card p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-medium">{shift.kasirUsername}</span>
             <Badge
               variant={aktif ? "default" : "secondary"}
-              className={aktif ? "border-emerald-300 bg-emerald-100 text-emerald-800" : ""}
+              className={aktif ? "border-primary/30 bg-primary/10 text-primary" : ""}
             >
               {aktif ? <Clock className="mr-1 size-3" aria-hidden="true" /> : <CheckCircle2 className="mr-1 size-3" aria-hidden="true" />}
               {aktif ? "Aktif" : "Selesai"}
             </Badge>
           </div>
-          <p className="mt-1 text-xs text-gray-500">
+          <p className="mt-1 text-xs text-muted-foreground">
             {waktu} · {durasiShift(shift.waktuMasuk, shift.waktuKeluar)}
           </p>
         </div>
         <div className="text-right">
-          <p className="text-[10px] uppercase tracking-wide text-gray-400">Selisih</p>
+          <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Selisih</p>
           <p className={`text-sm font-medium ${selisih.kelas}`}>{selisih.teks}</p>
         </div>
       </div>
 
       <dl className="mt-3 grid grid-cols-2 gap-3 border-t pt-3 text-xs sm:grid-cols-4">
         <div>
-          <dt className="text-gray-500">Awal</dt>
+          <dt className="text-muted-foreground">Awal</dt>
           <dd className="font-medium">{rupiah(shift.uangAwal)}</dd>
         </div>
         <div>
-          <dt className="text-gray-500">Tunai</dt>
+          <dt className="text-muted-foreground">Tunai</dt>
           <dd className="font-medium text-emerald-700">+{rupiah(shift.totalTunai)}</dd>
         </div>
         <div>
-          <dt className="text-gray-500">Transaksi</dt>
+          <dt className="text-muted-foreground">Transaksi</dt>
           <dd className="font-medium">{shift.totalTransaksi}</dd>
         </div>
         <div>
-          <dt className="text-gray-500">Akhir</dt>
+          <dt className="text-muted-foreground">Akhir</dt>
           <dd className="font-medium">{aktif ? "-" : rupiah(shift.uangAkhir ?? 0)}</dd>
         </div>
       </dl>
@@ -348,30 +349,28 @@ export default function ShiftPage() {
   }
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-6xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-800">Shift</h1>
-        <p className="mt-1 text-sm text-gray-500">
-          {isOwner ? "Atur jadwal shift dan pantau shift kasir." : "Lihat riwayat shift Anda."}
-        </p>
-      </div>
+    <DashboardPage>
+      <DashboardPageHeader
+        title="Shift"
+        description={isOwner ? "Atur jadwal shift dan pantau shift kasir." : "Lihat riwayat shift Anda."}
+      />
       <PesanBox pesan={pesan} />
 
       {isOwner && (
         <section className="space-y-4" aria-labelledby="judul-jadwal">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 id="judul-jadwal" className="text-lg font-semibold text-gray-800">
+              <h2 id="judul-jadwal" className="text-lg font-semibold text-foreground">
                 Atur jadwal
               </h2>
-              <p className="text-sm text-gray-500">Buat slot shift manual untuk dipakai kasir.</p>
+              <p className="text-sm text-muted-foreground">Buat slot shift manual untuk dipakai kasir.</p>
             </div>
-            <Button onClick={() => bukaForm()} className="shrink-0 bg-emerald-700 hover:bg-emerald-800">
+            <Button onClick={() => bukaForm()} className="shrink-0">
               <Plus aria-hidden="true" /> Tambah jadwal manual
             </Button>
           </div>
 
-          <div className="overflow-hidden rounded-xl border bg-white">
+          <div className="overflow-hidden rounded-xl border border-border bg-card">
             <Table>
               <caption className="sr-only">Daftar slot jadwal shift</caption>
               <TableHeader>
@@ -387,7 +386,7 @@ export default function ShiftPage() {
                   <TableBodySkeleton columns={4} rows={4} />
                 ) : jadwalList.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={4} className="py-8 text-center text-sm text-gray-500">
+                    <TableCell colSpan={4} className="py-8 text-center text-sm text-muted-foreground">
                       Belum ada jadwal. Klik <span className="font-medium">Tambah jadwal manual</span> untuk membuat slot.
                     </TableCell>
                   </TableRow>
@@ -438,16 +437,16 @@ export default function ShiftPage() {
 
       <section className="min-w-0 space-y-4" aria-labelledby="judul-riwayat">
         <div>
-          <h2 id="judul-riwayat" className="text-lg font-semibold text-gray-800">
+          <h2 id="judul-riwayat" className="text-lg font-semibold text-foreground">
             Riwayat shift
           </h2>
-          <p className="text-sm text-gray-500">Ringkasan seluruh shift yang pernah dibuka.</p>
+          <p className="text-sm text-muted-foreground">Ringkasan seluruh shift yang pernah dibuka.</p>
         </div>
 
         <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {ringkasan.map((item) => (
-            <div key={item.label} className="rounded-xl border bg-white px-3 py-2">
-              <dt className="text-[10px] uppercase tracking-wide text-gray-500">{item.label}</dt>
+            <div key={item.label} className="rounded-xl border border-border bg-card px-3 py-2">
+              <dt className="text-[10px] uppercase tracking-wide text-muted-foreground">{item.label}</dt>
               <dd className="text-sm font-medium">{item.nilai}</dd>
             </div>
           ))}
@@ -487,10 +486,10 @@ export default function ShiftPage() {
         {loadingRiwayat ? (
           <CardGridSkeleton title={false} cards={2} cardHeight="h-56" gridClassName="grid gap-3" />
         ) : shifts.length === 0 ? (
-          <div className="rounded-xl border bg-white py-14 text-center">
-            <History className="mx-auto mb-3 size-10 text-gray-300" aria-hidden="true" />
+          <div className="rounded-xl border border-border bg-card py-14 text-center">
+            <History className="mx-auto mb-3 size-10 text-muted-foreground/50" aria-hidden="true" />
             <p className="font-medium">Belum ada shift</p>
-            <p className="mt-1 text-sm text-gray-500">Data muncul setelah shift dibuka.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Data muncul setelah shift dibuka.</p>
           </div>
         ) : (
           <ul className="grid gap-3">
@@ -511,7 +510,7 @@ export default function ShiftPage() {
             >
               <ArrowLeft aria-hidden="true" />
             </Button>
-            <span className="text-sm text-gray-500">
+            <span className="text-sm text-muted-foreground">
               Halaman {page} dari {totalPages}
             </span>
             <Button
@@ -550,7 +549,7 @@ export default function ShiftPage() {
                 placeholder="Contoh: Shift Pagi"
                 required
               />
-              <p className="text-xs text-gray-500">Contoh lain: Siang, Malam, 24 jam.</p>
+              <p className="text-xs text-muted-foreground">Contoh lain: Siang, Malam, 24 jam.</p>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
@@ -588,7 +587,7 @@ export default function ShiftPage() {
                 />
                 <span>
                   Selesai tepat pukul 24:00
-                  <span className="block text-xs text-gray-500">Centang untuk shift yang berakhir di akhir hari.</span>
+                  <span className="block text-xs text-muted-foreground">Centang untuk shift yang berakhir di akhir hari.</span>
                 </span>
               </label>
               <label htmlFor="slot-aktif" className="flex items-start gap-2 text-sm">
@@ -601,7 +600,7 @@ export default function ShiftPage() {
                 />
                 <span>
                   Slot aktif
-                  <span className="block text-xs text-gray-500">Nonaktifkan jika belum dipakai.</span>
+                  <span className="block text-xs text-muted-foreground">Nonaktifkan jika belum dipakai.</span>
                 </span>
               </label>
             </div>
@@ -635,6 +634,6 @@ export default function ShiftPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </DashboardPage>
   )
 }

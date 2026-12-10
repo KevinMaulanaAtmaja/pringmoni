@@ -33,11 +33,11 @@ function WaiterDashboardSkeleton() {
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="rounded-2xl bg-card px-6 py-4 ring-1 ring-foreground/10">
-          <h3 className="mb-3 text-sm font-semibold text-gray-700">Pesanan Per Jam</h3>
+          <h3 className="mb-3 text-sm font-semibold text-foreground">Pesanan Per Jam</h3>
           <Skeleton className="h-48 w-full" />
         </div>
         <div className="rounded-2xl bg-card px-6 py-4 ring-1 ring-foreground/10">
-          <h3 className="mb-3 text-sm font-semibold text-gray-700">Status Antar Item</h3>
+          <h3 className="mb-3 text-sm font-semibold text-foreground">Status Antar Item</h3>
           <div className="flex items-center gap-6">
             <Skeleton className="h-24 w-24 shrink-0 rounded-full" />
             <div className="space-y-2">
