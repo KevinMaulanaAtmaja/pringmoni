@@ -94,10 +94,10 @@ function bedaHari(masuk: string, keluar: string | null): boolean {
 
 function infoSelisih(selisih: number, aktif: boolean) {
   if (aktif) return { teks: "-", kelas: "text-muted-foreground" }
-  if (selisih === 0) return { teks: "Sesuai", kelas: "text-emerald-700" }
+  if (selisih === 0) return { teks: "Sesuai", kelas: "text-primary" }
   return {
     teks: `${selisih > 0 ? "+" : "-"}${rupiah(Math.abs(selisih))}`,
-    kelas: selisih > 0 ? "text-blue-700" : "text-red-600",
+    kelas: selisih > 0 ? "text-primary" : "text-destructive",
   }
 }
 
@@ -108,8 +108,8 @@ function PesanBox({ pesan }: { pesan: Pesan | null }) {
       role={pesan.tone === "error" ? "alert" : "status"}
       className={`rounded-lg border px-3 py-2 text-sm ${
         pesan.tone === "error"
-          ? "border-red-200 bg-red-50 text-red-700"
-          : "border-emerald-200 bg-emerald-50 text-emerald-800"
+          ? "border-destructive/20 bg-destructive/5 text-destructive"
+          : "border-primary/20 bg-primary/5 text-primary"
       }`}
     >
       {pesan.teks}
@@ -155,7 +155,7 @@ function KartuRiwayat({ shift }: { shift: ShiftRiwayat }) {
         </div>
         <div>
           <dt className="text-muted-foreground">Tunai</dt>
-          <dd className="font-medium text-emerald-700">+{rupiah(shift.totalTunai)}</dd>
+          <dd className="font-medium text-primary">+{rupiah(shift.totalTunai)}</dd>
         </div>
         <div>
           <dt className="text-muted-foreground">Transaksi</dt>
@@ -168,7 +168,7 @@ function KartuRiwayat({ shift }: { shift: ShiftRiwayat }) {
       </dl>
 
       {shift.sumberShiftKasir && (
-        <p className="mt-2 text-xs text-amber-700">Modal dari {shift.sumberShiftKasir}</p>
+        <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">Modal dari {shift.sumberShiftKasir}</p>
       )}
     </li>
   )
@@ -415,7 +415,7 @@ export default function ShiftPage() {
                           <Button
                             variant="ghost"
                             size="icon-sm"
-                            className="text-red-600 hover:text-red-700"
+                            className="text-destructive hover:text-destructive/80"
                             onClick={() => {
                               setPesan(null)
                               setDialogHapus(j.id)
@@ -581,7 +581,7 @@ export default function ShiftPage() {
                 <input
                   id="tengah-malam"
                   type="checkbox"
-                  className="mt-0.5 size-4 accent-emerald-700"
+                  className="mt-0.5 size-4 accent-primary"
                   checked={formData.jamSelesaiTengahMalam}
                   onChange={(e) => setFormData({ ...formData, jamSelesaiTengahMalam: e.target.checked })}
                 />
@@ -594,7 +594,7 @@ export default function ShiftPage() {
                 <input
                   id="slot-aktif"
                   type="checkbox"
-                  className="mt-0.5 size-4 accent-emerald-700"
+                  className="mt-0.5 size-4 accent-primary"
                   checked={formData.aktif}
                   onChange={(e) => setFormData({ ...formData, aktif: e.target.checked })}
                 />
@@ -609,7 +609,7 @@ export default function ShiftPage() {
               <Button type="button" variant="outline" onClick={tutupForm}>
                 Batal
               </Button>
-              <Button type="submit" disabled={actionLoading} className="bg-emerald-700 hover:bg-emerald-800">
+              <Button type="submit" disabled={actionLoading} className="">
                 <Save aria-hidden="true" /> Simpan jadwal
               </Button>
             </DialogFooter>

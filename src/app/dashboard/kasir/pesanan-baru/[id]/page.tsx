@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
-import { PageTitle } from "@/components/ui/page-skeleton"
+import { DashboardPage, DashboardPageHeader } from "@/components/ui/dashboard-page"
 import { Banknote, CreditCard, ArrowLeft, AlertTriangle } from "lucide-react"
 import { QRCodeSVG } from "qrcode.react"
 import { getPembayaranInfo, confirmQrisPayment } from "@/app/actions/kasir"
@@ -81,52 +81,50 @@ export default function PesananSelesaiPage() {
 
   if (loading) {
     return (
-      <div className="max-w-lg mx-auto pt-8 space-y-6">
+      <DashboardPage size="default" className="max-w-lg pt-8">
         <Skeleton className="h-4 w-24" />
-        <div className="text-center space-y-3">
-          <PageTitle className="text-center text-2xl">Pembayaran</PageTitle>
-          <Skeleton className="h-4 w-48 mx-auto" />
-        </div>
+        <DashboardPageHeader title="Pembayaran" description="Memuat detail pembayaran." />
         <Skeleton className="h-64 w-full rounded-2xl" />
-      </div>
+      </DashboardPage>
     )
   }
 
   if (error) {
     return (
-      <div className="max-w-lg mx-auto py-8 text-center">
+      <DashboardPage size="default" className="max-w-lg py-8 text-center">
         <p className="mb-4 text-destructive">{error}</p>
         <Button onClick={() => router.push("/dashboard/kasir/pesanan-baru")}>
           Kembali
         </Button>
-      </div>
+      </DashboardPage>
     )
   }
 
   return (
-    <div className="max-w-lg mx-auto pt-8 space-y-6">
-      <button
+    <DashboardPage size="default" className="max-w-lg pt-8">
+      <Button
+        variant="ghost"
         onClick={() => setShowExitDialog(true)}
-        className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground/80"
+        className="w-fit -ml-2 text-muted-foreground"
       >
-        <ArrowLeft size={16} />
+        <ArrowLeft className="size-4" aria-hidden="true" />
         Kembali
-      </button>
+      </Button>
 
-      <div className="text-center">
-        <h1 className="font-heading text-2xl font-bold text-foreground">
-          {metode === "tunai" ? "Menunggu Pembayaran" : "Pembayaran QRIS"}
-        </h1>
-        <p className="text-muted-foreground mt-1">
-          Pesanan #{orderId} — Meja {nomorMeja || "-"}
-          {namaPelanggan && <> — Pelanggan: {namaPelanggan}</>}
-        </p>
-      </div>
+      <DashboardPageHeader
+        title={metode === "tunai" ? "Menunggu Pembayaran" : "Pembayaran QRIS"}
+        description={
+          <>
+            Pesanan #{orderId} — Meja {nomorMeja || "-"}
+            {namaPelanggan && <> — Pelanggan: {namaPelanggan}</>}
+          </>
+        }
+      />
 
-      <Card className="border-2 border-green-200">
+      <Card className="border-primary/20">
         <CardContent className="p-3 space-y-2">
           <div className="flex items-center gap-2 pb-1.5 border-b">
-            <div className="p-1.5 bg-green-100 rounded-xl text-green-700">
+            <div className="p-1.5 bg-primary/10 rounded-xl text-primary">
               {metodeIcon}
             </div>
             <div>
@@ -182,9 +180,9 @@ export default function PesananSelesaiPage() {
 
           {metode === "tunai" && (
             <div className="space-y-2">
-              <div className="flex justify-between bg-amber-50 rounded-xl p-3 border border-amber-200">
-                <span className="text-amber-700 font-medium">Status</span>
-                <span className="font-bold text-amber-700">Menunggu Pembayaran</span>
+              <div className="flex justify-between bg-amber-500/10 rounded-xl p-3 border border-amber-500/30">
+                <span className="text-amber-700 dark:text-amber-400 font-medium">Status</span>
+                <span className="font-bold text-amber-700 dark:text-amber-400">Menunggu Pembayaran</span>
               </div>
               <div className="flex justify-between bg-muted rounded-xl p-3">
                 <span className="text-muted-foreground">Total Pesanan</span>
@@ -208,7 +206,7 @@ export default function PesananSelesaiPage() {
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-lg">
-              <AlertTriangle className="size-5 text-amber-500" />
+              <AlertTriangle className="size-5 text-amber-600" />
               Tinggalkan halaman?
             </DialogTitle>
           </DialogHeader>
@@ -225,6 +223,6 @@ export default function PesananSelesaiPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </DashboardPage>
   )
 }

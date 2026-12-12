@@ -12,6 +12,8 @@ import { Loader2, Users, Phone, Clock, XCircle, CheckCircle, Plus, Minus, Search
 import { useSession } from "next-auth/react"
 import { useUserRole } from "@/lib/user-context"
 import { DashboardPage, DashboardPageHeader } from "@/components/ui/dashboard-page"
+import { PopIn } from "@/components/motion/pop-in"
+import { StaggerGroup } from "@/components/motion/stagger-group"
 
 import {
   getReservasi,
@@ -560,15 +562,15 @@ export default function ReservasiPage() {
         </div>
       ) : filteredReservasi.length === 0 ? (
         <div className="text-center py-20 text-muted-foreground bg-card rounded-lg border">
-          <Search className="w-20 h-20 mx-auto mb-4 text-orange-400" />
+          <Search className="w-20 h-20 mx-auto mb-4 text-muted-foreground/60" />
           <p className="text-xl font-medium">
             {filterText ? `Tidak ditemukan "${filterText}"` : "Belum ada reservasi"}
           </p>
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-3">
+        <StaggerGroup className="grid gap-4 md:grid-cols-3">
           {filteredReservasi.map((r) => (
-            <div key={r.id} className="bg-card rounded-xl border p-4 space-y-3">
+            <div key={r.id} data-stagger-item className="bg-card rounded-xl border p-4 space-y-3">
               <div className="flex items-start justify-between">
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
@@ -578,14 +580,14 @@ export default function ReservasiPage() {
                         r.statusReservasi === "menunggu_kedatangan"
                           ? "bg-amber-500/10 text-amber-700 dark:text-amber-400"
                           : r.statusReservasi === "dikonfirmasi"
-                          ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                          : "bg-gray-100 text-gray-800"
+                          ? "bg-primary/10 text-primary"
+                          : "bg-muted text-foreground/80"
                       }
                     >
                       {STATUS_LABEL[r.statusReservasi as StatusFilter] ?? r.statusReservasi}
                     </Badge>
                     {r.sumber === "online" && (
-                      <Badge variant="outline" className="border-emerald-300 bg-emerald-50 text-emerald-800">
+                      <Badge variant="outline" className="border-primary/20 bg-primary/10 text-primary">
                         Online
                       </Badge>
                     )}
@@ -616,7 +618,7 @@ export default function ReservasiPage() {
                 </div>
               </div>
               {r.items.length > 0 && (
-                <div className="bg-muted/30 rounded-lg p-2.5 text-sm space-y-1.5 border border-gray-100">
+                <div className="bg-muted/30 rounded-lg p-2.5 text-sm space-y-1.5 border border-border">
                   <p className="font-medium text-xs text-muted-foreground">Pre-order ({r.items.reduce((s, i) => s + i.jumlah, 0)} item):</p>
                   <div className="max-h-24 overflow-y-auto space-y-0.5">
                     {r.items.map((it) => (
@@ -631,7 +633,7 @@ export default function ReservasiPage() {
                       <span>Total Pre-order</span>
                       <span>{formatRupiah(r.totalHarga)}</span>
                     </div>
-                    <div className="flex justify-between font-semibold text-emerald-700">
+                    <div className="flex justify-between font-semibold text-primary">
                       <span>DP {r.dpPersen}% ({METODE_DP_LABEL[r.dpMetode ?? ""] ?? r.dpMetode ?? "-"})</span>
                       <span>{formatRupiah(r.dpNominal)}</span>
                     </div>
@@ -640,10 +642,10 @@ export default function ReservasiPage() {
                         variant="outline"
                         className={
                           r.dpStatus === "berhasil"
-                            ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                            ? "border-emerald-600/30 bg-primary/50/10 text-primary dark:text-emerald-400"
                             : r.dpStatus === "menunggu"
-                            ? "border-amber-300 bg-amber-50 text-amber-800"
-                            : "border-gray-300 bg-muted/30 text-foreground/80"
+                            ? "border-amber-600/30 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                            : "border-border bg-muted/30 text-foreground/80"
                         }
                       >
                         {r.dpStatus === "berhasil"
@@ -657,7 +659,7 @@ export default function ReservasiPage() {
                           href={r.dpBuktiUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-xs text-emerald-700 underline"
+                          className="inline-flex items-center gap-1 text-xs text-primary underline"
                         >
                           <ImageIcon className="w-3 h-3" /> Lihat bukti DP
                         </a>
@@ -673,7 +675,7 @@ export default function ReservasiPage() {
               {r.statusReservasi === "menunggu_kedatangan" && r.sumber === "online" && r.dpStatus === "menunggu" && (
                 <Button
                   size="sm"
-                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white"
+                  className="w-full"
                   onClick={() => handleVerifikasiDp(r)}
                   disabled={verifyingDpId === r.id}
                 >
@@ -702,7 +704,7 @@ export default function ReservasiPage() {
               )}
             </div>
           ))}
-        </div>
+        </StaggerGroup>
       )}
 
       <Dialog
@@ -713,9 +715,9 @@ export default function ReservasiPage() {
         }}
       >
         <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-3xl max-h-[92vh] flex flex-col gap-0 p-0 overflow-hidden">
-          <DialogHeader className="shrink-0 border-b bg-gradient-to-br from-emerald-50/70 via-white to-white px-6 pt-5 pb-4">
+          <DialogHeader className="shrink-0 border-b bg-muted/30 px-6 pt-5 pb-4">
             <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-md shadow-emerald-600/20">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground ring-1 ring-primary/20">
                 <ShoppingBag className="h-5 w-5" />
               </div>
               <div className="space-y-1">
@@ -729,48 +731,48 @@ export default function ReservasiPage() {
             <div className="flex items-center gap-2 pt-1">
               <span
                 className={`inline-flex items-center gap-1.5 text-xs font-medium ${
-                  reservasiStep === 1 ? "text-green-700" : "text-muted-foreground"
+                  reservasiStep === 1 ? "text-primary" : "text-muted-foreground"
                 }`}
               >
                 <span
                   className={`h-5 w-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
                     reservasiStep === 1
-                      ? "bg-green-600 text-white"
-                      : "bg-green-100 text-green-700"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-primary/10 text-primary"
                   }`}
                 >
                   1
                 </span>
                 Detail Reservasi
               </span>
-              <span className="h-px w-6 bg-gray-200" />
+              <span className="h-px w-6 bg-border" />
               <span
                 className={`inline-flex items-center gap-1.5 text-xs font-medium ${
-                  reservasiStep === 2 ? "text-green-700" : "text-muted-foreground"
+                  reservasiStep === 2 ? "text-primary" : "text-muted-foreground"
                 }`}
               >
                 <span
                   className={`h-5 w-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
                     reservasiStep === 2
-                      ? "bg-green-600 text-white"
-                      : "bg-gray-100 text-muted-foreground"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted text-muted-foreground"
                   }`}
                 >
                   2
                 </span>
                 Pilih Menu
               </span>
-              <span className="h-px w-6 bg-gray-200" />
+              <span className="h-px w-6 bg-border" />
               <span
                 className={`inline-flex items-center gap-1.5 text-xs font-medium ${
-                  reservasiStep === 3 ? "text-green-700" : "text-muted-foreground"
+                  reservasiStep === 3 ? "text-primary" : "text-muted-foreground"
                 }`}
               >
                 <span
                   className={`h-5 w-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
                     reservasiStep === 3
-                      ? "bg-green-600 text-white"
-                      : "bg-gray-100 text-muted-foreground"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted text-muted-foreground"
                   }`}
                 >
                   3
@@ -786,7 +788,7 @@ export default function ReservasiPage() {
               {/* Kotak 1: Detail Reservasi */}
               <section className="rounded-xl border bg-card p-4 space-y-3">
                 <div className="flex items-center gap-2">
-                  <div className="h-7 w-7 rounded-lg bg-green-100 text-green-700 flex items-center justify-center shrink-0">
+                  <div className="h-7 w-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
                     <Users className="w-4 h-4" />
                   </div>
                   <div>
@@ -861,8 +863,8 @@ export default function ReservasiPage() {
                           }
                           className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                             acaraReservasi === acara
-                              ? "border-emerald-600 bg-emerald-50 text-emerald-700"
-                              : "border-border text-muted-foreground hover:border-gray-300"
+                              ? "border-emerald-600 bg-primary/5 text-primary"
+                              : "border-border text-muted-foreground hover:border-foreground/30"
                           }`}
                         >
                           {acara}
@@ -870,7 +872,7 @@ export default function ReservasiPage() {
                       ))}
                     </div>
                     <textarea
-                      className="border rounded-lg p-2 text-sm w-full min-h-16 outline-none focus:border-green-400"
+                      className="border rounded-lg p-2 text-sm w-full min-h-16 outline-none focus:border-primary/40"
                       placeholder="Detail kebutuhan, mis. dekat jendela, butuh kursi bayi..."
                       value={reservasiForm.catatan}
                       onChange={(e) => setReservasiForm({ ...reservasiForm, catatan: e.target.value })}
@@ -887,7 +889,7 @@ export default function ReservasiPage() {
               <section className="rounded-xl border bg-card flex flex-col min-h-0 overflow-hidden">
                 <div className="flex items-center justify-between gap-2 px-4 py-3 border-b">
                   <div className="flex items-center gap-2">
-                    <div className="h-7 w-7 rounded-lg bg-green-100 text-green-700 flex items-center justify-center shrink-0">
+                    <div className="h-7 w-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
                       <ShoppingBag className="w-4 h-4" />
                     </div>
                     <div>
@@ -896,7 +898,7 @@ export default function ReservasiPage() {
                     </div>
                   </div>
                   {reservasiItems.length > 0 && (
-                    <Badge className="bg-green-600">
+                    <Badge className="bg-primary">
                       {reservasiItems.reduce((sum, i) => sum + i.jumlah, 0)} item
                     </Badge>
                   )}
@@ -944,12 +946,12 @@ export default function ReservasiPage() {
                             onClick={() => tambahMenu(menu.id)}
                             className={`relative text-left rounded-lg border-2 overflow-hidden transition-all active:scale-[0.98] ${
                               qty > 0
-                                ? "border-green-500 bg-green-50"
-                                : "border-border bg-card hover:border-green-300"
+                                ? "border-primary bg-primary/5"
+                                : "border-border bg-card hover:border-primary/40"
                             }`}
                           >
                             <div className="flex gap-2 p-2">
-                              <div className="h-11 w-11 rounded-md bg-gray-100 overflow-hidden shrink-0 flex items-center justify-center">
+                              <div className="h-11 w-11 rounded-md bg-muted overflow-hidden shrink-0 flex items-center justify-center">
                                 {menu.fotoUrl ? (
                                   <img
                                     src={menu.fotoUrl}
@@ -957,7 +959,7 @@ export default function ReservasiPage() {
                                     className="w-full h-full object-cover"
                                   />
                                 ) : (
-                                  <ImageIcon className="size-5 text-gray-300" />
+                                  <ImageIcon className="size-5 text-muted-foreground/40" />
                                 )}
                               </div>
                               <div className="min-w-0 flex-1 pr-5">
@@ -965,7 +967,7 @@ export default function ReservasiPage() {
                                   {menu.namaMenu}
                                 </p>
                                 <div className="flex items-center justify-between gap-1 mt-1">
-                                  <p className="text-xs font-bold text-green-700">
+                                  <p className="text-xs font-bold text-primary">
                                     Rp {menu.harga.toLocaleString("id-ID")}
                                   </p>
                                   <span className="text-[10px] text-muted-foreground shrink-0">
@@ -975,7 +977,7 @@ export default function ReservasiPage() {
                               </div>
                             </div>
                             {qty > 0 && (
-                              <span className="absolute top-1 right-1 h-5 min-w-5 px-1 rounded-full bg-green-600 text-white text-[10px] font-bold flex items-center justify-center">
+                              <span className="absolute top-1 right-1 h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
                                 {qty}
                               </span>
                             )}
@@ -1008,7 +1010,7 @@ export default function ReservasiPage() {
                         className="flex flex-col sm:flex-row sm:items-center gap-2 px-4 py-2.5"
                       >
                         <div className="flex items-center gap-2 flex-1 min-w-0">
-                          <div className="h-9 w-9 rounded-md bg-gray-100 overflow-hidden shrink-0 flex items-center justify-center">
+                          <div className="h-9 w-9 rounded-md bg-muted overflow-hidden shrink-0 flex items-center justify-center">
                             {menu.fotoUrl ? (
                               <img
                                 src={menu.fotoUrl}
@@ -1016,7 +1018,7 @@ export default function ReservasiPage() {
                                 className="w-full h-full object-cover"
                               />
                             ) : (
-                              <ImageIcon className="size-4 text-gray-300" />
+                              <ImageIcon className="size-4 text-muted-foreground/40" />
                             )}
                           </div>
                           <div className="min-w-0">
@@ -1063,14 +1065,14 @@ export default function ReservasiPage() {
                             onChange={(e) => ubahCatatanItem(item.menuId, e.target.value)}
                             className="h-8 w-36 text-sm"
                           />
-                          <span className="w-24 text-right text-sm font-semibold text-green-700">
+                          <span className="w-24 text-right text-sm font-semibold text-primary">
                             Rp {(menu.harga * item.jumlah).toLocaleString("id-ID")}
                           </span>
                           <Button
                             type="button"
                             variant="ghost"
                             size="icon"
-                            className="h-8 w-8 text-muted-foreground hover:text-red-500"
+                            className="h-8 w-8 text-muted-foreground hover:text-destructive"
                             onClick={() => hapusMenu(item.menuId)}
                           >
                             <Trash2 className="w-4 h-4" />
@@ -1084,7 +1086,7 @@ export default function ReservasiPage() {
               {reservasiItems.length > 0 && (
                 <div className="flex items-center justify-between border-t bg-muted/30 px-4 py-2.5">
                   <span className="text-sm text-muted-foreground">Total pre-order</span>
-                  <span className="font-bold text-green-700">{formatRupiah(totalPreorder)}</span>
+                  <span className="font-bold text-primary">{formatRupiah(totalPreorder)}</span>
                 </div>
               )}
             </section>
@@ -1095,12 +1097,12 @@ export default function ReservasiPage() {
             <div className="space-y-4">
             {/* Kotak 4: DP 20% */}
             <section className="rounded-xl border bg-card overflow-hidden shadow-xs">
-              <div className="flex items-center justify-between px-4 py-3 border-b bg-emerald-50/50">
+              <div className="flex items-center justify-between px-4 py-3 border-b bg-primary/5">
                 <div className="flex items-center gap-2">
-                  <h3 className="font-heading text-sm font-semibold text-gray-900">DP &amp; Pelunasan</h3>
-                  <Badge className="bg-emerald-600 text-white text-[11px]">Wajib 20%</Badge>
+                  <h3 className="font-heading text-sm font-semibold text-foreground">DP &amp; Pelunasan</h3>
+                  <Badge className="bg-primary text-primary-foreground text-[11px]">Wajib 20%</Badge>
                 </div>
-                <Badge variant="outline" className="border-emerald-300 text-emerald-800 bg-emerald-50 text-[10px]">
+                <Badge variant="outline" className="border-emerald-300 text-primary bg-primary/5 text-[10px]">
                   Pembulatan Ribuan
                 </Badge>
               </div>
@@ -1108,48 +1110,48 @@ export default function ReservasiPage() {
                 <div className="space-y-2 text-sm">
                   <div className="flex items-center justify-between">
                     <span className="text-muted-foreground">Total Pre-order</span>
-                    <span className="font-medium text-gray-900">{formatRupiah(totalPreorder)}</span>
+                    <span className="font-medium text-foreground">{formatRupiah(totalPreorder)}</span>
                   </div>
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
                     <span>DP {DP_PERSEN}% (perhitungan murni)</span>
                     <span>{formatRupiah(rincianDp.dpMentah)}</span>
                   </div>
                   {rincianDp.pembulatan > 0 && (
-                    <div className="rounded-lg bg-emerald-50/80 border border-emerald-100 px-3 py-2 text-xs space-y-1">
-                      <div className="flex items-center justify-between text-emerald-800 font-medium">
+                    <div className="rounded-lg bg-primary/5 border border-primary/15 px-3 py-2 text-xs space-y-1">
+                      <div className="flex items-center justify-between text-primary font-medium">
                         <span>Pembulatan ke atas (kelipatan Rp 1.000)</span>
                         <span>+ {formatRupiah(rincianDp.pembulatan)}</span>
                       </div>
-                      <p className="text-[11px] text-emerald-700 leading-tight">
+                      <p className="text-[11px] text-primary leading-tight">
                         Dibulatkan agar tidak ada uang receh (misal Rp 150) yang menyulitkan transaksi kasir atau kembalian tunai.
                       </p>
                     </div>
                   )}
                 </div>
 
-                <div className="rounded-xl border-2 border-emerald-500/40 bg-emerald-50/60 p-3.5">
+                <div className="rounded-xl border-2 border-emerald-500/40 bg-primary/5 p-3.5">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-xs font-bold uppercase tracking-wider text-emerald-900">
+                      <p className="text-xs font-bold uppercase tracking-wider text-foreground">
                         Total DP Wajib Dibayar
                       </p>
-                      <p className="text-[11px] text-emerald-700">Dibayar sekarang saat reservasi dibuat</p>
+                      <p className="text-[11px] text-primary">Dibayar sekarang saat reservasi dibuat</p>
                     </div>
-                    <span className="text-xl font-extrabold text-emerald-800">{formatRupiah(dpNominal)}</span>
+                    <span className="text-xl font-extrabold text-primary">{formatRupiah(dpNominal)}</span>
                   </div>
                 </div>
 
-                <div className="rounded-xl border-2 border-amber-500/50 bg-amber-50/80 p-3.5">
+                <div className="rounded-xl border-2 border-amber-500/40 bg-amber-500/10 p-3.5">
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <p className="text-xs font-bold uppercase tracking-wider text-amber-900">
+                      <p className="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
                         Sisa Pelunasan Saat Kedatangan
                       </p>
-                      <p className="text-[11px] text-amber-700">
+                      <p className="text-[11px] text-amber-700 dark:text-amber-400">
                         Dibayar saat pelanggan tiba di resto
                       </p>
                     </div>
-                    <span className="text-2xl font-extrabold text-amber-800">
+                    <span className="text-2xl font-extrabold text-amber-700 dark:text-amber-400">
                       {formatRupiah(sisaTagihan)}
                     </span>
                   </div>
@@ -1159,13 +1161,13 @@ export default function ReservasiPage() {
                   <span className="text-muted-foreground">
                     Total Bayar <span className="text-muted-foreground">(DP + pelunasan)</span>
                   </span>
-                  <span className="font-semibold text-gray-900">
+                  <span className="font-semibold text-foreground">
                     {formatRupiah(dpNominal + sisaTagihan)}
                   </span>
                 </div>
 
                 <div className="pt-1">
-                  <Label className="text-sm font-semibold text-gray-800">Metode Pembayaran DP</Label>
+                  <Label className="text-sm font-semibold text-foreground/80">Metode Pembayaran DP</Label>
                   <p className="text-[11px] text-muted-foreground mb-2">Pilih metode yang digunakan pelanggan untuk membayar DP</p>
                   <div className="grid grid-cols-3 gap-2">
                     {(["tunai", "qris", "transfer"] as const).map((metode) => (
@@ -1175,8 +1177,8 @@ export default function ReservasiPage() {
                         onClick={() => setReservasiForm((f) => ({ ...f, dpMetode: metode }))}
                         className={`rounded-lg border-2 px-2.5 py-2 text-xs font-semibold transition-all ${
                           reservasiForm.dpMetode === metode
-                            ? "border-emerald-600 bg-emerald-50 text-emerald-700 shadow-xs"
-                            : "border-border hover:border-gray-300 text-foreground/80"
+                            ? "border-primary bg-primary/5 text-primary shadow-xs"
+                            : "border-border hover:border-foreground/30 text-foreground/80"
                         }`}
                       >
                         {METODE_DP_LABEL[metode]}
@@ -1209,7 +1211,7 @@ export default function ReservasiPage() {
               <>
                 <div className="text-sm text-muted-foreground sm:self-center">
                   Total Pre-order:{" "}
-                  <span className="font-bold text-green-700">{formatRupiah(totalPreorder)}</span>
+                  <span className="font-bold text-primary">{formatRupiah(totalPreorder)}</span>
                   <span className="text-muted-foreground"> · </span>
                   {reservasiItems.reduce((sum, i) => sum + i.jumlah, 0)} item
                 </div>
@@ -1228,7 +1230,7 @@ export default function ReservasiPage() {
                 <div className="text-sm text-muted-foreground sm:self-center">
                   <div>
                     Sisa Pelunasan:{" "}
-                    <span className="font-bold text-amber-700">
+                    <span className="font-bold text-amber-700 dark:text-amber-400">
                       {formatRupiah(sisaTagihan)}
                     </span>
                   </div>
@@ -1252,23 +1254,23 @@ export default function ReservasiPage() {
       </Dialog>
 
       {notice && (
-        <div className="pointer-events-none fixed right-4 top-20 z-[70] w-[min(20rem,calc(100vw-2rem))] animate-in fade-in slide-in-from-top-2 duration-200">
-          <div
-            className={`pointer-events-auto flex items-start gap-3 rounded-2xl border bg-card p-4 shadow-2xl ring-1 ring-foreground/5 ${
+        <div className="pointer-events-none fixed right-4 top-20 z-[70] w-[min(20rem,calc(100vw-2rem))]">
+          <PopIn
+            className={`pointer-events-auto flex items-start gap-3 rounded-2xl border bg-card p-4 shadow-lg ring-1 ring-foreground/5 ${
               notice.type === "success"
-                ? "border-emerald-200"
+                ? "border-primary/20"
                 : notice.type === "error"
-                  ? "border-red-200"
-                  : "border-blue-200"
+                  ? "border-destructive/20"
+                  : "border-border"
             }`}
           >
             <div
               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
                 notice.type === "success"
-                  ? "bg-emerald-50 text-emerald-600"
+                  ? "bg-primary/10 text-primary"
                   : notice.type === "error"
-                    ? "bg-red-50 text-red-600"
-                    : "bg-blue-50 text-blue-600"
+                    ? "bg-destructive/10 text-destructive"
+                    : "bg-muted text-muted-foreground"
               }`}
             >
               {notice.type === "success" ? (
@@ -1283,10 +1285,10 @@ export default function ReservasiPage() {
               <p
                 className={`font-heading text-sm font-semibold ${
                   notice.type === "success"
-                    ? "text-emerald-800"
+                    ? "text-primary"
                     : notice.type === "error"
-                      ? "text-red-800"
-                      : "text-blue-800"
+                      ? "text-destructive"
+                      : "text-foreground"
                 }`}
               >
                 {notice.type === "success" ? "Berhasil" : notice.type === "error" ? "Gagal" : "Informasi"}
@@ -1301,7 +1303,7 @@ export default function ReservasiPage() {
             >
               <X className="h-4 w-4" />
             </button>
-          </div>
+          </PopIn>
         </div>
       )}
 
@@ -1311,11 +1313,10 @@ export default function ReservasiPage() {
           if (!open && !submittingCancel) setCancelTarget(null)
         }}
       >
-        <DialogContent className="gap-0 overflow-hidden border p-0 shadow-2xl sm:max-w-md">
-          <div className="relative border-b border-red-100 bg-gradient-to-br from-red-50 via-orange-50/40 to-white px-6 pb-5 pt-6">
-            <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-red-100/70 blur-2xl" />
-            <div className="relative flex items-start gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-red-600 text-white shadow-lg shadow-red-600/25">
+        <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-md">
+          <div className="border-b bg-muted/30 px-6 pb-5 pt-6">
+            <div className="flex items-start gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-destructive/10 text-destructive ring-1 ring-destructive/20">
                 <AlertTriangle className="h-6 w-6" />
               </div>
               <div className="space-y-1 pr-6">
@@ -1369,7 +1370,7 @@ export default function ReservasiPage() {
                     onClick={() => setCancelAlasan(alasan)}
                     className={`rounded-full border px-2.5 py-1 text-xs transition-colors ${
                       cancelAlasan === alasan
-                        ? "border-red-200 bg-red-50 text-red-700"
+                        ? "border-destructive/30 bg-destructive/10 text-destructive"
                         : "border-border text-muted-foreground hover:border-foreground/20 hover:bg-muted"
                     }`}
                   >
@@ -1399,11 +1400,10 @@ export default function ReservasiPage() {
           if (!open && !submittingConfirm) setConfirmTarget(null)
         }}
       >
-        <DialogContent className="gap-0 overflow-hidden border p-0 shadow-2xl sm:max-w-lg">
-          <div className="relative border-b border-emerald-100 bg-gradient-to-br from-emerald-50 via-teal-50/40 to-white px-6 pb-5 pt-6">
-            <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-emerald-100/70 blur-2xl" />
-            <div className="relative flex items-start gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-lg shadow-emerald-600/25">
+        <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-lg">
+          <div className="border-b bg-muted/30 px-6 pb-5 pt-6">
+            <div className="flex items-start gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/20">
                 <CheckCircle className="h-6 w-6" />
               </div>
               <div className="space-y-1 pr-6">
@@ -1461,11 +1461,11 @@ export default function ReservasiPage() {
                       <>
                         <div className="flex items-center justify-between border-t bg-card px-4 py-2.5 text-sm">
                           <span className="text-muted-foreground">Subtotal pre-order</span>
-                          <span className="text-gray-800">
+                          <span className="text-foreground/80">
                             {formatRupiah(confirmTarget.subtotalHarga ?? confirmTarget.totalHarga)}
                           </span>
                         </div>
-                        <div className="flex items-center justify-between border-t bg-emerald-50/60 px-4 py-2.5 text-sm text-emerald-800">
+                        <div className="flex items-center justify-between border-t bg-primary/5 px-4 py-2.5 text-sm text-primary">
                           <span className="font-medium">
                             Voucher {confirmTarget.voucherKode ?? ""}
                             {confirmTarget.voucherNama ? ` · ${confirmTarget.voucherNama}` : ""}
@@ -1478,22 +1478,22 @@ export default function ReservasiPage() {
                     )}
                     <div className="flex items-center justify-between border-t bg-muted/40 px-4 py-2.5 text-sm font-semibold">
                       <span className="text-foreground/80">Total Pre-order</span>
-                      <span className="text-gray-900">{formatRupiah(confirmTarget.totalHarga)}</span>
+                      <span className="text-foreground">{formatRupiah(confirmTarget.totalHarga)}</span>
                     </div>
-                    <div className="flex items-center justify-between border-t bg-emerald-50 px-4 py-2.5 text-sm">
-                      <span className="font-medium text-emerald-900">
+                    <div className="flex items-center justify-between border-t bg-primary/5 px-4 py-2.5 text-sm">
+                      <span className="font-medium text-foreground">
                         DP {confirmTarget.dpPersen}% ({METODE_DP_LABEL[confirmTarget.dpMetode ?? ""] ?? confirmTarget.dpMetode ?? "-"} - Telah Lunas)
                       </span>
-                      <span className="font-semibold text-emerald-700">- {formatRupiah(confirmTarget.dpNominal)}</span>
+                      <span className="font-semibold text-primary">- {formatRupiah(confirmTarget.dpNominal)}</span>
                     </div>
                     <div className="flex items-center justify-between border-t bg-emerald-100/50 px-4 py-2.5 text-sm font-bold">
                       <span className="text-emerald-950">Sisa Tagihan di Kasir</span>
-                      <span className="text-emerald-800 text-base">{formatRupiah(Math.max(0, confirmTarget.totalHarga - confirmTarget.dpNominal))}</span>
+                      <span className="text-primary text-base">{formatRupiah(Math.max(0, confirmTarget.totalHarga - confirmTarget.dpNominal))}</span>
                     </div>
                   </div>
                 )}
 
-                <div className="flex items-start gap-2 rounded-xl bg-amber-50 px-3.5 py-2.5 text-xs text-amber-700">
+                <div className="flex items-start gap-2 rounded-xl bg-amber-50 px-3.5 py-2.5 text-xs text-amber-700 dark:text-amber-400">
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   <span>Jika stok salah satu menu tidak mencukupi, konfirmasi akan gagal dan reservasi tetap aktif.</span>
                 </div>
@@ -1508,7 +1508,6 @@ export default function ReservasiPage() {
             <Button
               onClick={handleConfirmKedatangan}
               disabled={submittingConfirm}
-              className="bg-emerald-600 text-white shadow-sm hover:bg-emerald-700"
             >
               {submittingConfirm ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <CheckCircle className="mr-1 h-4 w-4" />}
               Konfirmasi &amp; Buat Pesanan
@@ -1518,13 +1517,11 @@ export default function ReservasiPage() {
       </Dialog>
 
       <Dialog open={Boolean(confirmResult)} onOpenChange={(open) => !open && setConfirmResult(null)}>
-        <DialogContent className="gap-0 overflow-hidden border p-0 shadow-2xl sm:max-w-sm">
-          <div className="relative overflow-hidden bg-gradient-to-b from-emerald-50 via-white to-white px-6 pb-6 pt-8 text-center">
-            <div className="pointer-events-none absolute -left-8 -top-8 h-24 w-24 rounded-full bg-emerald-100/70 blur-2xl" />
-            <div className="pointer-events-none absolute -right-6 top-10 h-20 w-20 rounded-full bg-teal-100/60 blur-2xl" />
-            <div className="relative mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-600 text-white shadow-xl shadow-emerald-600/30 ring-8 ring-emerald-100">
-              <CheckCircle className="h-8 w-8" />
-            </div>
+        <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-sm">
+          <div className="border-b bg-muted/30 px-6 pb-6 pt-8 text-center">
+            <PopIn className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary ring-1 ring-primary/20">
+              <CheckCircle className="h-7 w-7" />
+            </PopIn>
             <DialogTitle className="font-heading text-xl font-semibold">Pesanan Berhasil Dibuat</DialogTitle>
             <DialogDescription className="mx-auto mt-2 max-w-[16rem] text-sm text-muted-foreground">
               {confirmResult
@@ -1552,7 +1549,7 @@ export default function ReservasiPage() {
                 <Link href="/dashboard/kasir?tab=riwayat">Lihat di Kasir</Link>
               </Button>
             )}
-            <Button className="bg-emerald-600 text-white shadow-sm hover:bg-emerald-700" onClick={() => setConfirmResult(null)}>
+            <Button onClick={() => setConfirmResult(null)}>
               Selesai
             </Button>
           </DialogFooter>

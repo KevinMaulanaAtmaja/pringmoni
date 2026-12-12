@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
-import { PageTitle } from "@/components/ui/page-skeleton"
+import { DashboardPage, DashboardPageHeader } from "@/components/ui/dashboard-page"
+import { PopIn } from "@/components/motion/pop-in"
 import {
   Select,
   SelectContent,
@@ -194,22 +195,22 @@ export default function PesananBaruPage() {
   if (loading) {
     return (
       <div className="h-[calc(100vh-4rem)] flex flex-col">
-        <div className="flex items-center justify-between mb-4 shrink-0">
-          <PageTitle>Buat Pesanan Baru</PageTitle>
+        <div className="mb-4 shrink-0">
+          <DashboardPageHeader title="Buat Pesanan Baru" description="Buat pesanan manual untuk pelanggan." />
         </div>
         <div className="flex gap-2 mb-3 shrink-0">
           <Skeleton className="h-10 w-40" />
           <Skeleton className="h-10 w-32" />
         </div>
         <div className="flex-1 flex gap-4 min-h-0">
-          <div className="flex-1 rounded-2xl border overflow-hidden">
+          <div className="flex-1 rounded-2xl border overflow-hidden bg-card">
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 p-3">
               {Array.from({ length: 8 }).map((_, i) => (
                 <Skeleton key={i} className="h-24 rounded-xl" />
               ))}
             </div>
           </div>
-          <div className="w-96 rounded-2xl border flex flex-col min-h-0">
+          <div className="w-96 rounded-2xl border bg-card flex flex-col min-h-0">
             <div className="p-3 border-b">
               <Skeleton className="h-6 w-24" />
             </div>
@@ -230,15 +231,16 @@ export default function PesananBaruPage() {
   return (
     <div className="h-[calc(100vh-4rem)] flex flex-col">
       <div className="mb-4 shrink-0">
-        <h1 className="font-heading text-2xl font-bold text-foreground">Buat Pesanan Baru</h1>
-        <p className="text-sm text-muted-foreground">Buat pesanan manual untuk pelanggan.</p>
+        <DashboardPageHeader title="Buat Pesanan Baru" description="Buat pesanan manual untuk pelanggan." />
       </div>
 
       {success && (
-        <div className="fixed top-20 right-8 z-50 bg-primary text-primary-foreground rounded-xl px-4 py-2.5 shadow-xl flex items-center gap-2 text-sm animate-in fade-in">
-          <Check size={16} />
+        <PopIn className="fixed top-20 right-8 z-50 flex items-center gap-2 rounded-xl border border-primary/20 bg-card px-4 py-2.5 text-sm text-foreground shadow-lg ring-1 ring-foreground/5">
+          <span className="flex size-6 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <Check size={14} />
+          </span>
           {successMsg}
-        </div>
+        </PopIn>
       )}
 
       {/* Nama Pelanggan & Meja */}
@@ -337,10 +339,10 @@ export default function PesananBaruPage() {
                         )}
                       </div>
                       <div className="p-1.5 flex flex-col flex-1">
-                        <span className="font-semibold text-xs leading-tight line-clamp-1 group-hover:text-emerald-700">
+                        <span className="font-semibold text-xs leading-tight line-clamp-1 group-hover:text-primary">
                           {menu.namaMenu}
                         </span>
-                        <span className="mt-auto pt-0.5 text-xs font-bold text-emerald-700">
+                        <span className="mt-auto pt-0.5 text-xs font-bold text-primary">
                           Rp {Number(menu.harga).toLocaleString()}
                         </span>
                       </div>
@@ -353,7 +355,7 @@ export default function PesananBaruPage() {
                       variant="ghost"
                       size="sm"
                       onClick={() => setVisibleCount((prev) => prev + 8)}
-                      className="text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50 gap-1"
+                      className="text-primary hover:text-primary hover:bg-primary/5 gap-1"
                     >
                       <ChevronDown size={18} />
                       Lihat Menu Lainnya ({filteredMenus.length - visibleCount} lainnya)
@@ -372,7 +374,7 @@ export default function PesananBaruPage() {
               <ShoppingCart size={20} />
               Keranjang
               {totalItems > 0 && (
-                <Badge className="bg-emerald-600 ml-auto">{totalItems}</Badge>
+                <Badge className="ml-auto">{totalItems}</Badge>
               )}
             </div>
           </div>
@@ -452,7 +454,7 @@ export default function PesananBaruPage() {
                       onClick={() => setMetodePembayaran(m.value)}
                       className={`flex flex-col items-center gap-1 p-3 rounded-xl border-2 transition-all text-sm ${
                         active
-                          ? "border-emerald-500 bg-emerald-50 text-emerald-700"
+                          ? "border-primary bg-primary/5 text-primary"
                           : "border-border bg-card text-muted-foreground hover:border-foreground/30"
                       }`}
                     >
@@ -470,7 +472,7 @@ export default function PesananBaruPage() {
             </div>
             <div className="flex items-center justify-between font-bold text-lg">
               <span>Total</span>
-              <span className="text-emerald-700">
+              <span className="text-primary">
                 Rp {totalHarga.toLocaleString()}
               </span>
             </div>

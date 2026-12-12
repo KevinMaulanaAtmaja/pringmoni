@@ -1,3 +1,26 @@
+﻿# PROGRESS - Sesi 2026-12-12 (UI/UX unslop + motion Fase A-C parsial)
+
+## SELESAI
+- Skill project-level: .opencode/skill/ui-ux-pro-max/ dipasang (nextlevelbuilder/ui-ux-pro-max-skill). Plan: .opencode/plan/UIUX_MOTION_UNSLOP_PLAN.md (audit + strategi GSAP/Anime.js, palet dikunci ke token existing; status Fase A-D diperbarui).
+- Dependensi animasi: gsap@^3.15.1, nimejs@^5.0.1 di package.json + lockfile.
+- Fondasi motion: src/lib/motion.ts; src/components/motion/{reveal,stagger-group,count-up}.tsx (GSAP, reduced-motion no-op, cleanup); src/components/motion/pop-in.tsx (Anime.js).
+- Wiring: dashboard StatGrid/StatCard (stagger+count-up) + chart Reveal (src/app/dashboard/page.tsx); reservasi notice/sukses PopIn + grid StaggerGroup; kasir grid “Belum Bayar” StaggerGroup.
+- Unslop/token: src/app/dashboard/reservasi/page.tsx (gradient/shadow-2xl dekoratif & hardcode merah/biru utama dinetralkan ke token), src/app/(auth)/login/page.tsx (layout branded Pringmoni, flow login/takeover tetap), halaman publik customer/reservasi de-blur/de-shadow dekoratif ((customer)/[tokenMeja]/*, eservasi/[kodeAkses]/*), src/app/dashboard/kasir/page.tsx + pesanan-baru/[id]/page.tsx + src/app/dashboard/shift/page.tsx token cleanup; kasir/pesanan-baru toast pakai PopIn (Anime.js).
+- Keputusan loading: loading.tsx untuk route-level; skeleton inline hanya untuk client-fetch/refetch dengan pola skeleton sama.
+
+## VERIFIKASI
+- 
+px tsc --noEmit: lulus.
+- 
+pm run lint -- --quiet: 0 error (warning pre-existing repo).
+- 
+pm run graph:update: dijalankan setelah perubahan kode.
+
+## BELUM
+- Smoke visual manual (375/768/1024/1440, dark mode, kontras/focus, reduced-motion) belum.
+- Review semantik warna status bayar/lunas di kasir (perubahan token perlu dicek visual).
+- Micro-interaction Anime.js dipakai juga di toast pesanan baru kasir + toast keranjang customer (PopIn).
+- Belum commit.
 # PROGRESS - Sesi 2026-12-08 (Agentation tidak tampil di production)
 
 ## SELESAI
@@ -14,24 +37,24 @@
 ## SELESAI
 - `scripts/cache-health.mjs` + script npm `cache:health`: cek env/`PING`/key versi; flag `--write`, `--keys`, `--pages`, `--timeout`, `--json`.
 - `src/app/api/cache/health/route.ts`: status L3 + `getStatistikCache()`; `?probe=1` (uji L3 write + L2 hit via `getKategoriMenus`) dan `?probe=l3` (uji L3 read via `cachedJSON` dengan key baru). Produksi wajib `CACHE_HEALTH_TOKEN`.
-- Verifikasi memakai `.env` (bukan `.env.local`): `PING=PONG`, `SET/GET/TTL/DEL` OK; probe L2 → `l3Miss=1`+`sumber=1` lalu panggilan kedua 83ms tanpa counter baru; probe L3 → `asal="l3"`, `l3Hit` naik, `sumber=0`.
-- Cek halaman (dev server aktif): `/`, `/login`, `/reservasi/status`, `/api/cache/health`, customer `/E2E87B430EA` → 200; `/reservasi/PRINGSEWU26` & `/cek` → 200; `/dashboard/*` → 307 (redirect login, bukan 500).
+- Verifikasi memakai `.env` (bukan `.env.local`): `PING=PONG`, `SET/GET/TTL/DEL` OK; probe L2 â†’ `l3Miss=1`+`sumber=1` lalu panggilan kedua 83ms tanpa counter baru; probe L3 â†’ `asal="l3"`, `l3Hit` naik, `sumber=0`.
+- Cek halaman (dev server aktif): `/`, `/login`, `/reservasi/status`, `/api/cache/health`, customer `/E2E87B430EA` â†’ 200; `/reservasi/PRINGSEWU26` & `/cek` â†’ 200; `/dashboard/*` â†’ 307 (redirect login, bukan 500).
 - Login role nyata: owner `pohan` (10 halaman 200), cashier `izza` (7 halaman 200), waiter `kevinma` (3 halaman 200); `/dashboard/reservasi` hanya cashier. Render dashboard owner menghasilkan key L3 `dashboard:v0:stats:owner` + `charts:owner` (TTL ~20s).
-- `CACHING_PLAN.md` §5.2 + catatan verifikasi diperbarui.
+- `CACHING_PLAN.md` Â§5.2 + catatan verifikasi diperbarui.
 
 ## BELUM
 - Lint seluruh repo (melewati timeout 180s); lint file baru bersih.
-- Offline cache (Fase 3–5) tetap menunggu perintah.
+- Offline cache (Fase 3â€“5) tetap menunggu perintah.
 
 ---
 
-# PROGRESS - Sesi 2026-12-05 (Fase 1–2 cache L1–L3; offline belum)
+# PROGRESS - Sesi 2026-12-05 (Fase 1â€“2 cache L1â€“L3; offline belum)
 
 ## SELESAI
-- `src/lib/cache.ts`: `cachedJSON` kini menormalisasi hasil ke JSON-safe (`Date` → ISO string, `Prisma.Decimal` → string) sebelum masuk L2/L3, sehingga tipe runtime konsisten antara L2 (memori) dan L3 (Redis JSON). Tambah tipe `JSONSafe<T>` dan helper `keJSONSafe`.
+- `src/lib/cache.ts`: `cachedJSON` kini menormalisasi hasil ke JSON-safe (`Date` â†’ ISO string, `Prisma.Decimal` â†’ string) sebelum masuk L2/L3, sehingga tipe runtime konsisten antara L2 (memori) dan L3 (Redis JSON). Tambah tipe `JSONSafe<T>` dan helper `keJSONSafe`.
 - Kontrak tipe cached read diselaraskan ke `Date | string`: `MenuWithKategori`/`KategoriMenuCache` (`menu.ts`), `MejaResult` (`meja.ts`), `UserWithRole` (`users.ts`), `VoucherWithUsage` (`voucher.ts`), `StokBahanWithType` (`stok-bahan.ts`), `RefundInfo` (`refund.ts`); konsumen `menu-management.tsx`, `kasir/pesanan-baru/page.tsx`, `dashboard/pesanan/[id]/page.tsx` disesuaikan.
-- Fase 2 L1: evaluasi seluruh call site — `getCustomerMenuData` tetap satu-satunya wrapper L1 yang ada; tidak ada call site lain yang jelas memanggil read yang sama >1x per request, jadi tidak ada wrapper L1 baru (fungsi uang/shift/token meja/notifikasi tetap tanpa L1).
-- `CACHING_PLAN.md`: tambah §5.1 checklist produksi Upstash + catatan normalisasi/L1; `OFFLINE_CACHE_PLAN.md`: Fase 1 & 2 ditandai selesai (eksekusi produksi menunggu env).
+- Fase 2 L1: evaluasi seluruh call site â€” `getCustomerMenuData` tetap satu-satunya wrapper L1 yang ada; tidak ada call site lain yang jelas memanggil read yang sama >1x per request, jadi tidak ada wrapper L1 baru (fungsi uang/shift/token meja/notifikasi tetap tanpa L1).
+- `CACHING_PLAN.md`: tambah Â§5.1 checklist produksi Upstash + catatan normalisasi/L1; `OFFLINE_CACHE_PLAN.md`: Fase 1 & 2 ditandai selesai (eksekusi produksi menunggu env).
 
 ## VERIFIKASI
 - `npx tsc --noEmit --pretty false`: 0 error.
@@ -41,7 +64,7 @@
 - Verifikasi manual dev server & evaluasi Upstash produksi belum (butuh env/dev server user).
 
 ## BELUM
-- Offline cache (Fase 3–5 `OFFLINE_CACHE_PLAN.md`) sengaja ditunda sampai diperintahkan user.
+- Offline cache (Fase 3â€“5 `OFFLINE_CACHE_PLAN.md`) sengaja ditunda sampai diperintahkan user.
 - `cacheHandlers`/tag invalidation global tetap ditunda.
 
 ---
@@ -127,12 +150,12 @@
 - Peringatan "Meja Sedang Digunakan" hanya muncul jika `statusMeja === "terpakai"` dan `adaPesananAktif`; meja kosong tidak muncul.
 - `src/components/customer/floating-cart-panel.tsx` (baru): panel keranjang sticky di kolom kanan breakpoint `xl`, dengan list scroll mandiri, stepper qty, voucher, total, Checkout. Grid menu tidak tertutup.
 - `src/components/customer/cart-sheet.tsx`: prop `side` (`right`/`bottom`) + `getItemKey` diekspor; trigger mobile kini membuka sheet bawah.
-- Bar keranjang mobile/tablet: ringkas di bawah (`inset-x-0`, `3.75rem + env(safe-area-inset-bottom)`, `z-40`, `xl:hidden`, `max-w-sm sm:max-w-md`). Kiri: foto menu bulat maks 3 + badge `+N`, tanpa nama; tengah: ringkasan `N item · Rp total` + "Ketuk untuk lihat keranjang" (atau "Belum ada menu dipilih"); kanan: ikon `ShoppingCart` primary. Ditekan membuka keranjang samping `side="right"`. Toast `7.25rem + safe-area`; `main` `pb-32`.
+- Bar keranjang mobile/tablet: ringkas di bawah (`inset-x-0`, `3.75rem + env(safe-area-inset-bottom)`, `z-40`, `xl:hidden`, `max-w-sm sm:max-w-md`). Kiri: foto menu bulat maks 3 + badge `+N`, tanpa nama; tengah: ringkasan `N item Â· Rp total` + "Ketuk untuk lihat keranjang" (atau "Belum ada menu dipilih"); kanan: ikon `ShoppingCart` primary. Ditekan membuka keranjang samping `side="right"`. Toast `7.25rem + safe-area`; `main` `pb-32`.
 - Dialog konfirmasi saat pindah meja / scan meja lain sementara keranjang belum kosong.
 
 ## VERIFIKASI
 - `npx eslint` pada 3 file yang diubah: 0 error. (`npm run lint -- --quiet` terakhir: 0 error, warning lama tetap.)
-- `npx tsc --noEmit --incremental false`: 3 error pre-existing di luar scope ini — `src/app/actions/notifikasi.ts:85` dan `src/app/dashboard/users/page.tsx:46,54` (`gudang` belum ada di `RoleUser`).
+- `npx tsc --noEmit --incremental false`: 3 error pre-existing di luar scope ini â€” `src/app/actions/notifikasi.ts:85` dan `src/app/dashboard/users/page.tsx:46,54` (`gudang` belum ada di `RoleUser`).
 - `npm run graph:update`: sukses setelah revisi layout searchbar & bar keranjang.
 - Belum: cek visual manual via dev server user; perbaikan error `RoleUser` jika disetujui; `npm run build`; test tidak dijalankan tanpa permintaan eksplisit.
 
@@ -144,7 +167,7 @@
 
 ## Selesai
 - `src/app/dashboard/meja/page.tsx`: dialog QR didesain ulang sebagai kartu meja (brand, nomor besar, QR 196px, instruksi singkat, tipe + kapasitas) dengan tombol **Cetak QR** (`window.print()`) dan **Unduh PNG**. Status/token/info reservasi jadi info layar saja.
-- `src/app/globals.css`: `@media print` scoped via `body:has(.qr-print-dialog)` — hanya `.qr-print-card` yang tampil di kertas; tidak memengaruhi print halaman lain.
+- `src/app/globals.css`: `@media print` scoped via `body:has(.qr-print-dialog)` â€” hanya `.qr-print-card` yang tampil di kertas; tidak memengaruhi print halaman lain.
 - Label mode tipe ("1 customer", "Bebas", duplikat nama tipe) dihapus dari tabel `/dashboard/meja` dan pilihan meja form reservasi customer (`src/app/reservasi/[kodeAkses]/page.tsx`); tombol auto jadi "Resto pilihkan meja".
 - PRD: PBI-8.1 done + catatan kartu cetak & label mode tipe.
 - Banner "Sudah punya reservasi?" di step 1 form reservasi dihapus (duplikat tombol sticky "Cek Reservasi" di header).
@@ -159,22 +182,22 @@
 # PROGRESS - Sesi 2026-11-23 (Meja QR kosong di reservasi + rule test)
 
 ## Selesai
-- Investigasi feedback `/reservasi/PRINGSEWU26`: dari 8 meja, 5 berstatus `kosong` dan punya QR, tapi 3 di antaramya (K002, K004, A1) terblokir reservasi `dikonfirmasi` lama (Nov 4/6/19) yang tidak pernah di-expire — `expireReservasiLazy()` hanya memproses `menunggu_kedatangan`.
+- Investigasi feedback `/reservasi/PRINGSEWU26`: dari 8 meja, 5 berstatus `kosong` dan punya QR, tapi 3 di antaramya (K002, K004, A1) terblokir reservasi `dikonfirmasi` lama (Nov 4/6/19) yang tidak pernah di-expire â€” `expireReservasiLazy()` hanya memproses `menunggu_kedatangan`.
 - `src/lib/reservasi.ts`: expiry lazy kini juga menutup reservasi `dikonfirmasi` lewat `batasKonfirmasi` (tanpa `pesananId`) menjadi `no_show` + `noShowAt`, selain `expired` untuk `menunggu_kedatangan`.
 - Filter reservasi aktif di `reservasi-customer.ts` (list + submit), `meja.ts` (`getMeja`), dan `reservasi.ts` (create + daftar meja tersedia) kini menyertakan `batasKonfirmasi >= sekarang`.
-- UI form reservasi: ringkasan "X meja QR kosong · Y meja Tanpa QR kosong" ditampilkan di atas pilihan meja, sehingga semua meja kosong terlihat jelas.
+- UI form reservasi: ringkasan "X meja QR kosong Â· Y meja Tanpa QR kosong" ditampilkan di atas pilihan meja, sehingga semua meja kosong terlihat jelas.
 - Cek menu owner `/dashboard/meja`: fitur Kriteria/tipe meja (token acak, `khususSatuCustomer`, `modeBebas`, prefix K001/KA001 otomatis) sudah terpasang. Data existing: 8 meja belum diberi kriteria (tampil "Umum"), 2 kriteria sudah ada di DB.
-- Rule baru: `AGENTS.md` → dilarang menjalankan/membuat kode test kecuali diminta eksplisit; `CONVENTIONS.md` §3 diselaraskan (verifikasi wajib lint + tsc, bukan npm test).
+- Rule baru: `AGENTS.md` â†’ dilarang menjalankan/membuat kode test kecuali diminta eksplisit; `CONVENTIONS.md` Â§3 diselaraskan (verifikasi wajib lint + tsc, bukan npm test).
 - Dokumen PRD/ARCHITECTURE diperbarui; graphify di-refresh.
 
 ## Follow-up: error halaman /dashboard/meja owner
 - Penyebab: migrasi `20261123000000_kriteria_meja_dynamic_tipe` belum terpasang di DB (kolom `prefix_kode` tidak ada), jadi `getMeja()` (raw SQL) dan `getKriteriaMejas()` (Prisma) error saat halaman dibuka.
-- File migrasi memiliki BOM UTF-8 di awal → `migrate deploy` gagal dengan `P3018` / syntax error `\ufeff`. BOM dihapus, failed migration di-`resolve --rolled-back`, lalu `npx prisma migrate deploy` sukses (35 migrasi terpasang).
-- Prefix kriteria yang dihasilkan migrasi: `Meja Bebas` → `ME`, `Meja Khusus 1 Customer` → `M` (keduanya unik).
+- File migrasi memiliki BOM UTF-8 di awal â†’ `migrate deploy` gagal dengan `P3018` / syntax error `\ufeff`. BOM dihapus, failed migration di-`resolve --rolled-back`, lalu `npx prisma migrate deploy` sukses (35 migrasi terpasang).
+- Prefix kriteria yang dihasilkan migrasi: `Meja Bebas` â†’ `ME`, `Meja Khusus 1 Customer` â†’ `M` (keduanya unik).
 - Perbaikan TS baseline di `src/app/actions/meja.ts`: `kriteriaMejaId` yang `null` kini ditolak sebelum `generateNomorMeja()`.
 
 ## Verifikasi
-- `npx tsc --noEmit`: tersisa 1 error baseline di file test lama (`dashboard.test.ts:38` — `getStaleOrders`), tidak ada error baru di kode aplikasi.
+- `npx tsc --noEmit`: tersisa 1 error baseline di file test lama (`dashboard.test.ts:38` â€” `getStaleOrders`), tidak ada error baru di kode aplikasi.
 - `npm run lint -- --quiet`: 0 error pada file aplikasi yang diubah; 2 error lama di `meja.test.ts:129` & `pesanan.test.ts:1` (`no-explicit-any`) sengaja tidak disentuh sesuai rule test.
 - Query DB read-only setelah perbaikan: 5 meja QR kosong tampil (A1, K002, K003, K004, K005), sebelumnya hanya 2.
 - Query ORM + raw SQL untuk kriteria/meja.owner sukses setelah migrasi.
@@ -185,7 +208,7 @@
 # PROGRESS - Sesi 2026-11-20 (Role GUDANG + scope notifikasi + agentation dev-only)
 
 ## Selesai
-- `agentation`: toolbar kini muncul otomatis saat `NODE_ENV=development` (tanpa env flag) dan tetap tersembunyi di production/preview Vercel (`next build` → `NODE_ENV=production`).
+- `agentation`: toolbar kini muncul otomatis saat `NODE_ENV=development` (tanpa env flag) dan tetap tersembunyi di production/preview Vercel (`next build` â†’ `NODE_ENV=production`).
 - Role baru **GUDANG**: `prisma/schema.prisma` + migrasi `20261120000000_add_role_gudang`, `prisma generate`, `prisma migrate deploy` berhasil.
 - Akses stok bahan: `/dashboard/stok-bahan` + seluruh action `stok-bahan.ts` hanya untuk GUDANG (`requireGudang`). OWNER tidak lagi melihat menu sidebar (desktop & mobile), diblokir proxy, dan action menolak.
 - Sidebar GUDANG hanya Dashboard + Stok Bahan; halaman Users punya label/filter/opsi role Gudang; skeleton & judul dashboard mendukung GUDANG; stat GUDANG menyembunyikan pendapatan/meja.
@@ -195,14 +218,14 @@
 
 ## Hasil verifikasi
 - `npx vitest run` pada 3 file yang diubah: 57/57 passed; `proxy.test.ts`: 13/13 passed.
-- `npm test` (full): 650 passed, 26 failed, 1 skipped — 25 kegagalan **pribadi** (fixture usang: dpNominal/kembalian, getStaleOrders, log filter, meja reservasi, refund 3 hari); 1 kegagalan owner→stok-bahan sudah diperbaiki di test proxy.
+- `npm test` (full): 650 passed, 26 failed, 1 skipped â€” 25 kegagalan **pribadi** (fixture usang: dpNominal/kembalian, getStaleOrders, log filter, meja reservasi, refund 3 hari); 1 kegagalan ownerâ†’stok-bahan sudah diperbaiki di test proxy.
 - `npx eslint` pada 16 file yang diubah: bersih.
-- `npx tsc --noEmit`: hanya 1 error pribadi (`dashboard.test.ts:38` — `getStaleOrders` tidak diekspor), sudah ada sebelum sesi ini.
+- `npx tsc --noEmit`: hanya 1 error pribadi (`dashboard.test.ts:38` â€” `getStaleOrders` tidak diekspor), sudah ada sebelum sesi ini.
 - `npm run graph:update`: sukses (percobaan pertama gagal karena file lock, retry berhasil).
 - Belum dijalankan: build (perlu konfirmasi; dev server sudah dimatikan user).
 
 ## Berikutnya
-- Verifikasi manual: login sebagai GUDANG → Stok Bahan; login OWNER → menu/route Stok Bahan tidak ada; lonceng tidak menampilkan pesanan kemarin.
+- Verifikasi manual: login sebagai GUDANG â†’ Stok Bahan; login OWNER â†’ menu/route Stok Bahan tidak ada; lonceng tidak menampilkan pesanan kemarin.
 - Putuskan apakah 25 test pribadi ingin dibersihkan/diperbaiki dalam sesi terpisah.
 
 ---
@@ -213,19 +236,19 @@
 
 ## Selesai
 - `src/lib/koneksi.ts`: deteksi error jaringan + event `pringmoni:koneksi-putus`.
-- `src/components/layout/ConnectionGuard.tsx`: dialog global "Koneksi Terputus" (online/offline, error tak tertangani, laporan manual). Dipasang di `src/app/layout.tsx` → berlaku untuk OWNER/CASHIER/WAITER/KITCHEN/GUDANG, customer, reservasi, login.
+- `src/components/layout/ConnectionGuard.tsx`: dialog global "Koneksi Terputus" (online/offline, error tak tertangani, laporan manual). Dipasang di `src/app/layout.tsx` â†’ berlaku untuk OWNER/CASHIER/WAITER/KITCHEN/GUDANG, customer, reservasi, login.
 - `src/components/layout/KoneksiErrorFallback.tsx` + `src/app/error.tsx` + `src/app/dashboard/error.tsx` + `src/app/global-error.tsx`: fallback ramah pengguna menggantikan error default Next.js.
 - Customer dine-in: token tidak valid kini dialog; catch jaringan (muat menu, checkout, scan QR, input manual) memicu popup koneksi.
 - Reservasi: catch jaringan saat muat data, submit reservasi, upload bukti DP, dan cek status memicu popup; error muat jadi dialog.
-- Dokumen: PRD PBI-9.5 + catatan, ARCHITECTURE §9. Graphify diperbarui.
+- Dokumen: PRD PBI-9.5 + catatan, ARCHITECTURE Â§9. Graphify diperbarui.
 
 ## Hasil verifikasi
 - `npx eslint --quiet` pada 10 file yang diubah: bersih.
-- `npx tsc --noEmit`: hanya 1 error pribadi (`src/test/unit/app/actions/dashboard.test.ts:38` — `getStaleOrders` tidak diekspor), sudah ada sebelum perubahan ini.
+- `npx tsc --noEmit`: hanya 1 error pribadi (`src/test/unit/app/actions/dashboard.test.ts:38` â€” `getStaleOrders` tidak diekspor), sudah ada sebelum perubahan ini.
 - Belum dijalankan: build (dev server user kemungkinan aktif).
 
 ## Berikutnya
-- Verifikasi manual di browser: matikan Wi-Fi → popup muncul di dashboard tiap role, customer, dan reservasi.
+- Verifikasi manual di browser: matikan Wi-Fi â†’ popup muncul di dashboard tiap role, customer, dan reservasi.
 ---
 
 # PROGRESS - Sesi 2026-11-17 (Skeleton dashboard per role)
@@ -233,7 +256,7 @@
 > Menyamakan ketentuan skeleton dashboard untuk role selain OWNER (CASHIER / WAITER / KITCHEN).
 
 ## Selesai
-- `src/app/dashboard/loading.tsx`: `await auth()` + preset per role — judul teks asli (`Dashboard Owner` / `Dashboard Kasir` / `Dashboard Waiter` / `Dashboard Kitchen`), stat card 4/3/3/3, chart card 4/2/2/0 sesuai konten asli tiap role. Fallback `owner` bila sesi gagal dibaca.
+- `src/app/dashboard/loading.tsx`: `await auth()` + preset per role â€” judul teks asli (`Dashboard Owner` / `Dashboard Kasir` / `Dashboard Waiter` / `Dashboard Kitchen`), stat card 4/3/3/3, chart card 4/2/2/0 sesuai konten asli tiap role. Fallback `owner` bila sesi gagal dibaca.
 - Skeleton waiter disesuaikan dengan kartu asli: 3 kartu stat berjudul teks asli + placeholder ikon, chart `Pesanan Per Jam` `h-48`, chart `Status Antar Item` pie `h-24 w-24` + legenda.
 - Loading internal kasir tidak lagi menghilangkan judul: `Kelola Kasir`, `Buat Pesanan Baru`, `Pembayaran` dirender teks asli lewat `PageTitle` (`kasir/page.tsx`, `kasir/pesanan-baru/page.tsx`, `kasir/pesanan-baru/[id]/page.tsx`).
 - `src/app/dashboard/page.tsx`: perbaikan judul role `kitchen` (sebelumnya tampil "Dashboard Waiter").
@@ -255,7 +278,7 @@
 - Teks "Memuat..." di halaman & komponen OWNER diganti skeleton (logging, users, meja, shift, stok-bahan, pesanan, voucher, ShiftKasirPanel, notifikasi).
 - `page-loader.tsx` dihapus, diganti `skeleton.tsx` + `page-skeleton.tsx`.
 - Fix error Prisma: `getLogs()` hanya query enum `JenisAksiLog` yang valid; `getPesananForDashboard()` memfilter relasi meja ke enum `StatusMeja` yang valid.
-- Data DB usang dibersihkan: meja K003 `dipesan` → `kosong` (tidak ada pesanan aktif). Sisa log reservasi lama masih disembunyikan filter.
+- Data DB usang dibersihkan: meja K003 `dipesan` â†’ `kosong` (tidak ada pesanan aktif). Sisa log reservasi lama masih disembunyikan filter.
 - `.opencode/plan/SKELETON_PLAN.md`: rencana, aturan judul, klasifikasi route, dan status implementasi.
 - `.gitignore`: abaikan `playwright/.auth/` dan `playwright-report/` (mengandung session/auth state).
 
@@ -279,7 +302,7 @@
 > Menyimpan 5 test case operasi database ke file terpisah + menjelaskan konsep dasar testing.
 
 ## Selesai
-- File baru latihan: `src/test/unit/app/actions/meja-operasi.test.ts` (102 baris) — 5 test case operasi DB (getMeja x2, createMeja x2 + it.each, kosongkanMeja x1).
+- File baru latihan: `src/test/unit/app/actions/meja-operasi.test.ts` (102 baris) â€” 5 test case operasi DB (getMeja x2, createMeja x2 + it.each, kosongkanMeja x1).
 - Konsep dijelaskan: `describe`, `it`, `expect`, `.mockResolvedValue/Once`, `beforeEach/afterEach`, `vi.mock/hoisted`.
 
 ## Hasil verifikasi
@@ -314,16 +337,16 @@
 
 # PROGRESS - Sesi 2026-11-07 (Whitebox: rencana ke depan + commit unit test S0-S6)
 
-> Menyimpan item-item testing yang masih pending sebagai rencana di WHITEBOX_TESTING_PLAN (§8.5), lalu commit unit testing whitebox yang sudah selesai ke branch baru.
+> Menyimpan item-item testing yang masih pending sebagai rencana di WHITEBOX_TESTING_PLAN (Â§8.5), lalu commit unit testing whitebox yang sudah selesai ke branch baru.
 
 ## Selesai
-- §8.5 WHITEBOX_TESTING_PLAN: item component test React (jsdom belum terpasang), E2E Playwright (out of scope), load/performance (PBI-9.3), integration test DB nyata (butuh Supabase test + `.env.test`), CI/CD (Todo) disimpan sebagai rencana penting ke depan.
+- Â§8.5 WHITEBOX_TESTING_PLAN: item component test React (jsdom belum terpasang), E2E Playwright (out of scope), load/performance (PBI-9.3), integration test DB nyata (butuh Supabase test + `.env.test`), CI/CD (Todo) disimpan sebagai rencana penting ke depan.
 
 ## Hasil verifikasi
 - `npx vitest run`: 35 file passed / 1 skipped, 660 passed / 1 skipped (661).
 
 ## Catatan
-- Unit testing S0-S6 sudah selesai; item §8.5 ditunda ke depan.
+- Unit testing S0-S6 sudah selesai; item Â§8.5 ditunda ke depan.
 
 ## Berikutnya
 - (Opsional) Supabase project baru + `.env.test` -> jalankan integration test.
@@ -336,7 +359,7 @@
 > Melanjutkan backlog coverage S1-S3 dari `.opencode/plan/WHITEBOX_TESTING_PLAN.md`. Commit belum dibuat.
 
 ## Selesai
-- S1: file baru `src/test/unit/lib/auth.test.ts` (18 test) — `authorize` (kredensial kosong, user tidak ada/nonaktif, password salah, sukses + deviceId, P1001/DatabaseNotReachable -> `DATABASE_ERROR`, error lain diteruskan), `jwt` (simpan user, `takenOver` saat versi beda, catat aktivitas, id non-angka, versi non-angka), `session` (mapping + default + token null).
+- S1: file baru `src/test/unit/lib/auth.test.ts` (18 test) â€” `authorize` (kredensial kosong, user tidak ada/nonaktif, password salah, sukses + deviceId, P1001/DatabaseNotReachable -> `DATABASE_ERROR`, error lain diteruskan), `jwt` (simpan user, `takenOver` saat versi beda, catat aktivitas, id non-angka, versi non-angka), `session` (mapping + default + token null).
 - S2: `pesanan.test.ts` +13 fungsi (menu customer, dashboard, pembayaran, checkout, status customer, konfirmasi, cancel expired, pindah meja, update nama, dll).
 - S3: `shift.test.ts` + `getShiftAktif`, `getRiwayatShift`, `getSisaPesanan`, `getDaftarKasir` sukses, `getDaftarKasirLengkap`.
 - UI report `src/app/dashboard/testing/report.ts`: status S1-S3 -> `selesai` dengan angka coverage aktual.
@@ -369,7 +392,7 @@
 - S3: `kasir.test.ts`, `shift.test.ts`, `lib/{shift,jadwal,fee,print-struk}.test.ts` (total 236 test saat itu).
 - S4: `refund.test.ts`, `notifikasi.test.ts`, `dashboard.test.ts`, `laporan.test.ts`, `stok-bahan.test.ts`, `lib/export-laporan.test.ts`.
 - S5: `users.test.ts`, `meja.test.ts`, `voucher.test.ts`, `logs.test.ts`, perluasan `menu.test.ts` (CRUD menu & kategori), plus `lib/log.test.ts`, `menu-foto.test.ts`.
-- Tambahan S6: `lib/stok.test.ts` (7 test) — agregasi resep, clamp stok 0, status `tersedia/menipis/habis`, filter `tipe: dapur` + `deletedAt: null`, idempotensi `stokDeducted`.
+- Tambahan S6: `lib/stok.test.ts` (7 test) â€” agregasi resep, clamp stok 0, status `tersedia/menipis/habis`, filter `tipe: dapur` + `deletedAt: null`, idempotensi `stokDeducted`.
 - Helper `fixtures.ts`: `kategoriMenuFixture` + `deletedAt` (untuk uji restore soft-delete).
 - Perbaikan type: `lokasi: 'dapur'` -> `'cafe'` di `menu.test.ts`; `waiterUsername` ditambahkan pada fixture `ItemLaporanPesanan` di `export-laporan.test.ts`.
 
@@ -377,17 +400,17 @@
 - `npx vitest run`: **27 file, 526 test passed**; stabil pada 3x run berturut-turut (termasuk run coverage).
 - `npx tsc --noEmit`: bersih (0 error).
 - `npm run lint -- --quiet`: **0 error, 40 warning** (semua pre-existing di kode aplikasi/plugin, bukan file test).
-- `npm run test:coverage`: lolos gate global — statement **76,01%**, branch **63,89%**, function **79,55%**, line **77,38%** (threshold 70/60/70/70).
+- `npm run test:coverage`: lolos gate global â€” statement **76,01%**, branch **63,89%**, function **79,55%**, line **77,38%** (threshold 70/60/70/70).
 - Coverage per area: `src/lib/stok.ts` 96,29% stmt / 94,44% branch; `export-laporan.ts` 100% stmt/line; `menu.ts` 99,09%, `users.ts` 92,85%, `laporan.ts` 86,03%.
 - Waiver coverage (belum jadi target iterasi): `kasir.ts` 31,73%, `pesanan.ts` 54,48%, `shift.ts` 68,18%; lib dengan 0% karena butuh boundary eksternal/DOM: `auth.ts`, `pusher.ts`, `email.ts`, `catatan-item.ts`, `kategori-icon.ts`.
 
 ## Catatan
 - Seluruh test tetap **unit test**: Prisma/auth/Pusher/`revalidatePath`/`next/headers` di-mock; **tidak ada akses DB/network nyata**.
-- Integration test (Prisma nyata + rollback) hanya **direncanakan** di `WHITEBOX_TESTING_PLAN.md` §8.4; belum diimplementasikan.
+- Integration test (Prisma nyata + rollback) hanya **direncanakan** di `WHITEBOX_TESTING_PLAN.md` Â§8.4; belum diimplementasikan.
 - Perubahan WIP lain di working tree tidak disentuh.
 
 ## Berikutnya
-- (Opsional) Implementasi integration test sesuai §8.4 setelah test DB terisolasi tersedia.
+- (Opsional) Implementasi integration test sesuai Â§8.4 setelah test DB terisolasi tersedia.
 - Commit bila diminta user (usulan: `test(whitebox): selesaikan unit test S3-S6 + coverage gate`).
 
 ---
@@ -534,7 +557,7 @@
 
 ## SELESAI
 
-- **Penandaan meja ber-token QR**: `src/app/dashboard/meja/page.tsx` kini menampilkan mark di kolom QR (badge `Dipesan`/`Terpakai` saat `statusMeja` bukan `kosong`) dan dialog QR menampilkan badge status + frame berwarna (hijau `kosong` → merah `terpakai` / amber `dipesan`) serta info reservasi aktif (`kodeReservasi`, nama pelanggan, jumlah orang, kedatangan).
+- **Penandaan meja ber-token QR**: `src/app/dashboard/meja/page.tsx` kini menampilkan mark di kolom QR (badge `Dipesan`/`Terpakai` saat `statusMeja` bukan `kosong`) dan dialog QR menampilkan badge status + frame berwarna (hijau `kosong` â†’ merah `terpakai` / amber `dipesan`) serta info reservasi aktif (`kodeReservasi`, nama pelanggan, jumlah orang, kedatangan).
 - **Server**: `getMeja` di `src/app/actions/meja.ts` mengembalikan `reservasiAktif` terbaru per meja (dari reservasi `menunggu_kedatangan` / `dikonfirmasi`).
 - **Header reservasi** kini tampil di tengah: `/dashboard/reservasi` (judul + tombol), `/reservasi/[kodeAkses]` ("Reservasi Meja", tombol kembali tetap kiri), dan `/reservasi/status` ("Cek Status Reservasi", tombol kembali tetap kiri).
 
@@ -578,21 +601,21 @@
 
 ## SELESAI
 
-- **Jadwal reservasi tetap**: `src/lib/reservasi-jadwal.ts` berisi konstanta 13:00–21:00, kedatangan terakhir 20:30, slot 30 menit, maksimal 7 hari, serta helper `validasiWaktuKedatangan`, `hitungBatasKonfirmasi`, `periodeJam`, `formatMenit`, `SLOT_RESERVASI`.
+- **Jadwal reservasi tetap**: `src/lib/reservasi-jadwal.ts` berisi konstanta 13:00â€“21:00, kedatangan terakhir 20:30, slot 30 menit, maksimal 7 hari, serta helper `validasiWaktuKedatangan`, `hitungBatasKonfirmasi`, `periodeJam`, `formatMenit`, `SLOT_RESERVASI`.
 - **Cap konfirmasi DP**: `batasKonfirmasi = min(kedatangan + expiry, jam tutup 21:00)` diterapkan di reservasi customer dan offline.
 - **Reservasi customer**: `src/app/actions/reservasi-customer.ts` memakai helper jadwal; `src/app/reservasi/[tokenMeja]/page.tsx` memakai slot 30 menit, tab sesi Siang/Sore/Malam, validasi terpusat, dan teks kebijakan cap 21:00.
 - **Mobile footer**: action bar customer dinaikkan (`bottom-14 sm:bottom-9`) agar tombol Lanjut tidak menutupi footer yang bisa wrap 2 baris di HP.
 - **Reservasi offline**: `src/app/actions/reservasi.ts` memvalidasi jam operasional dan memakai cap yang sama.
-- **Test**: `src/lib/reservasi-jadwal.test.ts` — 10 test lulus (slot, periode, validasi, cap).
-- **Verifikasi**: `npx eslint` file terkait → 0 error (2 warning pre-existing di halaman customer); `npx tsc --noEmit` → hanya error stale `.next/types/validator.ts` untuk halaman `testing` yang sudah dihapus.
-- **Dokumen rencana owner**: `.opencode/plan/RESERVASI_PLAN.md` §8 ditambahkan (status RENCANA, belum diimplementasi). Implementasi owner settings yang sempat dibuat sudah dikembalikan seluruhnya.
+- **Test**: `src/lib/reservasi-jadwal.test.ts` â€” 10 test lulus (slot, periode, validasi, cap).
+- **Verifikasi**: `npx eslint` file terkait â†’ 0 error (2 warning pre-existing di halaman customer); `npx tsc --noEmit` â†’ hanya error stale `.next/types/validator.ts` untuk halaman `testing` yang sudah dihapus.
+- **Dokumen rencana owner**: `.opencode/plan/RESERVASI_PLAN.md` Â§8 ditambahkan (status RENCANA, belum diimplementasi). Implementasi owner settings yang sempat dibuat sudah dikembalikan seluruhnya.
 - **PRD**: catatan PBI-7.1 diperbarui dengan jadwal tetap + cap DP.
 
 ## BELUM
 
-- Implementasi pengaturan jam oleh owner (menunggu persetujuan rencana §8).
+- Implementasi pengaturan jam oleh owner (menunggu persetujuan rencana Â§8).
 - Update `graph:update` setelah perubahan sesi ini.
-- Uji manual E2E: slot customer 13:00–20:30, tolak slot di luar jam, cap DP 21:00, reservasi offline di luar jam ditolak.
+- Uji manual E2E: slot customer 13:00â€“20:30, tolak slot di luar jam, cap DP 21:00, reservasi offline di luar jam ditolak.
 - Commit/PR (belum diminta user).
 
 # PROGRESS - Sesi 2026-11-15 (Refund & Polish Reservasi)
@@ -624,7 +647,7 @@
 
 > Branch `feat/reservasi`, di atas `origin/develop` `08fb1be`. Commit belum dibuat (menunggu instruksi user).
 
-## ✅ SELESAI
+## âœ… SELESAI
 
 - Fast-forward merge `origin/develop` (`2e0226f..08fb1be`); WIP reservasi lama di stash/backup diterapkan ulang.
 - Schema: `StatusReservasi`, model `Reservasi` + `DetailReservasi`, `StatusMeja.dipesan`, 4 aksi log reservasi, relasi lawan di `Users`/`Meja`/`Menu`/`Pesanan`.
@@ -632,13 +655,13 @@
 - `src/app/actions/reservasi.ts`: create/get/confirm/cancel/expire/getMeja, type-safe, validasi `stokManual`, transaksi, log, Pusher.
 - `src/app/dashboard/reservasi/page.tsx`: daftar/filter/cari, form reservasi + pre-order, konfirmasi/batal, auto-expire saat load.
 - Integrasi: sidebar (owner/cashier/waiter), proxy guard, tipe `StatusMeja`, log, halaman meja (label/filter/aksi), `deleteMeja` + `kosongkanMeja`.
-- Fix bug pre-existing `src/components/ui/switch.tsx`: `cn` import `"cn"` → `"@/lib/utils"`.
+- Fix bug pre-existing `src/components/ui/switch.tsx`: `cn` import `"cn"` â†’ `"@/lib/utils"`.
 - Verifikasi: `npx tsc --noEmit` 0 error; `npm run lint -- --quiet` 0 error; `npm run build` sukses (route `/dashboard/reservasi` terbentuk).
-- Dokumentasi: `.opencode/plan/RESERVASI_PLAN.md`, `.opencode/RESERVASI_IMPLEMENTATION.md`; PRD PBI-7.1 → Done.
-- Fix error `npm run graph:update`: install CLI `graphifyy` 0.9.102 via pip (+ `graphifyy[sql]`), lalu update graph berhasil — **2712 nodes, 4326 edges, 189 communities**. Graphify juga me-refresh `.opencode/plugins/graphify.js` + `.opencode/opencode.json` untuk kompatibilitas OpenCode 2.
+- Dokumentasi: `.opencode/plan/RESERVASI_PLAN.md`, `.opencode/RESERVASI_IMPLEMENTATION.md`; PRD PBI-7.1 â†’ Done.
+- Fix error `npm run graph:update`: install CLI `graphifyy` 0.9.102 via pip (+ `graphifyy[sql]`), lalu update graph berhasil â€” **2712 nodes, 4326 edges, 189 communities**. Graphify juga me-refresh `.opencode/plugins/graphify.js` + `.opencode/opencode.json` untuk kompatibilitas OpenCode 2.
 - `.next` dibersihkan setelah build; dev server dihentikan sementara dan perlu dijalankan ulang user.
 
-## ⏳ BELUM
+## â³ BELUM
 
 - Uji manual end-to-end (lihat checklist di `RESERVASI_IMPLEMENTATION.md`).
 - Commit/PR (belum diminta user).
@@ -650,31 +673,31 @@
 
 > Lanjutan penyelesaian checklist sesi sebelumnya. Commit belum dibuat (menunggu instruksi user).
 
-## ✅ SELESAI (verifikasi & pembersihan)
+## âœ… SELESAI (verifikasi & pembersihan)
 
-- `npx vitest run src/proxy.test.ts` → 8/8 passed.
-- `npx tsc --noEmit` → bersih (0 error).
-- `npm run lint` → 0 error, 40 warning; semua warning pre-existing (bukan dari perubahan sesi ini).
+- `npx vitest run src/proxy.test.ts` â†’ 8/8 passed.
+- `npx tsc --noEmit` â†’ bersih (0 error).
+- `npm run lint` â†’ 0 error, 40 warning; semua warning pre-existing (bukan dari perubahan sesi ini).
 - Warning `stok-bahan.ts` `'tipe' is defined but never used` **pre-existing** (commit `ec915acd`, 2026-10-28). Diperbaiki: parameter `tipe` dihapus dari `resetAllStokBahan()` (dialog memang "Hapus Semua") + caller `page.tsx`.
-- File demo `src/components/layout/notifikasi-contoh.ts` **dihapus** dan wiring `CONTOH_NOTIFIKASI` dilepas dari `StaleNotificationBell.tsx` (sesuai CONVENTIONS §5: dilarang file `*-contoh.ts` di `src/`).
+- File demo `src/components/layout/notifikasi-contoh.ts` **dihapus** dan wiring `CONTOH_NOTIFIKASI` dilepas dari `StaleNotificationBell.tsx` (sesuai CONVENTIONS Â§5: dilarang file `*-contoh.ts` di `src/`).
 - `LogoutButton.tsx` dipertahankan (komponen nyata: dialog konfirmasi logout).
 - BOM + missing newline pada `src/app/actions/notifikasi.ts` diperbaiki.
 - `npm run graph:update` dijalankan (tanpa snapshot harian). Statistik terakhir: **2644 nodes, 4032 edges, 164 communities**.
 
-## 🧹 Rampingkan graphify (2026-11-04)
+## ðŸ§¹ Rampingkan graphify (2026-11-04)
 
-- Hapus **20 folder snapshot harian** `graphify-out/20YYYY-MM-DD/` (~32,1 MB) — informasi tetap ada di `graphify-out/` umum + riwayat git.
+- Hapus **20 folder snapshot harian** `graphify-out/20YYYY-MM-DD/` (~32,1 MB) â€” informasi tetap ada di `graphify-out/` umum + riwayat git.
 - Tambah `graphify-out/20*/` ke `.gitignore` agar snapshot harian tidak ikut ter-commit lagi.
 - Tambah script `npm run graph:update` di `package.json` yang menjalankan `graphify update .` dengan `GRAPHIFY_NO_BACKUP=1` (cross-shell PowerShell/Git Bash) sehingga tidak membuat folder tanggal baru.
 - `AGENTS.md` diperbarui: gunakan `npm run graph:update`, bukan `graphify update .` polos.
 - `AGENTS.md` SESSION STARTUP ditambah langkah **6**: jalankan `npm run graph:update` lalu cari kode lewat `graphify query/path/explain` (bukan `rg`/`grep` untuk eksplorasi umum).
-- Tambah bagian **"Aturan Hemat Token (WAJIB)"** di `AGENTS.md`: larangan baca `graph.json`/`graph.html`/`manifest.json`, `git diff --stat` dulu, query `--budget 400` + `context_filter=['call']`, `rg -n ... -m 5` lalu baca ±15 baris, `read` pakai `offset`/`limit`, `npm run lint -- --quiet`, dokumen startup dibaca sekali per sesi.
+- Tambah bagian **"Aturan Hemat Token (WAJIB)"** di `AGENTS.md`: larangan baca `graph.json`/`graph.html`/`manifest.json`, `git diff --stat` dulu, query `--budget 400` + `context_filter=['call']`, `rg -n ... -m 5` lalu baca Â±15 baris, `read` pakai `offset`/`limit`, `npm run lint -- --quiet`, dokumen startup dibaca sekali per sesi.
 - Hasil update terakhir: 2644 nodes, 4032 edges, 164 communities; hanya `graphify-out/` umum yang berubah.
 
-## ⏳ BELUM / MENUNGGU KEPUTUSAN
+## â³ BELUM / MENUNGGU KEPUTUSAN
 
-- **WIP fitur notifikasi dashboard** — `src/app/actions/notifikasi.ts`, `src/components/layout/StaleNotificationBell.tsx`, `src/components/layout/Header.tsx`, `src/components/layout/LogoutButton.tsx` masih uncommitted; perlu keputusan user apakah masuk commit atau ditunda.
-- **Perubahan siap commit (ramping graphify + cleanup)** — `.gitignore`, `package.json`, `AGENTS.md`, `graphify-out/` umum, `PROGRESS.md`, hapus 20 folder snapshot + `src/lib/resep.ts`, `src/proxy.ts`/`src/proxy.test.ts`, `src/app/actions/stok-bahan.ts`, `src/app/dashboard/stok-bahan/page.tsx`.
+- **WIP fitur notifikasi dashboard** â€” `src/app/actions/notifikasi.ts`, `src/components/layout/StaleNotificationBell.tsx`, `src/components/layout/Header.tsx`, `src/components/layout/LogoutButton.tsx` masih uncommitted; perlu keputusan user apakah masuk commit atau ditunda.
+- **Perubahan siap commit (ramping graphify + cleanup)** â€” `.gitignore`, `package.json`, `AGENTS.md`, `graphify-out/` umum, `PROGRESS.md`, hapus 20 folder snapshot + `src/lib/resep.ts`, `src/proxy.ts`/`src/proxy.test.ts`, `src/app/actions/stok-bahan.ts`, `src/app/dashboard/stok-bahan/page.tsx`.
 - **Commit belum dibuat** (menunggu instruksi eksplisit user). Usulan pesan: `chore(graphify): rampingkan snapshot harian + aturan hemat token`.
 
 ---
@@ -683,14 +706,14 @@
 
 > Catatan progres pekerjaan. Lanjutkan dari bagian "BELUM SELESAI" di bawah.
 
-## ✅ SELESAI
+## âœ… SELESAI
 
-### 1. Teks "Coret item" → "Tandai item"
+### 1. Teks "Coret item" â†’ "Tandai item"
 - Sudah terverifikasi: kode sudah memakai **"Tandai Item"** di `src/app/dashboard/pesanan/page.tsx` (baris ~547 & ~899). Tidak perlu diubah.
 
 ### 2. Fix bug checkbox waiter
 - `src/app/dashboard/pesanan/page.tsx`:
-  - `toggleItemCheck` diperbaiki: state diambil dari `checkedMap` saat ini (bukan toggle buta) → tidak ada race condition saat klik cepat.
+  - `toggleItemCheck` diperbaiki: state diambil dari `checkedMap` saat ini (bukan toggle buta) â†’ tidak ada race condition saat klik cepat.
   - Ganti `<input type="checkbox">` native (yang `pointer-events-none`) dengan **shadcn/ui `<Checkbox>`** yang proper & bisa diklik, warna `chart-5` saat tercentang.
 
 ### 3. Delay navigasi halaman (loading.tsx)
@@ -708,24 +731,24 @@
 - Sudah ada di `src/components/ui/page-loader.tsx` (spinner + overlay). Dipakai semua `loading.tsx`. **Tidak diubah.**
 
 ### 6. Responsive HP & tablet
-- Customer menu grid: `grid-cols-3` → `grid-cols-2 sm:grid-cols-3`
+- Customer menu grid: `grid-cols-3` â†’ `grid-cols-2 sm:grid-cols-3`
 - Login card: `max-w-md sm:max-w-2xl`
 - Pesanan page: tabel riwayat `overflow-x-auto` + kolom disembunyikan di mobile (Pelanggan/Items/Waktu), stat cards responsive, modal `max-w-[95vw] sm:max-w-2xl`
 - **CATATAN**: Header (judul + tab buttons) di pesanan & kasir page **DIKEMBALIKAN ke ukuran semula** (`text-2xl`, `size="lg" text-base px-6`) atas permintaan user.
 
 ### 7. Icon logout nempel ke kanan
-- `src/components/layout/Header.tsx`: `grid grid-cols-3` → `flex items-center justify-between w-full`
+- `src/components/layout/Header.tsx`: `grid grid-cols-3` â†’ `flex items-center justify-between w-full`
 - `src/components/layout/DashboardClient.tsx`: padding header `px-4 md:px-6` (dikembalikan, ada margin kanan-kiri)
 - Tombol logout diberi `mr-1` agar tidak terlalu nempel.
 
 ### 8. Optimasi delay >5 detik
 - `src/app/actions/dashboard.ts` `getDashboardStats`:
-  - `findMany` → `count` + `aggregate` (query di DB, jauh lebih cepat)
+  - `findMany` â†’ `count` + `aggregate` (query di DB, jauh lebih cepat)
 - `src/app/actions/kasir.ts` `getPesananBelumBayar`:
   - Ditambahkan `take: 50` limit (dipanggil polling tiap 5 detik)
 
 ### 9. Animasi loading di loading state lokal
-- Diganti text polos "Memuat..." → spinner emerald berputar di:
+- Diganti text polos "Memuat..." â†’ spinner emerald berputar di:
   - `pesanan/page.tsx` (loading utama + 2 modal detail)
   - `pesanan/[id]/page.tsx`
   - `menu/page.tsx`, `meja/page.tsx`, `users/page.tsx`, `logging/page.tsx` (spinner kecil di tabel)
@@ -733,18 +756,18 @@
   - `(customer)/[tokenMeja]/page.tsx` (loading menu)
 - Kasir page & customer pesanan/checkout sudah pakai `Loader2` (tidak diubah).
 
-## ⏳ BELUM SELESAI
+## â³ BELUM SELESAI
 
 ### A. Optimasi laporan (belum dikerjakan)
 - `src/app/actions/laporan.ts` `getLaporanAll` / `getLaporanBanding`:
-  - Menjalankan 7 query laporan sekaligus (`Promise.all`) — bisa lambat jika data banyak.
+  - Menjalankan 7 query laporan sekaligus (`Promise.all`) â€” bisa lambat jika data banyak.
   - Perlu dicek apakah ada `findMany` tanpa limit yang bisa dioptimalkan.
 
 ### B. Verifikasi (belum dijalankan)
 - `npm run lint` dan `npm run build` belum dijalankan setelah semua perubahan.
-- Catatan: error `no-explicit-any` di `kasir/page.tsx` (baris 205, 304, 946) & warning di `pesanan/page.tsx` (Link, jumlahLunas, handleUpdateStatus) **sudah ada sebelum sesi ini** — bukan dari perubahan kita.
+- Catatan: error `no-explicit-any` di `kasir/page.tsx` (baris 205, 304, 946) & warning di `pesanan/page.tsx` (Link, jumlahLunas, handleUpdateStatus) **sudah ada sebelum sesi ini** â€” bukan dari perubahan kita.
 
-## 📁 File yang Diubah (sesi ini)
+## ðŸ“ File yang Diubah (sesi ini)
 - `src/app/dashboard/pesanan/page.tsx` (checkbox, responsive, loading)
 - `src/app/dashboard/kasir/page.tsx` (responsive, take:50 di action)
 - `src/app/actions/dashboard.ts` (optimasi stats)
@@ -760,7 +783,7 @@
 - `src/app/dashboard/page.tsx` (heading)
 - `src/app/dashboard/{pesanan,kasir,menu,meja,users,laporan,logging}/loading.tsx` (baru)
 
-## 🔜 Langkah Besok
+## ðŸ”œ Langkah Besok
 1. Optimalkan `getLaporanAll` / `getLaporanBanding` di `laporan.ts` jika ada query berat.
 2. Jalankan `npm run lint` & `npm run build`.
 3. Perbaiki error/warning yang muncul (kalau ada yang baru).
@@ -810,13 +833,13 @@
 ### Follow-up: Meja Bebas selectable
 - Opsi **Meja Bebas** kini bisa dipilih (tombol ria-pressed); sistem otomatis memilih meja kosong dengan kapasitas paling pas (termasuk Tanpa QR), lalu server memvalidasi ulang saat submit.
 - Memilih meja spesifik otomatis mematikan mode bebas; kapasitas input jumlah orang mengikuti meja terbesar saat mode bebas.
-- Header menampilkan `Meja bebas � otomatis Meja X` dan validasi memberi pesan jelas bila tak ada meja yang cukup.
+- Header menampilkan `Meja bebas ï¿½ otomatis Meja X` dan validasi memberi pesan jelas bila tak ada meja yang cukup.
 - Verifikasi: eslint 0 error (2 warning lama).
 - Panel keranjang desktop digeser lebih turun (`top-[9rem]`) dan hanya menampilkan maksimal 5 item; tombol `Lihat N menu lain` / `Sembunyikan menu lain` untuk membuka sisanya.
 - Panel keranjang desktop digeser lebih turun lagi (`top-[11rem]`, list `max-h-[calc(100vh-20rem)]`); batas 5 item + tombol lihat menu lain juga diterapkan di sheet mobile.
 - Meja Bebas tidak lagi dibatasi kapasitas satu meja: input jumlah orang bebas, sistem memilih meja terbesar yang kosong, dan server melewati cek kapasitas saat `mejaBebas` true (catatan reservasi otomatis ditandai `Meja bebas (resto pilihkan)`).
 
-## 🎙️ Voice Order + SPK (F1-F5)
+## ðŸŽ™ï¸ Voice Order + SPK (F1-F5)
 - F1-F3 selesai: tokenizer/CBF, item-CF + `npm run seed:similarity`, endpoint `POST /api/rekomendasi` dengan Gemini NLU, fallback leksikon, rate limit `voice`, dan scoring hybrid 60/30/10.
 - F4 selesai: `src/hooks/use-voice-input.ts`, `src/components/customer/voice-order-sheet.tsx`, tombol mic di kiosk customer, tambah rekomendasi ke keranjang.
 - F5 selesai:
@@ -835,7 +858,7 @@
 - `npm run graph:update` sudah dijalankan setelah perubahan cron.
 - Migrasi scheduler (2026-12-08): Vercel cron dihapus total dari `vercel.json`. `/api/cron` dijadwalkan cron-job.org tiap 5 menit dan `/api/cron/similarity` tiap 60 menit, dengan header `Authorization: Bearer <CRON_SECRET>`. Route cron memakai eksekusi per-tugas yang tidak saling menggagalkan, `maxDuration = 30`, dan mengembalikan 500 jika ada tugas gagal agar notifikasi cron-job.org terpicu. Batas hari kini 00:00 WIB via `src/lib/waktu.ts` (`awalHariJakarta`) yang dipakai route cron dan `awalHari()` notifikasi. Rencana: `.opencode/plan/CRON_JOB_ORG_PLAN.md`.
 
-## 🏷️ Rekomendasi 8/Tampil 4 + Statistik + Detail Menu Berbasis Tag
+## ðŸ·ï¸ Rekomendasi 8/Tampil 4 + Statistik + Detail Menu Berbasis Tag
 - Schema: `Menu.detailMenu`, model `TagMenu` + `MenuTag`, enum `JenisTagMenu`; migration additive `20261129000000_tambah_tag_detail_menu` dengan seed tag (additive, tanpa DELETE/reset).
 - Backend: CRUD tag OWNER + `getTagMenus`, validasi tag aktif, write `tagIds`/`detailMenu` dalam transaksi create/update menu; customer data mengembalikan tag & detail.
 - Mesin: `tagIds` (maks 10) divalidasi, CBF membaca `tag:<slug>` + `detailMenu` + nama tag, `topN=8`, `alasanSingkat` deterministik, `statistik` rata-rata CBF/CF/Stok + 8 bar skor.
@@ -854,10 +877,10 @@
 - `createTagMenu`/`updateTagMenu` kini menolak duplikat nama/slug (aktif maupun nonaktif) dengan pesan jelas, mencegah error unique constraint `TagMenu.slug`.
 - Tab Menu / Tag Menu / Voucher kini punya penanda aktif yang jelas (putih, bayangan, teks oranye); Voucher langsung menampilkan tabel saat tab dibuka (kartu ringkasan dipindah menjadi ringkasan ringkas di baris pencarian).
 - Rencana lengkap: `.opencode/plan/REKOMENDASI_TAG_PLAN.md`.
-- Uji live saat dev server aktif: `GET /api/cron/similarity` → 200 (28 menu, 52 pasangan, tersimpan); `POST /api/rekomendasi` → 200 (mood `panas`, 4 rekomendasi).
+- Uji live saat dev server aktif: `GET /api/cron/similarity` â†’ 200 (28 menu, 52 pasangan, tersimpan); `POST /api/rekomendasi` â†’ 200 (mood `panas`, 4 rekomendasi).
 - Belum: uji manual precision@4 dengan data pesanan nyata.
 
-## 2026-11-30 — UI/UX Jadwal & Riwayat Shift
+## 2026-11-30 â€” UI/UX Jadwal & Riwayat Shift
 - Halaman `/dashboard/shift` direkerja: tab menjadi **Jadwal / Riwayat** (owner) dan **Riwayat** (kasir) memakai komponen `Tabs` Radix (navigasi keyboard + `aria` bawaan).
 - Hak akses diselaraskan dengan PRD: OWNER hanya atur jadwal + monitoring, tidak membuka/menutup shift kasir; buka/tutup tetap lewat panel Kasir.
 - `alert`/`confirm`/`prompt` diganti `Dialog`; pesan sukses/error memakai `role="status"`/`role="alert"`.
@@ -868,7 +891,7 @@
 - Dokumen usang `.opencode/AI-PLAN.md` dan `.opencode/AI-RESEARCH.md` dihapus; `.opencode/plan/VOICE_ORDER_PLAN.md` dan `.opencode/plan/REKOMENDASI_TAG_PLAN.md` tetap dipertahankan sebagai spesifikasi SPK aktif.
 - Rencana: `.opencode/plan/SHIFT_UX_PLAN.md`. Verifikasi: `npm run lint -- --quiet` 0 error (44 warning lama), `npx tsc --noEmit` bersih, `npm run graph:update` sukses. `npm run build` sengaja dilewati karena dev server aktif di port 3000 (user memilih commit tanpa build).
 
-## 2026-11-30 — Revisi feedback `/dashboard/shift`
+## 2026-11-30 â€” Revisi feedback `/dashboard/shift`
 - Tab Radix dihapus karena tampil menyamping dan membingungkan. Owner melihat dua bagian berurutan: **Atur jadwal** lalu **Riwayat shift**; kasir hanya **Riwayat shift**.
 - Tombol utama owner menjadi **Tambah jadwal manual**. Dialog memakai placeholder contoh, label jam mulai/selesai, bantuan singkat untuk 24:00, dan penjelasan status slot.
 - `ShiftKasirPanel`: saran uang awal dipindah seluruhnya ke dalam dialog buka shift sebagai pilihan opsional; input utama diberi label **Uang di laci** dan duplikat nominal dihapus.
@@ -887,3 +910,6 @@
 - Serialisasi cache: `KasirPesananItem` dan hasil `getPesananBelumBayar`/`getPesananRiwayatKasir` memakai `createdAt`/`updatedAt` string ISO agar konsisten dengan hasil `cachedJSON` (Date jadi string).
 - Verifikasi akhir: `npx tsc --noEmit` bersih, `npm run lint -- --quiet` 0 error (43 warning), `npx vitest run` 698 passed/1 skipped.
 - Belum: verifikasi manual aplikasi penuh di dev server dan evaluasi hit rate/TTL di produksi.
+
+
+

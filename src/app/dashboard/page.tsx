@@ -5,6 +5,7 @@ import { StatGrid } from "@/components/dashboard/StatGrid"
 import { DashboardCharts } from "@/components/dashboard/DashboardCharts"
 import { DashboardRealtimeRefresh } from "@/components/dashboard/DashboardRealtimeRefresh"
 import { DashboardPage, DashboardPageHeader } from "@/components/ui/dashboard-page"
+import { Reveal } from "@/components/motion/reveal"
 
 export default async function DashboardHome() {
   const session = await auth()
@@ -63,7 +64,9 @@ export default async function DashboardHome() {
         description="Ringkasan operasional hari ini."
       />
       <StatGrid stats={stats} role={role} />
-      <DashboardCharts charts={charts} />
+      <Reveal y={10} delay={0.08}>
+        <DashboardCharts charts={charts} />
+      </Reveal>
       <DashboardRealtimeRefresh />
     </DashboardPage>
   )

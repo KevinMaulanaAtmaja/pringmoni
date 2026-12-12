@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge"
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Skeleton } from "@/components/ui/skeleton"
-import { PageTitle } from "@/components/ui/page-skeleton"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Loader2, Eye, Clock, CheckCircle, SearchX, XCircle, Banknote, CreditCard, Landmark, ArrowRightLeft, Printer, ChevronLeft, ChevronRight, Undo2, ImageIcon } from "lucide-react"
 import { MetodePembayaran, StatusBayar } from "@/types"
 import { getPesananBelumBayar, getPesananRiwayatKasir, prosesPembayaranTunai, batalkanPesananKasir, accPesanan, generateQRISCode, confirmQrisPayment, selesaikanPesananKasir } from "@/app/actions/kasir"
@@ -23,6 +23,8 @@ import { VarianBadge } from "@/components/ui/varian-badge"
 import { ShiftKasirPanel, useShiftAktif } from "@/components/kasir/ShiftKasirPanel"
 import { useOrdersRealtime } from "@/hooks/use-orders-realtime"
 import { DashboardPage, DashboardPageHeader } from "@/components/ui/dashboard-page"
+import { StaggerGroup } from "@/components/motion/stagger-group"
+import { PopIn } from "@/components/motion/pop-in"
 
 const metodeLabels: Record<MetodePembayaran, string> = {
   qris: "QRIS",
@@ -37,10 +39,10 @@ const metodeIcons: Record<MetodePembayaran, React.ReactNode> = {
 }
 
 const statusBayarColors: Record<StatusBayar, string> = {
-  menunggu: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-yellow-300",
-  berhasil: "bg-emerald-100 text-emerald-800 border-emerald-300",
-  dibatalkan: "bg-destructive/10 text-destructive border-red-300",
-  refund: "bg-purple-100 text-purple-800 border-purple-300",
+  menunggu: "border-amber-600/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
+  berhasil: "border-primary/20 bg-primary/10 text-primary",
+  dibatalkan: "border-destructive/30 bg-destructive/10 text-destructive",
+  refund: "border-violet-600/30 bg-violet-500/10 text-violet-700 dark:text-violet-400",
 }
 
 const statusBayarLabels: Record<StatusBayar, string> = {
@@ -51,9 +53,9 @@ const statusBayarLabels: Record<StatusBayar, string> = {
 }
 
 const metodeColors: Record<MetodePembayaran, string> = {
-  qris: "bg-emerald-100 text-emerald-800 border-emerald-300",
-  tunai: "bg-emerald-100 text-emerald-800 border-emerald-300",
-  transfer: "bg-purple-100 text-purple-800 border-purple-300",
+  qris: "border-primary/20 bg-primary/10 text-primary",
+  tunai: "border-primary/20 bg-primary/10 text-primary",
+  transfer: "border-violet-600/30 bg-violet-500/10 text-violet-700 dark:text-violet-400",
 }
 
 interface PesananItem {
@@ -462,40 +464,41 @@ export default function KasirPage() {
 
   if (loading) {
     return (
-      <div className="w-full max-w-6xl mx-auto space-y-6">
-        <PageTitle>Kelola Kasir</PageTitle>
+      <DashboardPage>
+        <DashboardPageHeader title="Kasir" description="Kelola pembayaran pesanan." />
         <div className="flex flex-wrap gap-2">
-          <Skeleton className="h-12 w-44 rounded-lg" />
-          <Skeleton className="h-12 w-44 rounded-lg" />
+          <Skeleton className="h-9 w-36 rounded-md" />
+          <Skeleton className="h-9 w-32 rounded-md" />
         </div>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {[0, 1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="rounded-2xl border-2 p-5 space-y-4">
+            <div key={i} className="rounded-2xl bg-card p-5 ring-1 ring-foreground/10 space-y-4">
               <div className="flex items-start justify-between">
                 <Skeleton className="h-6 w-32" />
                 <Skeleton className="h-6 w-24" />
               </div>
               <Skeleton className="h-4 w-28" />
               <Skeleton className="h-4 w-40" />
-              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-10 w-full" />
             </div>
           ))}
         </div>
-      </div>
+      </DashboardPage>
     )
   }
 
   if (error) {
     return (
-      <div className="max-w-6xl mx-auto p-4">
+      <DashboardPage>
+        <DashboardPageHeader title="Kasir" description="Kelola pembayaran pesanan." />
         <div className="rounded-2xl border border-destructive/20 bg-destructive/5 py-12 text-center text-destructive">
           <XCircle className="w-16 h-16 mx-auto mb-4 text-destructive/70" />
           <p className="text-lg font-medium">Error: {error}</p>
-          <Button size="lg" className="mt-4" onClick={() => { setError(null); fetchData(); }}>
+          <Button className="mt-4" onClick={() => { setError(null); fetchData(); }}>
             Coba Lagi
           </Button>
         </div>
-      </div>
+      </DashboardPage>
     )
   }
 
@@ -506,29 +509,24 @@ export default function KasirPage() {
       {!isOwner && (
         <ShiftKasirPanel onShiftChange={() => { refreshShift(); fetchData(true) }} />
       )}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-2">
-          {!isOwner && (
-            <Button
-              size="lg"
-              variant={activeTab === "belum" ? "default" : "outline"}
-              onClick={() => setActiveTab("belum")}
-              className="text-base px-6"
-            >
-              <Clock className="w-5 h-5 mr-2" />
-              Belum Bayar ({pesananBelum.length})
-            </Button>
-          )}
-          <Button
-            size="lg"
-            variant={activeTab === "riwayat" ? "default" : "outline"}
-            onClick={() => setActiveTab("riwayat")}
-            className="text-base px-6"
-          >
-            <ArrowRightLeft className="w-5 h-5 mr-2" />
-            Riwayat ({pesananRiwayat.length})
-          </Button>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Tabs
+          value={activeTab}
+          onValueChange={(v) => setActiveTab(v as "belum" | "riwayat")}
+        >
+          <TabsList variant="line">
+            {!isOwner && (
+              <TabsTrigger value="belum" className="gap-2">
+                <Clock className="size-4" aria-hidden="true" />
+                Belum Bayar ({pesananBelum.length})
+              </TabsTrigger>
+            )}
+            <TabsTrigger value="riwayat" className="gap-2">
+              <ArrowRightLeft className="size-4" aria-hidden="true" />
+              Riwayat ({pesananRiwayat.length})
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
 
         {/* Filter */}
         <div className="flex items-center gap-2">
@@ -623,9 +621,9 @@ export default function KasirPage() {
         pesananBelumFiltered.length === 0 ? (
           <div className="text-center py-20 text-muted-foreground bg-card rounded-lg border">
             {filterText ? (
-              <SearchX className="w-20 h-20 mx-auto mb-4 text-orange-400" />
+              <SearchX className="w-20 h-20 mx-auto mb-4 text-muted-foreground/60" />
             ) : (
-              <CheckCircle className="w-20 h-20 mx-auto mb-4 text-emerald-400" />
+              <CheckCircle className="w-20 h-20 mx-auto mb-4 text-primary/40" />
             )}
             <p className="text-xl font-medium">
               {filterText ? `Tidak ditemukan "${filterText}"` : "Belum ada pesanan menunggu pembayaran"}
@@ -634,9 +632,9 @@ export default function KasirPage() {
         ) : (
           <>
             <div>
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <StaggerGroup className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
              {paginatedBelum.map((p) => (
-              <div key={p.id} className="bg-card rounded-xl border-2 p-5 hover:shadow-lg transition-shadow flex flex-col">
+              <div key={p.id} data-stagger-item className="rounded-xl border bg-card p-5 ring-1 ring-foreground/5 transition-colors hover:bg-muted/20 flex flex-col">
                 {/* Header */}
                   <div className="flex items-start justify-between mb-4">
                     <div>
@@ -649,24 +647,24 @@ export default function KasirPage() {
                     </div>
                     <div className="flex gap-1 items-start">
                     {isWithinMinutes(p.createdAt, 1) && (
-                      <Badge className="bg-primary text-primary-foreground text-xs px-2 py-0.5">New</Badge>
+                      <Badge className="text-xs px-2 py-0.5">New</Badge>
                     )}
                     {p.statusPembayaran === 'berhasil' && p.statusPesanan === 'menunggu' ? (
-                    <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300 text-sm px-3 py-1.5">
+                    <Badge variant="outline" className={`${statusBayarColors.berhasil} text-sm px-3 py-1.5`}>
                       Sudah Dibayar
                     </Badge>
                   ) : p.metodePembayaran ? (
                     p.jumlahBayar && Number(p.jumlahBayar) > 0 ? (
-                      <Badge className={`${statusBayarColors.menunggu} text-sm px-3 py-1.5`}>
+                      <Badge variant="outline" className={`${statusBayarColors.menunggu} text-sm px-3 py-1.5`}>
                         Menunggu Konfirmasi
                       </Badge>
                     ) : (
-                      <Badge className="bg-amber-500/10 text-amber-700 dark:text-amber-400 border-yellow-300 text-sm px-3 py-1.5">
+                      <Badge variant="outline" className="border-amber-600/30 bg-amber-500/10 text-amber-700 dark:text-amber-400 text-sm px-3 py-1.5">
                         Menunggu
                       </Badge>
                     )
                   ) : (
-                    <Badge className="bg-amber-500/10 text-amber-700 dark:text-amber-400 border-yellow-300 text-sm px-3 py-1.5">
+                    <Badge variant="outline" className={`${statusBayarColors.menunggu} text-sm px-3 py-1.5`}>
                       Belum Bayar
                     </Badge>
                   )}
@@ -759,7 +757,7 @@ export default function KasirPage() {
                 </div>
               </div>
             ))}
-            </div>
+            </StaggerGroup>
             </div>
           <div className="flex items-center justify-center gap-4 pt-2">
             <Button
@@ -799,19 +797,19 @@ export default function KasirPage() {
               </div>
               <div className="bg-card rounded-xl border p-4 text-center">
                 <p className="text-sm text-muted-foreground">Total Pendapatan</p>
-                <p className="text-3xl font-bold text-emerald-700">
+                <p className="text-3xl font-bold text-primary">
                   {formatSingkat(totalPendapatan)}
                 </p>
               </div>
               <div className="bg-card rounded-xl border p-4 text-center">
                 <p className="text-sm text-muted-foreground">QRIS</p>
-                <p className="text-3xl font-bold text-emerald-600">
+                <p className="text-3xl font-bold text-foreground">
                   {jumlahQRIS}
                 </p>
               </div>
               <div className="bg-card rounded-xl border p-4 text-center">
                 <p className="text-sm text-muted-foreground">Tunai</p>
-                <p className="text-3xl font-bold text-emerald-600">
+                <p className="text-3xl font-bold text-foreground">
                   {jumlahTunai}
                 </p>
               </div>
@@ -846,7 +844,7 @@ export default function KasirPage() {
                       <TableCell className="text-sm">{p.nomorMeja}</TableCell>
                       <TableCell className="hidden sm:table-cell">
                         {p.statusPembayaran === 'dibatalkan' ? (
-                          <Badge className="bg-destructive/10 text-destructive border-red-300 text-xs px-2 py-0.5">-</Badge>
+                          <Badge className="bg-destructive/10 text-destructive border-destructive/30 text-xs px-2 py-0.5">-</Badge>
                         ) : p.metodePembayaran ? (
                           <Badge className={`${metodeColors[p.metodePembayaran as MetodePembayaran]} text-xs px-2 py-0.5`}>
                             {metodeLabels[p.metodePembayaran as MetodePembayaran]}
@@ -976,8 +974,8 @@ export default function KasirPage() {
                 </DialogDescription>
               </DialogHeader>
               <div className="text-center py-4">
-                <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <CheckCircle className="w-8 h-8 text-emerald-600" />
+                <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <CheckCircle className="w-8 h-8 text-primary" />
                 </div>
                 <h2 className="text-xl font-bold mb-2">Pembayaran Berhasil!</h2>
                 <p className="text-muted-foreground text-sm mb-4">Pesanan #{selectedPesanan?.id} — Meja {selectedPesanan?.nomorMeja} telah dibayar</p>
@@ -1006,7 +1004,6 @@ export default function KasirPage() {
                         namaPelanggan: selectedPesanan.namaPelanggan,
                       })
                     }}
-                    className="bg-emerald-600 hover:bg-emerald-700"
                   >
                     <Printer className="w-4 h-4 mr-1" />
                     Cetak Struk
@@ -1025,16 +1022,16 @@ export default function KasirPage() {
                 </DialogTitle>
               </DialogHeader>
               <div className="space-y-2">
-                <div className="bg-emerald-50 border-2 border-emerald-200 rounded-xl p-3 text-center">
+                <div className="bg-primary/5 border-2 border-primary/20 rounded-xl p-3 text-center">
                   {selectedMetode === "qris" ? (
-                    <CreditCard className="w-8 h-8 mx-auto text-emerald-600 mb-1" />
+                    <CreditCard className="w-8 h-8 mx-auto text-primary mb-1" />
                   ) : (
-                    <Landmark className="w-8 h-8 mx-auto text-emerald-600 mb-1" />
+                    <Landmark className="w-8 h-8 mx-auto text-primary mb-1" />
                   )}
-                  <p className="text-xl font-bold text-emerald-800">
+                  <p className="text-xl font-bold text-foreground">
                     {selectedPesanan && formatRupiah(getGrandTotal(selectedPesanan, selectedMetode))}
                   </p>
-                  <p className="text-emerald-600 text-xs">Total Tagihan</p>
+                  <p className="text-primary text-xs">Total Tagihan</p>
                 </div>
                 <div className="bg-muted rounded-xl p-3 space-y-1.5 text-sm">
                   <div className="flex justify-between items-center">
@@ -1073,7 +1070,7 @@ export default function KasirPage() {
                 <Button
                   onClick={() => handlePaymentConfirm()}
                   disabled={submitting}
-                  className="text-sm flex-1 bg-emerald-600 hover:bg-emerald-700"
+                  className="text-sm flex-1"
                 >
                   {submitting ? (
                     <Loader2 className="w-4 h-4 mr-1 animate-spin" />
@@ -1093,26 +1090,26 @@ export default function KasirPage() {
               {!(isBayarTunaiFinal && selectedMetode === "tunai") && (
               <>
               {/* Total Display */}
-              <div className="bg-emerald-50 border-2 border-emerald-200 rounded-xl p-3 text-center">
-                <p className="text-xl font-bold text-emerald-800">
+              <div className="bg-primary/5 border-2 border-primary/20 rounded-xl p-3 text-center">
+                <p className="text-xl font-bold text-foreground">
                     {selectedPesanan && formatRupiah(getGrandTotal(selectedPesanan, selectedMetode))}
                 </p>
-                <p className="text-green-600 text-xs">
+                <p className="text-primary text-xs">
                   {selectedPesanan && (selectedPesanan.dpNominal || 0) > 0 ? "Sisa Tagihan (Pelunasan)" : "Total Tagihan"}
                 </p>
               </div>
 
               {selectedPesanan && (selectedPesanan.dpNominal || 0) > 0 && (
-                <div className="bg-emerald-50/90 border border-emerald-200 rounded-lg p-2.5 text-xs text-emerald-800 space-y-1">
+                <div className="bg-primary/5 border border-primary/20 rounded-lg p-2.5 text-xs text-foreground/80 space-y-1">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Total Pre-order / Menu:</span>
                     <span className="font-medium text-foreground">{formatRupiah(selectedPesanan.totalHarga)}</span>
                   </div>
-                  <div className="flex justify-between text-emerald-700">
+                  <div className="flex justify-between text-primary">
                     <span>DP Reservasi (Telah Lunas):</span>
                     <span className="font-semibold">- {formatRupiah(selectedPesanan.dpNominal || 0)}</span>
                   </div>
-                  <div className="flex justify-between font-bold border-t border-emerald-200 pt-1 text-emerald-950">
+                  <div className="flex justify-between font-bold border-t border-primary/20 pt-1 text-foreground">
                     <span>Sisa Yang Harus Dibayar:</span>
                     <span>{formatRupiah(getGrandTotal(selectedPesanan, selectedMetode))}</span>
                   </div>
@@ -1123,7 +1120,7 @@ export default function KasirPage() {
               <div className="space-y-1.5">
                 <p className="text-sm font-semibold">Pilih Metode Pembayaran</p>
                 {selectedPesanan?.metodePembayaran && (
-                  <p className="text-xs text-emerald-600">
+                  <p className="text-xs text-primary">
                     Customer memilih: <strong>{metodeLabels[selectedPesanan.metodePembayaran as MetodePembayaran]}</strong>
                   </p>
                 )}
@@ -1141,7 +1138,7 @@ export default function KasirPage() {
                         onClick={() => setSelectedMetode(metode)}
                         className={`flex flex-col items-center gap-1 p-2.5 rounded-xl border-2 transition-all ${
                           selectedMetode === metode
-                            ? "border-emerald-600 bg-emerald-50 scale-105"
+                            ? "border-primary bg-primary/5 scale-105"
                             : isDisabled
                               ? "border-border bg-muted opacity-50 cursor-not-allowed"
                               : "border-border hover:border-foreground/30"
@@ -1170,12 +1167,14 @@ export default function KasirPage() {
 
               {/* Tunai Input */}
               {isBayarTunaiFinal && selectedMetode === "tunai" ? (
-                <div className="bg-yellow-50 border-2 border-yellow-200 rounded-xl p-4 text-center space-y-2">
-                  <CheckCircle className="w-10 h-10 mx-auto text-yellow-600" />
+                <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 text-center space-y-2">
+                  <PopIn className="mx-auto w-fit">
+                    <CheckCircle className="w-10 h-10 mx-auto text-amber-600" />
+                  </PopIn>
                   <p className="text-base font-bold">Konfirmasi Pembayaran Tunai</p>
                   <div className="bg-card rounded-lg p-3 space-y-1.5 text-left text-sm">
                     {selectedPesanan && (selectedPesanan.dpNominal || 0) > 0 && (
-                      <div className="flex justify-between text-xs text-emerald-700">
+                      <div className="flex justify-between text-xs text-primary">
                         <span>DP Reservasi (Lunas)</span>
                         <span className="font-semibold">- {formatRupiah(selectedPesanan.dpNominal || 0)}</span>
                       </div>
@@ -1188,16 +1187,16 @@ export default function KasirPage() {
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Dibayar</span>
-                      <span className="font-bold text-emerald-700">{formatRupiah(parseFloat(jumlahBayar) || 0)}</span>
+                      <span className="font-bold text-primary">{formatRupiah(parseFloat(jumlahBayar) || 0)}</span>
                     </div>
                     <div className="flex justify-between font-bold border-t pt-1.5">
                       <span>Kembalian</span>
-                      <span className={kembalian >= 0 ? "text-emerald-600" : "text-destructive"}>
+                      <span className={kembalian >= 0 ? "text-primary" : "text-destructive"}>
                         {formatRupiah(kembalian)}
                       </span>
                     </div>
                   </div>
-                  <p className="text-xs text-yellow-700">Pastikan jumlah uang yang diterima sudah sesuai.</p>
+                  <p className="text-xs text-amber-700 dark:text-amber-400">Pastikan jumlah uang yang diterima sudah sesuai.</p>
                 </div>
               ) : selectedMetode === "tunai" && (
                 <div className="space-y-3 bg-card rounded-xl border p-4">
@@ -1227,7 +1226,7 @@ export default function KasirPage() {
                   </div>
                   <div className="bg-muted/30 rounded-xl p-3 space-y-1.5 text-sm divide-y divide-border">
                     {selectedPesanan && (selectedPesanan.dpNominal || 0) > 0 && (
-                      <div className="flex justify-between pb-1 text-xs text-emerald-700">
+                      <div className="flex justify-between pb-1 text-xs text-primary">
                         <span>DP Reservasi (Lunas)</span>
                         <span className="font-semibold">- {formatRupiah(selectedPesanan.dpNominal || 0)}</span>
                       </div>
@@ -1240,7 +1239,7 @@ export default function KasirPage() {
                     </div>
                     <div className="flex justify-between pt-1.5">
                       <span className="text-muted-foreground">Dibayar</span>
-                      <span className="font-semibold text-emerald-700">{inputRibuan ? formatRupiah(parseFloat(jumlahBayar) || 0) : "-"}</span>
+                      <span className="font-semibold text-primary">{inputRibuan ? formatRupiah(parseFloat(jumlahBayar) || 0) : "-"}</span>
                     </div>
                     <div className="flex justify-between pt-1.5 text-base">
                       <span className="font-medium">Kembalian</span>
@@ -1263,9 +1262,9 @@ export default function KasirPage() {
                       Kembali
                     </Button>
                     <Button
-                      onClick={() => handleBayar()}
+                      onClick={handleBayar}
                       disabled={submitting}
-                      className="text-sm flex-1 bg-emerald-600 hover:bg-emerald-700"
+                      className="text-sm flex-1"
                     >
                       {submitting ? (
                         <Loader2 className="w-4 h-4 mr-1 animate-spin" />
@@ -1332,7 +1331,7 @@ export default function KasirPage() {
             <div className="border-t pt-4 mt-4">
               <div className="flex justify-between text-2xl font-bold">
                 <span>Total</span>
-                <span className="text-emerald-700">{selectedPesanan && formatRupiah(getGrandTotal(selectedPesanan))}</span>
+                <span className="text-primary">{selectedPesanan && formatRupiah(getGrandTotal(selectedPesanan))}</span>
               </div>
             </div>
             {selectedPesanan?.metodePembayaran && (
@@ -1374,7 +1373,7 @@ export default function KasirPage() {
                       setIsDetailOpen(false)
                       setRefundTarget(target)
                     }}
-                    className="text-destructive border-red-200 hover:bg-red-50"
+                    className="text-destructive border-destructive/30 hover:bg-destructive/5"
                   >
                     <Undo2 className="w-5 h-5 mr-2" />
                     Refund
@@ -1553,7 +1552,7 @@ export default function KasirPage() {
             </Button>
             <Button
               onClick={handleMethodWarningProceed}
-              className="text-sm flex-1 bg-amber-600 hover:bg-amber-700"
+              className="text-sm flex-1"
             >
               Ya, Lanjutkan
             </Button>

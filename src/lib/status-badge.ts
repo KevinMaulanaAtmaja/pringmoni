@@ -16,7 +16,7 @@ const PESANAN: Record<string, StatusBadge> = {
   selesai: {
     label: "Selesai",
     variant: "outline",
-    className: "border-emerald-600/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+    className: "border-primary/20 bg-primary/10 text-primary",
   },
   dibatalkan: { label: "Dibatalkan", variant: "destructive" },
   refund: {
@@ -31,7 +31,7 @@ const PEMBAYARAN: Record<string, StatusBadge> = {
   berhasil: {
     label: "Lunas",
     variant: "outline",
-    className: "border-emerald-600/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+    className: "border-primary/20 bg-primary/10 text-primary",
   },
   dibatalkan: { label: "Dibatalkan", variant: "destructive" },
   refund: {
@@ -45,7 +45,7 @@ const MEJA: Record<string, StatusBadge> = {
   kosong: {
     label: "Kosong",
     variant: "outline",
-    className: "border-emerald-600/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+    className: "border-primary/20 bg-primary/10 text-primary",
   },
   terpakai: { label: "Terpakai", variant: "default" },
   dipesan: { label: "Dipesan", variant: "secondary" },

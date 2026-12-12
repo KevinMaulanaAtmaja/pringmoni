@@ -12,6 +12,7 @@ import { CartSheet } from "@/components/customer/cart-sheet";
 import { FloatingCartPanel } from "@/components/customer/floating-cart-panel";
 import { PindahMejaSheet } from "@/components/customer/pindah-meja-sheet";
 import { VoiceOrderSheet } from "@/components/customer/voice-order-sheet";
+import { PopIn } from "@/components/motion/pop-in";
 import {
   Dialog,
   DialogContent,
@@ -439,7 +440,7 @@ export default function CustomerMenuPage() {
  return (
         <div className="bg-background">
             {/* Header */}
-            <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+            <header className="sticky top-0 z-50 w-full border-b bg-background/95">
                 <div className="mx-auto flex h-14 w-full max-w-2xl items-center justify-between gap-2 px-3 sm:h-16 sm:px-4 md:max-w-3xl lg:max-w-5xl xl:max-w-6xl">
                     <div className="flex min-w-0 items-center gap-2">
                         <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary font-heading text-sm font-bold text-primary-foreground sm:size-9">
@@ -631,7 +632,7 @@ export default function CustomerMenuPage() {
                         {!loading && !error && (
                             <>
                                 <div className="sticky top-14 z-40 -mx-4 px-3 pb-1.5 sm:top-16 sm:px-4 sm:pb-2">
-                                    <div className="rounded-xl border border-border/70 bg-card/95 p-1.5 shadow-md backdrop-blur sm:rounded-2xl sm:p-2.5">
+                                    <div className="rounded-xl border border-border/70 bg-card p-1.5 shadow-sm sm:rounded-2xl sm:p-2.5">
                                         <div className="relative">
                                             <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground sm:left-3.5 sm:size-4" />
                                             <Input
@@ -843,7 +844,7 @@ export default function CustomerMenuPage() {
                         <button
                             type="button"
                             aria-label="Buka keranjang"
-                            className="mx-auto flex h-12 w-full max-w-sm items-center gap-2 rounded-full border bg-background/95 px-3 text-left shadow-lg backdrop-blur sm:max-w-md"
+                            className="mx-auto flex h-12 w-full max-w-sm items-center gap-2 rounded-full border bg-background px-3 text-left shadow-md sm:max-w-md"
                         >
                             <span className="flex shrink-0 items-center overflow-hidden pl-0.5">
                                 {menuUnikKeranjang.length > 0 ? (
@@ -909,27 +910,31 @@ export default function CustomerMenuPage() {
 
             {/* Toast Menu Ditambahkan */}
             {showToastBerhasil && (
-                <div className="fixed bottom-[calc(7.25rem_+_env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-50 animate-in fade-in slide-in-from-bottom-2">
-                    <Card className="bg-primary text-primary-foreground shadow-lg py-2 px-3 rounded-full">
-                        <CardContent className="flex items-center gap-2 p-0">
-                            <span className="text-xs">Menu ditambahkan</span>
-                        </CardContent>
-                    </Card>
+                <div className="fixed bottom-[calc(7.25rem_+_env(safe-area-inset-bottom))] left-1/2 z-50 -translate-x-1/2">
+                    <PopIn>
+                        <Card className="bg-primary text-primary-foreground shadow-lg py-2 px-3 rounded-full">
+                            <CardContent className="flex items-center gap-2 p-0">
+                                <span className="text-xs">Menu ditambahkan</span>
+                            </CardContent>
+                        </Card>
+                    </PopIn>
                 </div>
             )}
 
             {/* Toast Menu Habis Dihapus dari Keranjang */}
             {menuHabisTerhapus.length > 0 && (
-                <div className="fixed bottom-[calc(7.25rem_+_env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-50 animate-in fade-in slide-in-from-bottom-2">
-                    <Card className="bg-destructive text-destructive-foreground shadow-lg py-2 px-3 rounded-full">
-                        <CardContent className="flex items-center gap-2 p-0">
-                            <span className="text-xs">
-                                {menuHabisTerhapus.length === 1
-                                    ? `${menuHabisTerhapus[0]} habis dan dihapus dari keranjang`
-                                    : `${menuHabisTerhapus.length} menu habis dan dihapus dari keranjang`}
-                            </span>
-                        </CardContent>
-                    </Card>
+                <div className="fixed bottom-[calc(7.25rem_+_env(safe-area-inset-bottom))] left-1/2 z-50 -translate-x-1/2">
+                    <PopIn>
+                        <Card className="bg-destructive text-destructive-foreground shadow-lg py-2 px-3 rounded-full">
+                            <CardContent className="flex items-center gap-2 p-0">
+                                <span className="text-xs">
+                                    {menuHabisTerhapus.length === 1
+                                        ? `${menuHabisTerhapus[0]} habis dan dihapus dari keranjang`
+                                        : `${menuHabisTerhapus.length} menu habis dan dihapus dari keranjang`}
+                                </span>
+                            </CardContent>
+                        </Card>
+                    </PopIn>
                 </div>
             )}
 

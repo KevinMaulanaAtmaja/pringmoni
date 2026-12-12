@@ -38,6 +38,7 @@ import { pisahCatatanItem } from "@/lib/catatan-item"
 import { VarianBadge } from "@/components/ui/varian-badge"
 import { useNotification } from "@/hooks/use-notification"
 import { useOrdersRealtime } from "@/hooks/use-orders-realtime"
+import { StaggerGroup } from "@/components/motion/stagger-group"
 import { RefundDialog } from "@/components/pesanan/refund-dialog"
 import { REFUND_LIMIT_DAYS, isRefundWithinLimit } from "@/lib/refund"
 import { useSession } from "next-auth/react"
@@ -553,10 +554,11 @@ export default function PesananPage() {
           </div>
         ) : (
           <>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-4">
+          <StaggerGroup className="grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-4">
             {paginatedAktif.map((p) => (
               <div
                 key={p.id}
+                data-stagger-item
                 className="flex flex-col rounded-xl border border-dashed border-border bg-card shadow-sm transition-shadow hover:shadow-md"
               >
                 {/* Kop struk */}
@@ -644,7 +646,7 @@ export default function PesananPage() {
                 </div>
               </div>
             ))}
-          </div>
+          </StaggerGroup>
           <div className="flex items-center justify-center gap-4 pt-2">
             <Button
               variant="outline"

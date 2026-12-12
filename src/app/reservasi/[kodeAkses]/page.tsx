@@ -732,7 +732,7 @@ export default function ReservasiCustomerPage() {
 
   return (
     <div className="min-h-screen bg-background pb-40 sm:pb-36">
-      <header className="sticky top-0 z-20 bg-background/95 backdrop-blur border-b">
+      <header className="sticky top-0 z-20 bg-background/95 border-b">
         <div className="mx-auto w-full max-w-2xl px-4">
           <div className="h-16 flex items-center justify-center gap-2 relative">
             <Button
@@ -1166,7 +1166,7 @@ export default function ReservasiCustomerPage() {
         {step === 2 && (
           <>
             <div className="sticky top-[6.75rem] z-10 -mx-4 px-4 pb-3">
-              <div className="space-y-2 rounded-2xl border border-border/70 bg-card/95 p-2.5 shadow-md shadow-black/5 backdrop-blur">
+              <div className="space-y-2 rounded-2xl border border-border/70 bg-card p-2.5 shadow-sm">
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                   <Input
@@ -1381,7 +1381,7 @@ export default function ReservasiCustomerPage() {
             </div>
 
           <aside className="hidden min-[900px]:fixed min-[900px]:right-4 min-[900px]:top-[calc(50%+4.5rem)] min-[900px]:z-30 min-[900px]:block min-[900px]:w-64 min-[900px]:-translate-y-1/2 xl:right-6 xl:w-72">
-            <div className="overflow-hidden rounded-2xl border bg-background/95 shadow-xl backdrop-blur">
+            <div className="overflow-hidden rounded-2xl border bg-background shadow-lg">
               <div className="flex items-center justify-between gap-2 border-b px-3 py-2.5">
                 <div className="flex items-center gap-1.5">
                   <ShoppingBag className="size-4 text-emerald-600" />
@@ -1769,7 +1769,7 @@ export default function ReservasiCustomerPage() {
       </main>
 
       {formError && (
-        <div className="fixed right-4 top-4 z-50 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-destructive/30 bg-destructive/10 p-3 shadow-lg backdrop-blur">
+        <div className="fixed right-4 top-4 z-50 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-destructive/30 bg-destructive/10 p-3 shadow-lg">
           <div className="flex items-start gap-2">
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
             <div className="min-w-0 flex-1">
@@ -1795,7 +1795,7 @@ export default function ReservasiCustomerPage() {
           {step > 1 && (
             <Button
               variant="outline"
-              className="pointer-events-auto h-10 shrink-0 rounded-full border bg-background/95 px-2.5 shadow-lg backdrop-blur sm:px-4"
+              className="pointer-events-auto h-10 shrink-0 rounded-full border bg-background px-2.5 shadow-md sm:px-4"
               onClick={() => setStep(step - 1)}
               disabled={submitting}
               aria-label="Kembali ke langkah sebelumnya"
@@ -1809,7 +1809,7 @@ export default function ReservasiCustomerPage() {
               <SheetTrigger asChild>
                 <button
                   type="button"
-                  className="pointer-events-auto flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full border bg-background/95 px-2.5 text-left shadow-lg backdrop-blur transition-colors hover:bg-muted/60 min-[900px]:hidden"
+                  className="pointer-events-auto flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full border bg-background px-2.5 text-left shadow-md transition-colors hover:bg-muted/60 min-[900px]:hidden"
                   aria-label="Lihat keranjang pre-order"
                 >
                   {itemsTerpilih.length > 0 ? (
@@ -1943,7 +1943,7 @@ export default function ReservasiCustomerPage() {
             </Sheet>
           )}
           {step >= 3 && (
-            <div className="pointer-events-auto flex-1 rounded-full border bg-background/95 px-3 py-1 shadow-lg backdrop-blur">
+            <div className="pointer-events-auto flex-1 rounded-full border bg-background px-3 py-1 shadow-md">
               <p className="text-[10px] text-foreground/70">
                 {jumlahMenuTotal} item · DP {rincian.persen}%
               </p>

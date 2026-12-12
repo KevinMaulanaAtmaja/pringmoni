@@ -63,3 +63,7 @@ graphify-out/*.pending.json
 graphify-out/.graphify_build_state.json
 # snapshot harian graphify (backup otomatis) - tidak perlu di-commit
 graphify-out/20*/
+
+# local cache
+__pycache__/
+*.pyc

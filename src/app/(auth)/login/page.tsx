@@ -3,7 +3,8 @@
 import { useActionState, useEffect, useState, useTransition } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { loginAction } from '@/app/actions/login'
+import { loginAction } from "@/app/actions/login"
+import { Reveal } from "@/components/motion/reveal"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -16,21 +17,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Eye, EyeOff, ShieldAlert } from "lucide-react"
+import { Eye, EyeOff, ShieldAlert, UtensilsCrossed } from "lucide-react"
 
 const initialState = {
-  error: '',
+  error: "",
   success: false,
   perluKonfirmasi: false,
-  info: '',
+  info: "",
 }
 
 export default function LoginPage() {
   const [state, formAction, isPending] = useActionState(loginAction, initialState)
   const [, startTransition] = useTransition()
   const [showPassword, setShowPassword] = useState(false)
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
+  const [username, setUsername] = useState("")
+  const [password, setPassword] = useState("")
   const [sesiDiambilAlih, setSesiDiambilAlih] = useState(false)
   const [batalAlih, setBatalAlih] = useState(false)
   const konfirmasiAlih = state.perluKonfirmasi && !batalAlih
@@ -38,130 +39,161 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (state.success) {
-      router.push('/dashboard')
+      router.push("/dashboard")
       router.refresh()
     }
   }, [state.success, router])
 
   function ambilAlihSekarang() {
     const data = new FormData()
-    data.set('username', username)
-    data.set('password', password)
-    data.set('takeover', '1')
+    data.set("username", username)
+    data.set("password", password)
+    data.set("takeover", "1")
     setBatalAlih(true)
     startTransition(() => formAction(data))
   }
 
-  // Sesi ini sebelumnya digantikan login dari perangkat lain (proxy mengarahkan
-  // ke ?takenOver=1). Dialog hanya tampil sekali: parameter URL langsung
-  // dibersihkan supaya tidak muncul lagi saat halaman di-refresh.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
-    if (params.get('takenOver') !== '1') return
+    if (params.get("takenOver") !== "1") return
     const timer = setTimeout(() => setSesiDiambilAlih(true), 0)
-    window.history.replaceState(null, '', '/login')
+    window.history.replaceState(null, "", "/login")
     return () => clearTimeout(timer)
   }, [])
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 p-4 md:p-8 overflow-y-auto">
-      <Card className="w-full max-w-md sm:max-w-2xl lg:max-w-3xl shadow-lg border-slate-200 my-auto">
-        <CardHeader className="space-y-1 text-center px-4 md:px-8 pb-4">
-          <CardTitle className="text-xl md:text-2xl font-bold text-slate-900">Welcome Back</CardTitle>
-          <CardDescription className="text-slate-500 text-sm">
-            Masuk untuk melanjutkan
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="pt-2 px-4 md:px-8">
-          <form
-            action={formAction}
-            onSubmit={() => setBatalAlih(false)}
-            className="space-y-4"
-          >
-            {state?.error && !state.success && (
-              <div className="p-3 text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg">
-                {state.error}
+    <div className="min-h-screen bg-background px-4 py-8">
+      <div className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-5xl items-center">
+        <div className="grid w-full overflow-hidden rounded-2xl border bg-card ring-1 ring-foreground/5 lg:grid-cols-[1.05fr_0.95fr]">
+          <div className="hidden flex-col justify-between border-r bg-muted/30 p-10 lg:flex">
+            <Reveal y={10}>
+              <div className="space-y-6">
+                <div className="flex items-center gap-3">
+                  <div className="flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground ring-1 ring-primary/20">
+                    <UtensilsCrossed className="size-5" />
+                  </div>
+                  <div>
+                    <p className="font-heading text-lg font-semibold text-foreground">Pringmoni</p>
+                    <p className="text-sm text-muted-foreground">Resto POS & Monitoring</p>
+                  </div>
+                </div>
+                <div className="max-w-md space-y-3">
+                  <p className="font-heading text-3xl font-semibold leading-tight text-foreground">
+                    Kelola operasional restoran dengan rapi.
+                  </p>
+                  <p className="text-sm leading-6 text-muted-foreground">
+                    Satu tempat untuk pesanan, kasir, menu, meja, dan laporan harian.
+                  </p>
+                </div>
               </div>
-            )}
-            
-            <div className="space-y-2">
-              <Label htmlFor="username" className="text-slate-700 font-medium text-sm">
-                Username / Email
-              </Label>
-              <Input
-                id="username"
-                name="username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="contoh@email.com"
-                autoComplete="username"
-                required
-                className="h-12 text-lg px-5 py-3 w-full border-slate-300 focus:border-green-500 focus:ring-green-500"
-              />
-            </div>
-            
-            <div className="space-y-2">
-              <Label htmlFor="password" className="text-slate-700 font-medium text-sm">
-                Password
-              </Label>
-              <div className="relative">
-                <Input
-                  id="password"
-                  name="password"
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  autoComplete="current-password"
-                  required
-                  className="h-12 text-lg px-5 py-3 w-full border-slate-300 focus:border-green-500 focus:ring-green-500 pr-12"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-4 flex items-center text-gray-500 hover:text-gray-700 z-10"
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
-            </div>
-            
-            <div className="flex justify-end pt-1">
-              <Link href="/reset-password" className="text-sm text-green-600 hover:text-green-700 font-medium">
-                Lupa password?
-              </Link>
-            </div>
+            </Reveal>
+            <p className="text-xs text-muted-foreground">Akses internal staf Restoran Pringsewu.</p>
+          </div>
 
-            <Button 
-              type="submit" 
-              disabled={isPending}
-              className="w-full h-12 text-lg font-medium bg-green-600 hover:bg-green-700 text-white rounded-lg mt-2"
-            >
-              {isPending ? 'Loading...' : 'Masuk'}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+          <div className="flex items-center p-6 sm:p-10">
+            <Reveal className="w-full" y={12}>
+              <div className="mx-auto w-full max-w-md space-y-6">
+                <div className="space-y-2 lg:hidden">
+                  <div className="flex items-center gap-3">
+                    <div className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground ring-1 ring-primary/20">
+                      <UtensilsCrossed className="size-5" />
+                    </div>
+                    <div>
+                      <p className="font-heading text-base font-semibold text-foreground">Pringmoni</p>
+                      <p className="text-xs text-muted-foreground">Resto POS & Monitoring</p>
+                    </div>
+                  </div>
+                </div>
+
+                <Card className="border-0 bg-transparent py-0 shadow-none ring-0">
+                  <CardHeader className="space-y-1 px-0 pb-2">
+                    <CardTitle className="font-heading text-2xl font-semibold text-foreground">Masuk</CardTitle>
+                    <CardDescription>Gunakan akun staf untuk melanjutkan.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="px-0 pt-2">
+                    <form
+                      action={formAction}
+                      onSubmit={() => setBatalAlih(false)}
+                      className="space-y-4"
+                    >
+                      {state?.error && !state.success && (
+                        <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive" role="alert">
+                          {state.error}
+                        </div>
+                      )}
+
+                      <div className="space-y-2">
+                        <Label htmlFor="username">Username / Email</Label>
+                        <Input
+                          id="username"
+                          name="username"
+                          value={username}
+                          onChange={(e) => setUsername(e.target.value)}
+                          placeholder="nama@contoh.com"
+                          autoComplete="username"
+                          required
+                          className="h-11"
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="password">Password</Label>
+                        <div className="relative">
+                          <Input
+                            id="password"
+                            name="password"
+                            type={showPassword ? "text" : "password"}
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            placeholder="Masukkan password"
+                            autoComplete="current-password"
+                            required
+                            className="h-11 pr-11"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowPassword(!showPassword)}
+                            className="absolute inset-y-0 right-3 flex items-center text-muted-foreground transition-colors hover:text-foreground"
+                            aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
+                          >
+                            {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="flex justify-end pt-1">
+                        <Link href="/reset-password" className="text-sm font-medium text-primary hover:text-primary/80">
+                          Lupa password?
+                        </Link>
+                      </div>
+
+                      <Button type="submit" disabled={isPending} className="h-11 w-full">
+                        {isPending ? "Memproses..." : "Masuk"}
+                      </Button>
+                    </form>
+                  </CardContent>
+                </Card>
+              </div>
+            </Reveal>
+          </div>
+        </div>
+      </div>
 
       <Dialog open={konfirmasiAlih} onOpenChange={(open) => !open && setBatalAlih(true)}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-lg">
-              <ShieldAlert className="h-5 w-5 text-amber-600" />
+              <ShieldAlert className="size-5 text-amber-600" />
               Ambil alih sesi?
             </DialogTitle>
             <DialogDescription>{state.info}</DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-2">
-            <Button
-              variant="outline"
-              className="flex-1"
-              onClick={() => setBatalAlih(true)}
-            >
+            <Button variant="outline" className="flex-1" onClick={() => setBatalAlih(true)}>
               Batal
             </Button>
             <Button className="flex-1" disabled={isPending} onClick={ambilAlihSekarang}>
-              {isPending ? 'Memproses...' : 'Ya, ambil alih'}
+              {isPending ? "Memproses..." : "Ya, ambil alih"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -171,12 +203,11 @@ export default function LoginPage() {
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-lg">
-              <ShieldAlert className="h-5 w-5 text-amber-600" />
+              <ShieldAlert className="size-5 text-amber-600" />
               Sesi diambil alih
             </DialogTitle>
             <DialogDescription>
-              Akun ini baru saja dipakai login di perangkat lain, sehingga sesi
-              Anda di perangkat ini telah berakhir. Silakan login kembali.
+              Akun ini baru saja dipakai login di perangkat lain, sehingga sesi Anda di perangkat ini telah berakhir. Silakan login kembali.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
