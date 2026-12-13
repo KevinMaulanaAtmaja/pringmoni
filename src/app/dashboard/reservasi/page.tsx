@@ -642,7 +642,7 @@ export default function ReservasiPage() {
                         variant="outline"
                         className={
                           r.dpStatus === "berhasil"
-                            ? "border-emerald-600/30 bg-primary/50/10 text-primary dark:text-emerald-400"
+                            ? "border-primary/20 bg-primary/10 text-primary"
                             : r.dpStatus === "menunggu"
                             ? "border-amber-600/30 bg-amber-500/10 text-amber-700 dark:text-amber-400"
                             : "border-border bg-muted/30 text-foreground/80"
@@ -863,7 +863,7 @@ export default function ReservasiPage() {
                           }
                           className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                             acaraReservasi === acara
-                              ? "border-emerald-600 bg-primary/5 text-primary"
+                              ? "border-primary bg-primary/10 text-primary"
                               : "border-border text-muted-foreground hover:border-foreground/30"
                           }`}
                         >
@@ -1102,7 +1102,7 @@ export default function ReservasiPage() {
                   <h3 className="font-heading text-sm font-semibold text-foreground">DP &amp; Pelunasan</h3>
                   <Badge className="bg-primary text-primary-foreground text-[11px]">Wajib 20%</Badge>
                 </div>
-                <Badge variant="outline" className="border-emerald-300 text-primary bg-primary/5 text-[10px]">
+                <Badge variant="outline" className="border-primary/30 text-primary bg-primary/5 text-[10px]">
                   Pembulatan Ribuan
                 </Badge>
               </div>
@@ -1129,7 +1129,7 @@ export default function ReservasiPage() {
                   )}
                 </div>
 
-                <div className="rounded-xl border-2 border-emerald-500/40 bg-primary/5 p-3.5">
+                <div className="rounded-xl border-2 border-primary/30 bg-primary/5 p-3.5">
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-xs font-bold uppercase tracking-wider text-foreground">
@@ -1486,8 +1486,8 @@ export default function ReservasiPage() {
                       </span>
                       <span className="font-semibold text-primary">- {formatRupiah(confirmTarget.dpNominal)}</span>
                     </div>
-                    <div className="flex items-center justify-between border-t bg-emerald-100/50 px-4 py-2.5 text-sm font-bold">
-                      <span className="text-emerald-950">Sisa Tagihan di Kasir</span>
+                    <div className="flex items-center justify-between border-t bg-primary/5 px-4 py-2.5 text-sm font-bold">
+                      <span className="text-foreground">Sisa Tagihan di Kasir</span>
                       <span className="text-primary text-base">{formatRupiah(Math.max(0, confirmTarget.totalHarga - confirmTarget.dpNominal))}</span>
                     </div>
                   </div>

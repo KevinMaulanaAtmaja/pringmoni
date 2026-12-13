@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PopIn } from "@/components/motion/pop-in";
 import { Minus, Plus, ChevronLeft, ChevronRight, Flame, Snowflake, Ban } from "lucide-react";
 
 interface MenuFoto {
@@ -288,7 +289,7 @@ export function MenuCard({ menu, onTambah, onSuccess, jumlahDipesan }: MenuCardP
                           type="button"
                           key={key}
                           onClick={() => setVarianSuhu(key)}
-                          className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition-colors ${
+                          className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition-[transform,background-color,border-color] active:scale-[0.97] ${
                             aktif
                               ? "border-primary bg-primary/10 text-primary"
                               : "bg-background hover:bg-muted"
@@ -322,15 +323,23 @@ export function MenuCard({ menu, onTambah, onSuccess, jumlahDipesan }: MenuCardP
                   <button
                     onClick={() => setJumlah(Math.max(1, jumlahValid - 1))}
                     disabled={jumlahValid <= 1}
-                    className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-background transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-background transition-[transform,background-color] active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <Minus className="size-4" />
                   </button>
-                  <span className="font-bold w-6 text-center">{jumlahValid}</span>
+                  <PopIn
+                    key={jumlahValid}
+                    fade={false}
+                    scaleFrom={0.7}
+                    duration={180}
+                    className="font-bold w-6 text-center"
+                  >
+                    {jumlahValid}
+                  </PopIn>
                   <button
                     onClick={() => setJumlah(jumlahValid + 1)}
                     disabled={jumlahValid >= porsiTersedia}
-                    className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-background transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-background transition-[transform,background-color] active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 disabled:cursor-not-allowed"
                     title={
                       jumlahValid >= porsiTersedia
                         ? "Jumlah sudah mencapai stok yang bisa dipesan"
@@ -344,7 +353,7 @@ export function MenuCard({ menu, onTambah, onSuccess, jumlahDipesan }: MenuCardP
                 {/* Tombol Tambah */}
                 <DialogClose asChild>
                   <Button
-                    className="flex-1 rounded-full h-11"
+                    className="flex-1 rounded-full h-11 active:scale-[0.98]"
                     onClick={handleTambah}
                   >
                     Tambah Rp {(menu.harga * jumlahValid).toLocaleString("id-ID")}

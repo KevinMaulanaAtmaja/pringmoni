@@ -911,5 +911,11 @@ pm run graph:update: dijalankan setelah perubahan kode.
 - Verifikasi akhir: `npx tsc --noEmit` bersih, `npm run lint -- --quiet` 0 error (43 warning), `npx vitest run` 698 passed/1 skipped.
 - Belum: verifikasi manual aplikasi penuh di dev server dan evaluasi hit rate/TTL di produksi.
 
+## 2026-12-13 - UI/UX Motion + Unslop Fase B–D
+- Fase B (semantik warna & unslop): tokenisasi sisa emerald → `primary` di dashboard reservasi, kasir (kembalian), pesanan (status selesai/berhasil, badge "Baru Dibayar", DP lunas); halaman publik `reservasi/[kodeAkses]` seluruh palet emerald → token `primary`/`card`, glow `shadow-emerald-600/*` dihapus, anomali `bg-primary/5/70` diperbaiki.
+- Fase C (motion): `PopIn` ditambah prop `fade`; angka qty customer pop saat berubah; tombol qty/varian/tambah dapat feedback tekan + `focus-visible:ring`. Stagger grid pesanan sudah ada; menu (table) & pesanan/[id] (detail) sengaja tidak di-stagger.
+- Fase D (QA statis): reduced-motion di-handle wrapper, focus-visible ditambah pada kontrol yang diubah, tidak ada `emerald`/`bg-white`/`text-white` sisa di halaman publik reservasi.
+- Belum: smoke visual manual 375/768/1024/1440 + dark mode/kontras (butuh dev server user).
+
 
 

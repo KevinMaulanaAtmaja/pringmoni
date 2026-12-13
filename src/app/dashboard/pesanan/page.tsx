@@ -47,14 +47,14 @@ import { DashboardPage, DashboardPageHeader } from "@/components/ui/dashboard-pa
 const statusColors: Record<string, string> = {
   menunggu: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
   diproses: "bg-chart-5/15 text-chart-5",
-  selesai: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+  selesai: "bg-primary/10 text-primary",
   dibatalkan: "bg-destructive/10 text-destructive",
   refund: "bg-violet-500/10 text-violet-700 dark:text-violet-400",
 }
 
 const statusBayarColors: Record<string, string> = {
   menunggu: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
-  berhasil: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+  berhasil: "bg-primary/10 text-primary",
   dibatalkan: "bg-destructive/10 text-destructive",
   refund: "bg-violet-500/10 text-violet-700 dark:text-violet-400",
 }
@@ -569,7 +569,7 @@ export default function PesananPage() {
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     {Date.now() - new Date(p.updatedAt).getTime() < 60000 && p.statusBayar === 'berhasil' && (
-                      <Badge className="bg-emerald-600 text-white text-[10px] px-1.5 py-0">Baru Dibayar</Badge>
+                      <Badge className="bg-primary text-primary-foreground text-[10px] px-1.5 py-0">Baru Dibayar</Badge>
                     )}
                     <Badge className={`${p.statusBayar === 'berhasil' && p.status === 'menunggu' ? 'bg-orange-100 text-orange-800 border-orange-300' : statusBayarColors[p.statusBayar]} text-[11px] px-2 py-0.5`}>
                       {p.statusBayar === 'menunggu' ? 'Belum Bayar' : p.statusBayar === 'berhasil' && p.status === 'menunggu' ? 'Menunggu Konfirmasi' : p.statusBayar === 'berhasil' ? 'Lunas' : p.statusBayar === 'refund' ? 'Refund' : 'Dibatalkan'}
@@ -964,7 +964,7 @@ export default function PesananPage() {
                       <span>Rp {Number(selectedPesanan.total_harga).toLocaleString("id-ID")}</span>
                     </div>
                     {(Number(selectedPesanan.dp_nominal) || 0) > 0 && (
-                      <div className="flex justify-between text-emerald-700">
+                      <div className="flex justify-between text-primary">
                         <span>DP Reservasi (Lunas)</span>
                         <span>- Rp {Number(selectedPesanan.dp_nominal).toLocaleString("id-ID")}</span>
                       </div>
@@ -983,7 +983,7 @@ export default function PesananPage() {
                     )}
                     <div className="flex justify-between font-semibold border-t pt-1">
                       <span>{(Number(selectedPesanan.dp_nominal) || 0) > 0 ? "Sisa Tagihan Pelunasan" : "Total"}</span>
-                      <span className={(Number(selectedPesanan.dp_nominal) || 0) > 0 ? "text-emerald-700 font-bold" : ""}>
+                      <span className={(Number(selectedPesanan.dp_nominal) || 0) > 0 ? "text-primary font-bold" : ""}>
                         Rp {(Math.max(0, Number(selectedPesanan.total_harga) - (Number(selectedPesanan.dp_nominal) || 0)) + (Number(selectedPesanan.biaya_admin) || 0) + (Number(selectedPesanan.ppn) || 0)).toLocaleString("id-ID")}
                       </span>
                     </div>

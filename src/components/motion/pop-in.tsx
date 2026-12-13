@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils"
 type PopInProps = React.ComponentProps<"div"> & {
   scaleFrom?: number
   duration?: number
+  fade?: boolean
 }
 
 export function PopIn({
@@ -16,6 +17,7 @@ export function PopIn({
   children,
   scaleFrom = 0.92,
   duration = 320,
+  fade = true,
   ...props
 }: PopInProps) {
   const ref = React.useRef<HTMLDivElement>(null)
@@ -24,17 +26,17 @@ export function PopIn({
     const el = ref.current
     if (!el || prefersReducedMotion()) return
 
-    const anim = animate(el, {
-      opacity: [0, 1],
-      scale: [scaleFrom, 1],
-      duration,
-      ease: "out(3)",
-    })
+    const anim = animate(
+      el,
+      fade
+        ? { opacity: [0, 1], scale: [scaleFrom, 1], duration, ease: "out(3)" }
+        : { scale: [scaleFrom, 1], duration, ease: "out(3)" }
+    )
 
     return () => {
       anim.pause()
     }
-  }, [duration, scaleFrom])
+  }, [duration, fade, scaleFrom])
 
   return (
     <div ref={ref} className={cn(className)} {...props}>

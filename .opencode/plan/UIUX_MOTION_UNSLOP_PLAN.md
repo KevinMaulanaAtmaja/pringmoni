@@ -79,26 +79,27 @@ Aturan: satu interaksi = satu engine; jangan campur GSAP+Anime.js pada elemen ya
 4. [x] Contoh pemakaian: `src/components/dashboard/StatGrid.tsx` (stagger) + `src/components/dashboard/StatCard.tsx` (count-up KPI).
 5. [x] Verifikasi: `npx tsc --noEmit` lulus; `npm run lint -- --quiet` 0 error (warning pre-existing file lain).
 
-### Fase B — Unslop pass (konsistensi visual, tanpa ubah flow) (parsial)
+### Fase B — Unslop pass (konsistensi visual, tanpa ubah flow) ✅
 Target prioritas (AI-slop paling terlihat):
-1. [x/~] `src/app/dashboard/reservasi/page.tsx` — gradient/shadow-2xl dekoratif dialog/toast/header dibersihkan; hardcode merah/biru utama dinetralkan ke token. Sisa: review visual/manual kontras status.
-2. [x/~] `src/app/dashboard/kasir/page.tsx` + `pesanan-baru/*` — tombol destructive/token dinetralkan; card kasir pakai ring/border halus; `pesanan-baru/[id]` dinetralkan (border/amber). Sisa: review semantik warna status bayar (sukses/lunas).
+1. [x] `src/app/dashboard/reservasi/page.tsx` — gradient/shadow-2xl dekoratif dialog/toast/header dibersihkan; hardcode merah/biru utama dinetralkan ke token; kontras status DP dirapikan (`bg-primary/50/10` rusak → `border-primary/20 bg-primary/10`, sisa emerald → primary/foreground).
+2. [x] `src/app/dashboard/kasir/page.tsx` + `pesanan-baru/*` — tombol destructive/token dinetralkan; card kasir pakai ring/border halus; `pesanan-baru/[id]` dinetralkan (border/amber); kembalian & status bayar (sukses/lunas) → token `primary`.
 3. [x] `src/app/(auth)/login/page.tsx` — layout branded Pringmoni (token), hierarchy form jelas, `Reveal` halus; flow login/takeover tetap.
-4. [x/~] Halaman customer/reservasi publik (`(customer)/[tokenMeja]/*`, `reservasi/[kodeAkses]/*`) — backdrop-blur/shadow dekoratif berlebihan dikurangi; perlu smoke visual mobile.
+4. [x] Halaman customer/reservasi publik (`(customer)/[tokenMeja]/*`, `reservasi/[kodeAkses]/*`) — backdrop-blur/shadow dekoratif berlebihan dikurangi; palet emerald publik dinetralkan ke token `primary`/`card`; glow `shadow-emerald-600/*` dihapus. Smoke visual mobile masuk Fase D.
 5. [x] `loading.tsx` vs skeleton inline — diputuskan: `loading.tsx` untuk route-level load; skeleton inline tetap untuk page client-fetch/refetch (kasir/reservasi) asal memakai pola skeleton yang sama (bukan spinner polos ganda). Jangan render full-page skeleton inline bersamaan dengan konten stabil tanpa alasan.
 
-### Fase C — Motion pass (bertahap, terukur) (parsial)
+### Fase C — Motion pass (bertahap, terukur) ✅
 1. [x] **Dashboard shell/content**: stagger kartu statistik + count-up KPI (GSAP) di `StatGrid/StatCard`; chart dibungkus `Reveal`.
-2. [x/~] **List/grid**: stagger mount untuk grid kartu reservasi dan grid "Belum Bayar" kasir (GSAP, reduced-motion no-op). Sisa: list/menu lain bila dibutuhkan.
-3. [~] **Dialog/sheet/toast**: notice reservasi + ikon sukses pakai `PopIn` (Anime.js); dialog lain masih bawaan shadcn/tw-animate.
-4. [~] **Micro-interaction**: fondasi `pop-in.tsx` (Anime.js) ada; pemakaian masih terbatas (belum ke tombol/filter/qty).
+2. [x] **List/grid**: stagger mount untuk grid kartu reservasi, grid "Belum Bayar" kasir, dan grid pesanan (GSAP, reduced-motion no-op). Menu = table terpaginasi & pesanan/[id] = detail → sengaja **tidak** di-stagger (distracting/tidak relevan).
+3. [x] **Dialog/sheet/toast**: notice reservasi, ikon sukses kasir, dan toast customer pakai `PopIn` (Anime.js); dialog lain tetap bawaan shadcn/tw-animate.
+4. [x] **Micro-interaction**: `PopIn` (Anime.js) kini punya `fade` opsional; dipakai untuk angka qty customer (pop tiap berubah) + feedback tekan (`active:scale`, `focus-visible:ring`) di tombol qty/varian/tambah.
 5. [x] **KPI/count**: count-up angka di kartu statistik dashboard.
 
-### Fase D — QA & hardening (parsial)
+### Fase D — QA & hardening (parsial — smoke visual manual)
 - [x] `npm run lint -- --quiet` 0 error (warning pre-existing repo).
 - [x] `npx tsc --noEmit` lulus.
 - [x] `npm run graph:update` dijalankan setelah perubahan kode.
-- [ ] Smoke visual 375/768/1024/1440 + dark mode/kontras/focus (`prefers-reduced-motion` sudah di-handle di wrapper).
+- [x] QA statis: `prefers-reduced-motion` di-handle wrapper; `focus-visible:ring` ditambah pada kontrol qty/varian; warna di file tersentuh sudah token (tak ada emerald/bg-white/text-white sisa di halaman publik reservasi).
+- [ ] Smoke visual 375/768/1024/1440 + dark mode/kontras/focus (butuh dev server dijalankan user).
 
 ### Fase C — Motion pass (bertahap, terukur)
 1. **Dashboard shell/content**: reveal halus header + cards KPI (GSAP stagger) di `DashboardPage`/halaman dashboard utama.

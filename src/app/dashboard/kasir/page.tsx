@@ -1243,7 +1243,7 @@ export default function KasirPage() {
                     </div>
                     <div className="flex justify-between pt-1.5 text-base">
                       <span className="font-medium">Kembalian</span>
-                      <span className={inputRibuan ? (kembalian >= 0 ? "font-bold text-emerald-600" : "font-bold text-destructive") : "text-muted-foreground"}>
+                      <span className={inputRibuan ? (kembalian >= 0 ? "font-bold text-primary" : "font-bold text-destructive") : "text-muted-foreground"}>
                         {inputRibuan ? formatRupiah(kembalian) : "-"}
                       </span>
                     </div>

@@ -700,7 +700,7 @@ export default function ReservasiCustomerPage() {
   if (loading) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-background">
-        <Loader2 className="size-8 animate-spin text-emerald-600" />
+        <Loader2 className="size-8 animate-spin text-primary" />
         <p className="text-sm text-muted-foreground">Memuat data reservasi...</p>
       </div>
     )
@@ -757,7 +757,7 @@ export default function ReservasiCustomerPage() {
               asChild
               variant="outline"
               size="sm"
-              className="absolute right-0 h-9 gap-1.5 rounded-full border-emerald-300 bg-emerald-50/90 px-2.5 text-xs font-semibold text-emerald-700 shadow-sm hover:bg-emerald-100 hover:text-emerald-800 sm:px-3"
+              className="absolute right-0 h-9 gap-1.5 rounded-full border-primary/30 bg-primary/5 px-2.5 text-xs font-semibold text-primary shadow-sm hover:bg-primary/10 hover:text-primary sm:px-3"
             >
               <Link href={`${LINK_RESERVASI_PUBLIK}/cek`}>
                 <Search className="size-3.5" /> Cek Reservasi
@@ -773,12 +773,12 @@ export default function ReservasiCustomerPage() {
                 <div key={label} className="flex-1 space-y-1">
                   <div
                     className={`h-1.5 rounded-full ${
-                      selesai || aktif ? "bg-emerald-600" : "bg-muted"
+                      selesai || aktif ? "bg-primary" : "bg-muted"
                     }`}
                   />
                   <p
                     className={`text-[10px] text-center ${
-                      aktif ? "text-emerald-700 font-semibold" : "text-muted-foreground"
+                      aktif ? "text-primary font-semibold" : "text-muted-foreground"
                     }`}
                   >
                     {label}
@@ -908,7 +908,7 @@ export default function ReservasiCustomerPage() {
                           }}
                           className={`rounded-lg border px-2.5 py-2 text-left transition-colors ${
                             aktifMeja
-                              ? "border-emerald-600 bg-emerald-50 ring-1 ring-emerald-600"
+                              ? "border-primary bg-primary/5 ring-1 ring-primary"
                               : cukup
                                 ? "border-input hover:bg-muted"
                                 : "cursor-not-allowed border-dashed opacity-50"
@@ -917,19 +917,19 @@ export default function ReservasiCustomerPage() {
                           <span className="flex items-center justify-between gap-1.5">
                             <span
                               className={`text-xs font-semibold sm:text-sm ${
-                                aktifMeja ? "text-emerald-800" : ""
+                                aktifMeja ? "text-primary" : ""
                               }`}
                             >
                               Meja {m.nomorMeja}
                             </span>
-                            {aktifMeja && <Check className="size-3.5 text-emerald-600" />}
+                            {aktifMeja && <Check className="size-3.5 text-primary" />}
                           </span>
                             <span className="mt-0.5 flex flex-wrap items-center gap-1">
                               <span className="text-[10px] text-foreground/70">
                               {m.namaTipe || m.tipeMeja} · {m.kapasitas} org
                             </span>
                             {m.punyaQr ? (
-                              <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-medium text-emerald-800">
+                              <span className="inline-flex items-center gap-0.5 rounded-full bg-primary/10 px-1.5 py-0.5 text-[9px] font-medium text-primary">
                                 <QrCode className="size-2.5" /> QR
                               </span>
                             ) : (
@@ -956,19 +956,19 @@ export default function ReservasiCustomerPage() {
                       }}
                       className={`rounded-lg border px-2.5 py-2 text-left transition-colors ${
                         autoMeja
-                          ? "border-emerald-600 bg-emerald-50 ring-1 ring-emerald-600"
+                          ? "border-primary bg-primary/5 ring-1 ring-primary"
                           : "border-input hover:bg-muted"
                       }`}
                     >
                       <span className="flex items-center justify-between gap-1.5">
                         <span
                           className={`text-xs font-semibold sm:text-sm ${
-                            autoMeja ? "text-emerald-800" : ""
+                            autoMeja ? "text-primary" : ""
                           }`}
                         >
                           Resto pilihkan meja
                         </span>
-                        {autoMeja && <Check className="size-3.5 text-emerald-600" />}
+                        {autoMeja && <Check className="size-3.5 text-primary" />}
                       </span>
                       <span className="mt-0.5 block text-[10px] text-foreground/70">
                         Kami carikan meja kosong
@@ -1005,26 +1005,26 @@ export default function ReservasiCustomerPage() {
                         onClick={() => pilihTanggal(t.value)}
                         className={`rounded-lg border px-2.5 py-2 text-left transition-colors ${
                           aktifTanggal
-                            ? "border-emerald-600 bg-emerald-50 ring-1 ring-emerald-600"
+                            ? "border-primary bg-primary/5 ring-1 ring-primary"
                             : "border-input hover:bg-muted"
                         }`}
                       >
                         <span
                           className={`block text-[10px] font-medium sm:text-[11px] ${
-                            aktifTanggal ? "text-emerald-700" : "text-foreground/70"
+                            aktifTanggal ? "text-primary" : "text-foreground/70"
                           }`}
                         >
                           {t.label}
                         </span>
                         <span
                           className={`block text-xs font-bold leading-tight sm:text-sm ${
-                            aktifTanggal ? "text-emerald-800" : ""
+                            aktifTanggal ? "text-primary" : ""
                           }`}
                         >
                           {t.sub}
                         </span>
                         {aktifTanggal && jamKedatangan && (
-                          <span className="mt-0.5 block text-[10px] font-semibold text-emerald-700">
+                          <span className="mt-0.5 block text-[10px] font-semibold text-primary">
                             {jamKedatangan}
                           </span>
                         )}
@@ -1034,7 +1034,7 @@ export default function ReservasiCustomerPage() {
                 </div>
 
                 {tanggalKedatangan && (
-                  <p className="text-[11px] font-medium text-emerald-700 sm:text-xs">
+                  <p className="text-[11px] font-medium text-primary sm:text-xs">
                     {formatTanggalPanjang(tanggalKedatangan)}
                     {jamKedatangan ? ` · pukul ${jamKedatangan}` : ""}
                   </p>
@@ -1063,14 +1063,14 @@ export default function ReservasiCustomerPage() {
                               onClick={() => setSesiAktif(periode)}
                               className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                                 aktif
-                                  ? "border-emerald-600 bg-emerald-600 text-white"
+                                  ? "border-primary bg-primary text-primary-foreground"
                                   : "border-input text-foreground/75 hover:bg-muted"
                               }`}
                             >
                               {periode}
                               <span
                                 className={`ml-1 ${
-                                  aktif ? "text-white/70" : "text-foreground/60"
+                                  aktif ? "text-primary-foreground/70" : "text-foreground/60"
                                 }`}
                               >
                                 ({jumlahTersedia})
@@ -1091,7 +1091,7 @@ export default function ReservasiCustomerPage() {
                               onClick={() => setJamKedatangan(jam)}
                               className={`rounded-lg border px-1.5 py-1.5 text-center transition-colors ${
                                 aktifJam
-                                  ? "border-emerald-600 bg-emerald-600 text-white"
+                                  ? "border-primary bg-primary text-primary-foreground"
                                   : "border-input hover:bg-muted"
                               } ${lewat ? "cursor-not-allowed opacity-40" : ""}`}
                             >
@@ -1142,7 +1142,7 @@ export default function ReservasiCustomerPage() {
                         onClick={() => toggleSaranCatatan(saran)}
                         className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[11px] transition-colors ${
                           dipilih
-                            ? "border-emerald-600 bg-emerald-50 text-emerald-700"
+                            ? "border-primary bg-primary/5 text-primary"
                             : "border-input text-foreground/70 hover:bg-muted"
                         }`}
                       >
@@ -1183,7 +1183,7 @@ export default function ReservasiCustomerPage() {
                       size="sm"
                       variant={activeKategori === kat ? "default" : "outline"}
                       className={`h-8 rounded-full shrink-0 px-3 text-xs ${
-                        activeKategori === kat ? "bg-emerald-600 hover:bg-emerald-700" : ""
+                        activeKategori === kat ? "bg-primary hover:bg-primary/90" : ""
                       }`}
                       onClick={() => setActiveKategori(kat)}
                     >
@@ -1196,19 +1196,19 @@ export default function ReservasiCustomerPage() {
 
             <div className="space-y-2">
               {vouchers.length > 0 && (
-                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-2.5">
+                <div className="rounded-2xl border border-primary/20 bg-primary/5 p-2.5">
                   <div className="mb-2 flex items-center gap-2">
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-emerald-100">
-                      <Ticket className="size-3.5 text-emerald-700" />
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10">
+                      <Ticket className="size-3.5 text-primary" />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-semibold text-emerald-900 sm:text-sm">
+                      <p className="text-xs font-semibold text-primary sm:text-sm">
                         Voucher Tersedia
-                        <span className="ml-1.5 font-normal text-emerald-700/80">
+                        <span className="ml-1.5 font-normal text-primary/80">
                           ({vouchers.length})
                         </span>
                       </p>
-                      <p className="text-[10px] leading-snug text-emerald-800/80 sm:text-xs">
+                      <p className="text-[10px] leading-snug text-primary/80 sm:text-xs">
                         Ketuk voucher untuk pakai — diskon otomatis memotong total & DP.
                       </p>
                     </div>
@@ -1225,21 +1225,21 @@ export default function ReservasiCustomerPage() {
                           onClick={() => pilihVoucher(v)}
                           className={`flex w-36 shrink-0 items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition-all ${
                             dipakai
-                              ? "border-emerald-600 bg-emerald-600 text-white shadow-md shadow-emerald-600/20"
+                              ? "border-primary bg-primary text-primary-foreground"
                               : memenuhi
-                                ? "border-emerald-300 bg-white text-emerald-800 shadow-sm hover:border-emerald-500 hover:bg-emerald-50 hover:shadow"
-                                : "border-dashed border-input bg-white/60 text-emerald-800/60"
+                                ? "border-primary/30 bg-card text-primary hover:border-primary hover:bg-primary/5"
+                                : "border-dashed border-input bg-card/60 text-muted-foreground/60"
                           }`}
                         >
                           <span
                             className={`flex size-8 shrink-0 items-center justify-center rounded-full ${
-                              dipakai ? "bg-white/20" : "bg-emerald-100"
+                              dipakai ? "bg-primary-foreground/20" : "bg-primary/10"
                             }`}
                           >
                             {dipakai ? (
                               <Check className="size-4" />
                             ) : (
-                              <Tag className="size-4 text-emerald-600" />
+                              <Tag className="size-4 text-primary" />
                             )}
                           </span>
                           <span className="min-w-0 flex-1">
@@ -1304,7 +1304,7 @@ export default function ReservasiCustomerPage() {
                           </p>
                           <div className="mt-auto space-y-1 pt-0.5">
                             <div className="flex items-baseline justify-between gap-1">
-                              <p className="text-xs font-semibold text-emerald-700 sm:text-[13px]">
+                              <p className="text-xs font-semibold text-primary sm:text-[13px]">
                                 {formatRupiah(menu.harga)}
                               </p>
                               <p className="text-[9px] text-foreground/60">
@@ -1323,7 +1323,7 @@ export default function ReservasiCustomerPage() {
                             ) : qty === 0 ? (
                               <Button
                                 size="sm"
-                                className="h-7 w-full bg-emerald-600 text-xs hover:bg-emerald-700"
+                                className="h-7 w-full bg-primary text-xs hover:bg-primary/90"
                                 onClick={() => tambah(menu, 1)}
                               >
                                 <Plus className="mr-1 size-3.5" /> Tambah
@@ -1384,7 +1384,7 @@ export default function ReservasiCustomerPage() {
             <div className="overflow-hidden rounded-2xl border bg-background shadow-lg">
               <div className="flex items-center justify-between gap-2 border-b px-3 py-2.5">
                 <div className="flex items-center gap-1.5">
-                  <ShoppingBag className="size-4 text-emerald-600" />
+                  <ShoppingBag className="size-4 text-primary" />
                   <p className="font-heading text-xs font-semibold sm:text-sm">Keranjang</p>
                 </div>
                 <Badge variant="secondary" className="text-[10px]">
@@ -1468,11 +1468,11 @@ export default function ReservasiCustomerPage() {
                   <span>Total pre-order</span>
                   <span>{jumlahMenuTotal} item</span>
                 </div>
-                <p className="text-sm font-bold text-emerald-700">
+                <p className="text-sm font-bold text-primary">
                   {formatRupiah(totalSetelahDiskon)}
                 </p>
                 {potonganVoucher > 0 && voucherAktif && (
-                  <p className="text-[10px] font-medium text-emerald-700">
+                  <p className="text-[10px] font-medium text-primary">
                     Voucher {voucherAktif.kode} · −{formatRupiah(potonganVoucher)}
                   </p>
                 )}
@@ -1506,7 +1506,7 @@ export default function ReservasiCustomerPage() {
                   <span className="font-medium">{formatRupiah(totalHarga)}</span>
                 </div>
                 {potonganVoucher > 0 && voucherAktif && (
-                  <div className="flex items-center justify-between text-sm text-emerald-700">
+                  <div className="flex items-center justify-between text-sm text-primary">
                     <span className="flex items-center gap-1">
                       <Ticket className="size-3.5" /> Voucher {voucherAktif.kode} (
                       {voucherAktif.diskonPersen}%)
@@ -1525,12 +1525,12 @@ export default function ReservasiCustomerPage() {
                     {formatRupiah(totalHarga)}.
                   </p>
                 )}
-                <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 space-y-1 text-sm">
-                  <div className="flex justify-between font-semibold text-emerald-800">
+                <div className="rounded-lg bg-primary/5 border border-primary/20 p-3 space-y-1 text-sm">
+                  <div className="flex justify-between font-semibold text-primary">
                     <span>DP {rincian.persen}% (dibulatkan)</span>
                     <span>{formatRupiah(rincian.dpNominal)}</span>
                   </div>
-                  <div className="flex justify-between text-emerald-700 text-xs">
+                  <div className="flex justify-between text-primary text-xs">
                     <span>Sisa dibayar saat kedatangan</span>
                     <span>{formatRupiah(rincian.sisaTagihan)}</span>
                   </div>
@@ -1539,10 +1539,10 @@ export default function ReservasiCustomerPage() {
             </Card>
 
             {vouchers.length > 0 && (
-              <Card className="gap-0 py-0 border-emerald-200">
+              <Card className="gap-0 py-0 border-primary/20">
                 <CardContent className="p-3 space-y-2 sm:p-4">
                   <h2 className="flex items-center gap-1.5 text-sm font-semibold">
-                    <Ticket className="size-4 text-emerald-600" /> Voucher Tersedia
+                    <Ticket className="size-4 text-primary" /> Voucher Tersedia
                   </h2>
                   {vouchers.map((v) => {
                     const dipakai = voucherId === v.id
@@ -1555,26 +1555,26 @@ export default function ReservasiCustomerPage() {
                         onClick={() => pilihVoucher(v)}
                         className={`flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-xs transition-colors ${
                           dipakai
-                            ? "border-emerald-600 bg-emerald-100/70 ring-1 ring-emerald-600"
+                            ? "border-primary bg-primary/10 ring-1 ring-primary"
                             : memenuhi
-                              ? "border-emerald-200 bg-emerald-50/60 hover:bg-emerald-50"
+                              ? "border-primary/20 bg-primary/5 hover:bg-primary/5"
                               : "border-dashed border-input bg-muted/30"
                         }`}
                       >
                         <div className="min-w-0">
-                          <p className="truncate font-semibold text-emerald-900">{v.kode}</p>
-                          <p className="truncate text-[10px] text-emerald-700/80">
+                          <p className="truncate font-semibold text-primary">{v.kode}</p>
+                          <p className="truncate text-[10px] text-primary/80">
                             {v.namaVoucher} · min. {formatRupiah(v.minimalBelanja)}
                           </p>
                         </div>
                         <span className="flex shrink-0 items-center gap-1.5">
                           <Badge
                             variant="secondary"
-                            className="text-[10px] text-emerald-800"
+                            className="text-[10px] text-primary"
                           >
                             {v.diskonPersen}%
                           </Badge>
-                          <span className="text-[10px] font-semibold text-emerald-700">
+                          <span className="text-[10px] font-semibold text-primary">
                             {dipakai ? (
                               <span className="inline-flex items-center gap-1">
                                 <Check className="size-3" /> Dipakai
@@ -1589,7 +1589,7 @@ export default function ReservasiCustomerPage() {
                       </button>
                     )
                   })}
-                  <p className="text-[10px] leading-snug text-emerald-800/90 sm:text-xs">
+                  <p className="text-[10px] leading-snug text-primary/90 sm:text-xs">
                     Diskon voucher otomatis mengurangi total pre-order dan DP.
                   </p>
                 </CardContent>
@@ -1629,14 +1629,14 @@ export default function ReservasiCustomerPage() {
                 <label
                   className={`flex cursor-pointer items-start gap-3 rounded-lg border-2 p-3 transition-colors ${
                     setuju
-                      ? "border-emerald-500 bg-emerald-50/70"
+                      ? "border-primary/40 bg-primary/5"
                       : "border-amber-300 bg-amber-50/70"
                   }`}
                 >
                   <Checkbox
                     checked={setuju}
                     onCheckedChange={(v) => setSetuju(v === true)}
-                    className="mt-0.5 size-5 shrink-0 border-2 data-[state=checked]:border-emerald-600 data-[state=checked]:bg-emerald-600"
+                    className="mt-0.5 size-5 shrink-0 border-2 data-[state=checked]:border-primary data-[state=checked]:bg-primary"
                   />
                   <span className="space-y-0.5">
                     <span className="block text-sm font-medium leading-snug text-foreground">
@@ -1655,28 +1655,28 @@ export default function ReservasiCustomerPage() {
 
         {step === 4 && (
           <>
-            <Card className="gap-0 border-emerald-300 py-0">
+            <Card className="gap-0 border-primary/30 py-0">
               <CardContent className="p-4 space-y-3 sm:p-5 sm:space-y-4">
                 <div className="text-center space-y-1">
-                  <div className="w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center mx-auto">
-                    <QrCode className="size-6 text-emerald-600" />
+                  <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
+                    <QrCode className="size-6 text-primary" />
                   </div>
                   <h2 className="font-semibold">Bayar DP {rincian.persen}%</h2>
-                  <p className="text-2xl font-bold text-emerald-700">
+                  <p className="text-2xl font-bold text-primary">
                     {formatRupiah(rincian.dpNominal)}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     Sisa {formatRupiah(rincian.sisaTagihan)} dibayar saat kedatangan
                   </p>
                   {potonganVoucher > 0 && voucherAktif && (
-                    <p className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-medium text-emerald-700">
+                    <p className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary">
                       <Ticket className="size-3.5" />
                       Voucher {voucherAktif.kode} · hemat {formatRupiah(potonganVoucher)}
                     </p>
                   )}
                 </div>
 
-                <div className="bg-white rounded-xl p-4 border flex flex-col items-center">
+                <div className="bg-card rounded-xl p-4 border flex flex-col items-center">
                   {getQrisStaticUrl() && !qrisError ? (
                     <>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1721,7 +1721,7 @@ export default function ReservasiCustomerPage() {
                     <div className="flex items-center gap-2 rounded-lg border p-2">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={buktiUrl} alt="Bukti DP" className="size-12 rounded object-cover" />
-                      <span className="text-xs text-emerald-700 flex-1">
+                      <span className="text-xs text-primary flex-1">
                         Bukti terunggah. Siap kirim reservasi.
                       </span>
                       <Button size="sm" variant="ghost" onClick={() => setBuktiUrl("")}>
@@ -1735,7 +1735,7 @@ export default function ReservasiCustomerPage() {
                       }`}
                     >
                       {isUploading ? (
-                        <Loader2 className="size-6 animate-spin text-emerald-600" />
+                        <Loader2 className="size-6 animate-spin text-primary" />
                       ) : (
                         <ImageIcon className="size-6 text-foreground/60" />
                       )}
@@ -1754,9 +1754,9 @@ export default function ReservasiCustomerPage() {
               </CardContent>
             </Card>
 
-            <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-900 sm:text-sm">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-emerald-100">
-                <ChefHat className="size-4 text-emerald-600" />
+            <div className="flex items-start gap-2.5 rounded-xl border border-primary/20 bg-primary/5 p-3 text-xs text-primary sm:text-sm">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10">
+                <ChefHat className="size-4 text-primary" />
               </span>
               <span className="leading-snug">
                 Resto akan menyiapkan pesanan Anda untuk jam kedatangan{" "}
@@ -1947,21 +1947,21 @@ export default function ReservasiCustomerPage() {
               <p className="text-[10px] text-foreground/70">
                 {jumlahMenuTotal} item · DP {rincian.persen}%
               </p>
-              <p className="text-xs font-semibold text-emerald-700 sm:text-sm">
+              <p className="text-xs font-semibold text-primary sm:text-sm">
                 {formatRupiah(rincian.dpNominal)}
               </p>
             </div>
           )}
           {step < 4 ? (
             <Button
-              className="pointer-events-auto ml-auto h-10 shrink-0 rounded-full bg-emerald-600 px-3.5 text-xs text-white shadow-lg shadow-emerald-600/30 hover:bg-emerald-700 sm:px-5 sm:text-sm"
+              className="pointer-events-auto ml-auto h-10 shrink-0 rounded-full bg-primary px-3.5 text-xs text-primary-foreground shadow-lg hover:bg-primary/90 sm:px-5 sm:text-sm"
               onClick={lanjut}
             >
               Lanjut <ArrowRight className="ml-1 size-4" />
             </Button>
           ) : (
             <Button
-              className="pointer-events-auto ml-auto h-10 shrink-0 rounded-full bg-emerald-600 px-3.5 text-xs text-white shadow-lg shadow-emerald-600/30 hover:bg-emerald-700 sm:px-5 sm:text-sm"
+              className="pointer-events-auto ml-auto h-10 shrink-0 rounded-full bg-primary px-3.5 text-xs text-primary-foreground shadow-lg hover:bg-primary/90 sm:px-5 sm:text-sm"
               disabled={submitting || isUploading || !buktiUrl}
               onClick={handleSubmit}
             >
