@@ -125,15 +125,12 @@ function KartuRiwayat({ shift }: { shift: ShiftRiwayat }) {
     : `${tanggalLabel(shift.tanggal)} · ${jamSingkat(shift.waktuMasuk)} → ${aktif ? "sekarang" : jamSingkat(shift.waktuKeluar)}`
 
   return (
-    <li className="rounded-2xl border border-border border-border bg-card p-4">
+    <li className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-medium">{shift.kasirUsername}</span>
-            <Badge
-              variant={aktif ? "default" : "secondary"}
-              className={aktif ? "border-primary/30 bg-primary/10 text-primary" : ""}
-            >
+            <Badge variant={aktif ? "default" : "secondary"}>
               {aktif ? <Clock className="mr-1 size-3" aria-hidden="true" /> : <CheckCircle2 className="mr-1 size-3" aria-hidden="true" />}
               {aktif ? "Aktif" : "Selesai"}
             </Badge>
@@ -243,11 +240,16 @@ export default function ShiftPage() {
 
   const ringkasan = useMemo(() => {
     const selesai = shifts.filter((s) => s.statusShift !== "ACTIVE")
+    const selisih = selesai.reduce((n, s) => n + (s.selisihKas ?? 0), 0)
     return [
-      { label: "Aktif", nilai: String(shifts.filter((s) => s.statusShift === "ACTIVE").length) },
-      { label: "Transaksi", nilai: String(shifts.reduce((n, s) => n + s.totalTransaksi, 0)) },
-      { label: "Tunai", nilai: rupiah(shifts.reduce((n, s) => n + s.totalTunai, 0)) },
-      { label: "Selisih", nilai: rupiah(selesai.reduce((n, s) => n + (s.selisihKas ?? 0), 0)) },
+      { label: "Aktif", nilai: String(shifts.filter((s) => s.statusShift === "ACTIVE").length), kelas: "" },
+      { label: "Transaksi", nilai: String(shifts.reduce((n, s) => n + s.totalTransaksi, 0)), kelas: "" },
+      { label: "Tunai", nilai: rupiah(shifts.reduce((n, s) => n + s.totalTunai, 0)), kelas: "" },
+      {
+        label: "Selisih",
+        nilai: rupiah(selisih),
+        kelas: selisih === 0 ? "text-muted-foreground" : selisih > 0 ? "text-primary" : "text-destructive",
+      },
     ]
   }, [shifts])
 
@@ -370,7 +372,7 @@ export default function ShiftPage() {
             </Button>
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-border bg-card">
+          <div className="overflow-hidden rounded-2xl bg-card ring-1 ring-foreground/10">
             <Table>
               <caption className="sr-only">Daftar slot jadwal shift</caption>
               <TableHeader>
@@ -440,14 +442,16 @@ export default function ShiftPage() {
           <h2 id="judul-riwayat" className="text-lg font-semibold text-foreground">
             Riwayat shift
           </h2>
-          <p className="text-sm text-muted-foreground">Ringkasan seluruh shift yang pernah dibuka.</p>
+          <p className="text-sm text-muted-foreground">
+            {isOwner ? "Ringkasan seluruh shift yang pernah dibuka." : "Ringkasan shift yang pernah Anda buka."}
+          </p>
         </div>
 
         <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {ringkasan.map((item) => (
-            <div key={item.label} className="rounded-xl border border-border bg-card px-3 py-2">
+            <div key={item.label} className="rounded-2xl bg-card px-3 py-2 ring-1 ring-foreground/10">
               <dt className="text-[10px] uppercase tracking-wide text-muted-foreground">{item.label}</dt>
-              <dd className="text-sm font-medium">{item.nilai}</dd>
+              <dd className={`text-sm font-medium ${item.kelas}`}>{item.nilai}</dd>
             </div>
           ))}
         </dl>
@@ -486,7 +490,7 @@ export default function ShiftPage() {
         {loadingRiwayat ? (
           <CardGridSkeleton title={false} cards={2} cardHeight="h-56" gridClassName="grid gap-3" />
         ) : shifts.length === 0 ? (
-          <div className="rounded-xl border border-border bg-card py-14 text-center">
+          <div className="rounded-2xl bg-card py-14 text-center ring-1 ring-foreground/10">
             <History className="mx-auto mb-3 size-10 text-muted-foreground/50" aria-hidden="true" />
             <p className="font-medium">Belum ada shift</p>
             <p className="mt-1 text-sm text-muted-foreground">Data muncul setelah shift dibuka.</p>
@@ -609,7 +613,7 @@ export default function ShiftPage() {
               <Button type="button" variant="outline" onClick={tutupForm}>
                 Batal
               </Button>
-              <Button type="submit" disabled={actionLoading} className="">
+              <Button type="submit" disabled={actionLoading}>
                 <Save aria-hidden="true" /> Simpan jadwal
               </Button>
             </DialogFooter>
