@@ -1,3 +1,4 @@
+import { DashboardPage } from "@/components/ui/dashboard-page"
 import { PageSkeleton, PageTitle } from "@/components/ui/page-skeleton"
 import { Skeleton } from "@/components/ui/skeleton"
 import { auth } from "@/lib/auth"
@@ -24,7 +25,7 @@ function StatCardSkeleton({ title }: { title: string }) {
 
 function WaiterDashboardSkeleton() {
   return (
-    <div className="w-full space-y-6">
+    <DashboardPage>
       <PageTitle>Dashboard Waiter</PageTitle>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
         <StatCardSkeleton title="Pesanan Hari Ini" />
@@ -47,7 +48,7 @@ function WaiterDashboardSkeleton() {
           </div>
         </div>
       </div>
-    </div>
+    </DashboardPage>
   )
 }
 
@@ -63,11 +64,13 @@ export default async function Loading() {
   const preset = ROLE_SKELETON[role] ?? ROLE_SKELETON.owner
 
   return (
-    <PageSkeleton
-      statCards={preset.statCards}
-      chartCards={preset.chartCards}
-      titleText={preset.title}
-      titleClassName="capitalize"
-    />
+    <DashboardPage>
+      <PageSkeleton
+        statCards={preset.statCards}
+        chartCards={preset.chartCards}
+        titleText={preset.title}
+        titleClassName="capitalize"
+      />
+    </DashboardPage>
   )
 }

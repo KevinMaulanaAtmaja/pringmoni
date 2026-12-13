@@ -1,3 +1,4 @@
+import { DashboardPage } from "@/components/ui/dashboard-page"
 import {
   CardGridSkeleton,
   FilterBarSkeleton,
@@ -6,7 +7,7 @@ import {
 
 export default function Loading() {
   return (
-    <div className="w-full max-w-6xl mx-auto space-y-6">
+    <DashboardPage>
       <PageTitle>Kelola Pesanan</PageTitle>
       <FilterBarSkeleton />
       <CardGridSkeleton
@@ -16,6 +17,6 @@ export default function Loading() {
         cardClassName="rounded-xl border-2"
         gridClassName="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
       />
-    </div>
+    </DashboardPage>
   )
 }

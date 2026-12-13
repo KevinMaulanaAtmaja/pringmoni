@@ -1,4 +1,4 @@
-import { DashboardPage, DashboardPageHeader } from "@/components/ui/dashboard-page"
+import { DashboardPageHeader } from "@/components/ui/dashboard-page"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export default function Loading() {

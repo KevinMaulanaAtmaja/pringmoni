@@ -12,6 +12,8 @@ import {
   TableSkeleton,
 } from "@/components/ui/page-skeleton"
 import { Skeleton } from "@/components/ui/skeleton"
+import { DashboardPage } from "@/components/ui/dashboard-page"
+import { getStatusBadge } from "@/lib/status-badge"
 import { getPesananById, updateStatusPesanan, cancelPesanan } from "@/app/actions/pesanan"
 import type { DetailPesananItem } from "@/types"
 import { StatusPesanan } from "@prisma/client"
@@ -19,21 +21,6 @@ import { ArrowLeft, CheckCircle, XCircle, ChevronLeft, ChevronRight, Printer } f
 import Link from "next/link"
 import { useSession } from "next-auth/react"
 import { printStruk } from "@/lib/print-struk"
-
-const statusColors: Record<string, string> = {
-  menunggu: "bg-yellow-100 text-yellow-800",
-  diproses: "bg-chart-5/15 text-chart-5",
-  selesai: "bg-green-100 text-green-800",
-  dibatalkan: "bg-red-100 text-red-800",
-  refund: "bg-purple-100 text-purple-800",
-}
-
-const statusBayarColors: Record<string, string> = {
-  menunggu: "bg-yellow-100 text-yellow-800",
-  berhasil: "bg-green-100 text-green-800",
-  dibatalkan: "bg-red-100 text-red-800",
-  refund: "bg-purple-100 text-purple-800",
-}
 
 export default function PesananDetailPage() {
   const { data: session } = useSession()
@@ -174,7 +161,7 @@ export default function PesananDetailPage() {
   }
 
   if (loading) return (
-    <div className="w-full max-w-4xl mx-auto space-y-6">
+    <DashboardPage>
       <div className="flex items-center gap-4">
         <Skeleton className="h-9 w-9 rounded-md" />
         <PageTitle>Detail Pesanan</PageTitle>
@@ -186,13 +173,13 @@ export default function PesananDetailPage() {
         gridClassName="grid grid-cols-1 gap-6 md:grid-cols-2"
       />
       <TableSkeleton columns={6} rows={4} />
-    </div>
+    </DashboardPage>
   )
   if (error) return <div className="p-8 text-center text-destructive">{error}</div>
   if (!pesanan) return <div className="p-8 text-center">Pesanan tidak ditemukan</div>
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <DashboardPage>
       <div className="flex items-center gap-4">
         <Button variant="outline" size="icon" onClick={() => router.back()}>
           <ArrowLeft className="w-4 h-4" />
@@ -213,19 +200,17 @@ export default function PesananDetailPage() {
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Status</span>
-              <Badge className={statusColors[pesanan.statusPesanan]}>
-                {pesanan.statusPesanan === 'menunggu' ? 'Menunggu' : 
-                 pesanan.statusPesanan === 'diproses' ? 'Diproses' :
-                 pesanan.statusPesanan === 'selesai' ? 'Selesai' : 'Dibatalkan'}
-              </Badge>
+              {(() => {
+                const badge = getStatusBadge('pesanan', pesanan.statusPesanan)
+                return <Badge variant={badge.variant} className={badge.className}>{badge.label}</Badge>
+              })()}
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Status Bayar</span>
-              <Badge className={statusBayarColors[pesanan.statusPembayaran]}>
-                {pesanan.statusPembayaran === 'menunggu' ? 'Menunggu' :
-                 pesanan.statusPembayaran === 'berhasil' ? 'Berhasil' :
-                 pesanan.statusPembayaran === 'refund' ? 'Refund' : 'Dibatalkan'}
-              </Badge>
+              {(() => {
+                const badge = getStatusBadge('pembayaran', pesanan.statusPembayaran)
+                return <Badge variant={badge.variant} className={badge.className}>{badge.label}</Badge>
+              })()}
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Pesanan Dibuat</span>
@@ -276,7 +261,7 @@ export default function PesananDetailPage() {
                 <span className="text-muted-foreground">
                   Diskon Voucher{pesanan.voucherKode ? ` (${pesanan.voucherKode})` : ""}
                 </span>
-                <span className="font-medium text-green-600">
+                <span className="font-medium text-primary">
                   -Rp {pesanan.diskonVoucher.toLocaleString("id-ID")}
                 </span>
               </div>
@@ -301,13 +286,13 @@ export default function PesananDetailPage() {
           </div>
           {pesanan.dpNominal > 0 && (
             <>
-              <div className="flex justify-between text-emerald-700 font-medium text-sm">
+              <div className="flex justify-between text-primary font-medium text-sm">
                 <span>DP Reservasi (Telah Lunas)</span>
                 <span>-Rp {pesanan.dpNominal.toLocaleString("id-ID")}</span>
               </div>
               <div className="flex justify-between border-t pt-2">
                 <span className="font-bold">Sisa Tagihan Pelunasan</span>
-                <span className="font-bold text-lg text-emerald-800">
+                <span className="font-bold text-lg text-primary">
                   Rp {Math.max(0, pesanan.totalHarga - pesanan.dpNominal).toLocaleString("id-ID")}
                 </span>
               </div>
@@ -488,6 +473,6 @@ export default function PesananDetailPage() {
            <Link href="/dashboard/pesanan">Kembali ke Daftar</Link>
          </Button>
        </div>
-    </div>
+    </DashboardPage>
   )
 }

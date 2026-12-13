@@ -917,5 +917,12 @@ pm run graph:update: dijalankan setelah perubahan kode.
 - Fase D (QA statis): reduced-motion di-handle wrapper, focus-visible ditambah pada kontrol yang diubah, tidak ada `emerald`/`bg-white`/`text-white` sisa di halaman publik reservasi.
 - Belum: smoke visual manual 375/768/1024/1440 + dark mode/kontras (butuh dev server user).
 
+## 2026-12-13 - UI/UX Unslop Fase 1/2/5 (lanjutan plan lama)
+- Fase 1: `SidebarMobile` (`DashboardClient.tsx`) `shadow-2xl` → `shadow-sm`; sidebar/header desktop sudah pakai token `sidebar`/`foreground`/`muted-foreground`.
+- Fase 2: `dashboard/pesanan/[id]/page.tsx` dibungkus `DashboardPage` (ganti `max-w-4xl` manual); peta warna status lama dihapus → `getStatusBadge('pesanan'/'pembayaran')`; sisa emerald/green (DP lunas, diskon) → `text-primary`. `dashboard/menu` sudah pakai `DashboardPage` via `MenuTabs` (catatan lama usang).
+- Fase 5: `PageTitle` skeleton → `font-heading text-2xl font-bold text-foreground`; card skeleton (StatCards/ChartCards/Table) → `rounded-2xl bg-card ring-1 ring-foreground/10`; semua `loading.tsx` dibungkus `DashboardPage` (stok-bahan `size="wide"`), hapus override `titleClassName text-lg/xl`; kolom tabel skeleton: menu 8→9 (aktual 9), sisanya sudah cocok (meja 7, users 6, logging 6, stok-bahan 8).
+- Verifikasi: `npx tsc --noEmit` bersih; `npx eslint --quiet` pada file yang diubah bersih.
+- Belum: Fase 4 smoke visual per role + Fase D smoke 375/768/1024/1440, dark mode/kontras/focus (butuh dev server user).
+
 
 

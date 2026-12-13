@@ -9,7 +9,11 @@ interface PageTitleProps {
 }
 
 function PageTitle({ children, className }: PageTitleProps) {
-  return <h1 className={cn("text-2xl font-bold", className)}>{children}</h1>
+  return (
+    <h1 className={cn("font-heading text-2xl font-bold text-foreground", className)}>
+      {children}
+    </h1>
+  )
 }
 
 interface PageSkeletonHeaderProps {
@@ -93,7 +97,7 @@ function StatCardsSkeleton({
             <Skeleton className="h-6 w-24" />
           </div>
         ) : (
-          <div key={i} className="rounded-2xl border px-6 py-6">
+          <div key={i} className="rounded-2xl bg-card px-6 py-6 ring-1 ring-foreground/10">
             <Skeleton className="h-4 w-24" />
             <Skeleton className="mt-6 h-9 w-28" />
           </div>
@@ -119,7 +123,7 @@ function ChartCardsSkeleton({
   return (
     <div className={cn(gridClassName, className)}>
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="rounded-2xl border px-6 pt-4 pb-6">
+        <div key={i} className="rounded-2xl bg-card px-6 pt-4 pb-6 ring-1 ring-foreground/10">
           <Skeleton className="mb-3 h-4 w-32" />
           <Skeleton className={cn("w-full", chartHeight)} />
         </div>
@@ -222,7 +226,7 @@ function TableSkeleton({
   }
 
   const table = (
-    <div className={cn("rounded-xl border bg-card", className)}>
+    <div className={cn("rounded-2xl bg-card ring-1 ring-foreground/10", className)}>
       <div
         className={cn("grid items-center gap-3 border-b px-3", headerHeight)}
         style={gridStyle}

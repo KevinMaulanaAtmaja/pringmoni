@@ -97,7 +97,7 @@ function SidebarMobile({ role, onClose }: { role?: string; onClose: () => void }
   const navItems = getNavItems(effectiveRole)
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden rounded-r-2xl bg-sidebar p-4 text-sidebar-foreground shadow-2xl">
+    <div className="flex h-screen flex-col overflow-hidden rounded-r-2xl bg-sidebar p-4 text-sidebar-foreground shadow-sm">
       <div className="flex w-full flex-col">
         <div className="mb-6 flex items-center gap-3">
           <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-sidebar-primary font-heading text-lg font-bold text-sidebar-primary-foreground">

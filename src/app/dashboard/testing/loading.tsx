@@ -1,3 +1,4 @@
+import { DashboardPage } from "@/components/ui/dashboard-page"
 import {
   CardGridSkeleton,
   PageTitle,
@@ -5,7 +6,7 @@ import {
 
 export default function Loading() {
   return (
-    <div className="w-full space-y-6">
+    <DashboardPage>
       <PageTitle>Whitebox Testing</PageTitle>
       <CardGridSkeleton
         title={false}
@@ -19,6 +20,6 @@ export default function Loading() {
         cardHeight="h-32"
         gridClassName="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
       />
-    </div>
+    </DashboardPage>
   )
 }

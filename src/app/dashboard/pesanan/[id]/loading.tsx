@@ -1,3 +1,4 @@
+import { DashboardPage } from "@/components/ui/dashboard-page"
 import {
   CardGridSkeleton,
   PageTitle,
@@ -7,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 export default function Loading() {
   return (
-    <div className="w-full max-w-4xl mx-auto space-y-6">
+    <DashboardPage>
       <div className="flex items-center gap-4">
         <Skeleton className="h-9 w-9 rounded-md" />
         <PageTitle>Detail Pesanan</PageTitle>
@@ -19,6 +20,6 @@ export default function Loading() {
         gridClassName="grid grid-cols-1 gap-6 md:grid-cols-2"
       />
       <TableSkeleton columns={6} rows={4} />
-    </div>
+    </DashboardPage>
   )
 }
