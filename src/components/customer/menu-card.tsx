@@ -109,7 +109,7 @@ export function MenuCard({ menu, onTambah, onSuccess, jumlahDipesan }: MenuCardP
           className={`bg-card rounded-2xl overflow-hidden border transition-all cursor-pointer ${
             isDisabled
               ? "border-border/70 bg-muted/20"
-              : "hover:shadow-lg hover:border-primary/20 active:scale-95"
+              : "hover:shadow-lg hover:border-primary/20 active:scale-95 md:hover:-translate-y-0.5"
           }`}
         >
           {/* Image */}

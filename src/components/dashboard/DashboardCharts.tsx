@@ -112,7 +112,7 @@ export function DashboardCharts({ charts: raw }: { charts: Record<string, unknow
                   <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#888" }} axisLine={{ stroke: "#e5e7eb" }} tickLine={false} />
                   <YAxis tick={{ fontSize: 10, fill: "#888" }} axisLine={false} tickLine={false} tickFormatter={formatRupiah} width={50} />
                   <Tooltip content={<ChartTooltip />} />
-                  <Line type="monotone" dataKey="value" stroke="#10b981" strokeWidth={2} dot={{ r: 3, fill: "#10b981" }} name="Pendapatan" />
+                  <Line type="monotone" dataKey="value" stroke="#10b981" strokeWidth={2} dot={{ r: 3, fill: "#10b981" }} name="Pendapatan" isAnimationActive={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -134,7 +134,7 @@ export function DashboardCharts({ charts: raw }: { charts: Record<string, unknow
                 <div className="w-24 h-24 shrink-0">
                   <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
                     <PieChart>
-                      <Pie data={mejaPie} dataKey="value" nameKey="label" innerRadius={22} outerRadius={40} paddingAngle={2}>
+                      <Pie data={mejaPie} dataKey="value" nameKey="label" innerRadius={22} outerRadius={40} paddingAngle={2} isAnimationActive={false}>
                         {mejaPie.map((m) => (
                           <Cell key={m.label} fill={m.color} />
                         ))}
@@ -178,7 +178,7 @@ export function DashboardCharts({ charts: raw }: { charts: Record<string, unknow
                   <XAxis type="number" tick={{ fontSize: 10, fill: "#888" }} axisLine={{ stroke: "#e5e7eb" }} tickLine={false} />
                   <YAxis type="category" dataKey="nama" tick={{ fontSize: 10, fill: "#888" }} axisLine={false} tickLine={false} width={170} />
                   <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgba(0,0,0,0.04)" }} />
-                  <Bar dataKey="total" radius={[0, 4, 4, 0]} name="Terjual">
+                  <Bar dataKey="total" radius={[0, 4, 4, 0]} name="Terjual" isAnimationActive={false}>
                     {ensureData(charts.topMenu).map((_, i) => (
                       <Cell key={i} fill={i === 0 ? "#f97316" : i === 1 ? "#fb923c" : i === 2 ? "#fdba74" : "#fed7aa"} fillOpacity={0.8} />
                     ))}
@@ -204,7 +204,7 @@ export function DashboardCharts({ charts: raw }: { charts: Record<string, unknow
                 <div className="w-24 h-24 shrink-0">
                   <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
                     <PieChart>
-                      <Pie data={charts.metodePembayaran} dataKey="value" nameKey="label" innerRadius={22} outerRadius={40} paddingAngle={2}>
+                      <Pie data={charts.metodePembayaran} dataKey="value" nameKey="label" innerRadius={22} outerRadius={40} paddingAngle={2} isAnimationActive={false}>
                         {charts.metodePembayaran.map((m) => (
                           <Cell key={m.label} fill={METODE_COLORS[m.label] || "#888"} />
                         ))}
@@ -246,7 +246,7 @@ export function DashboardCharts({ charts: raw }: { charts: Record<string, unknow
                   <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#888" }} axisLine={{ stroke: "#e5e7eb" }} tickLine={false} interval={2} />
                   <YAxis tick={{ fontSize: 10, fill: "#888" }} axisLine={false} tickLine={false} width={36} />
                   <Tooltip content={<ChartTooltip />} />
-                  <Line type="monotone" dataKey="value" stroke="#3b82f6" strokeWidth={2} dot={{ r: 3, fill: "#3b82f6" }} name="Pesanan" />
+                  <Line type="monotone" dataKey="value" stroke="#3b82f6" strokeWidth={2} dot={{ r: 3, fill: "#3b82f6" }} name="Pesanan" isAnimationActive={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -295,7 +295,7 @@ export function DashboardCharts({ charts: raw }: { charts: Record<string, unknow
                 <div className="w-24 h-24 shrink-0">
                   <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
                     <PieChart>
-                      <Pie data={charts.statusPembayaran} dataKey="value" nameKey="label" innerRadius={22} outerRadius={40} paddingAngle={2}>
+                      <Pie data={charts.statusPembayaran} dataKey="value" nameKey="label" innerRadius={22} outerRadius={40} paddingAngle={2} isAnimationActive={false}>
                         {charts.statusPembayaran.map((m) => {
                           const colorMap: Record<string, string> = { berhasil: "#10b981", menunggu: "#f59e0b", dibatalkan: "#ef4444" }
                           return <Cell key={m.label} fill={colorMap[m.label] || "#888"} />
@@ -342,9 +342,9 @@ export function DashboardCharts({ charts: raw }: { charts: Record<string, unknow
                   <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#888" }} axisLine={{ stroke: "#e5e7eb" }} tickLine={false} interval={2} />
                   <YAxis tick={{ fontSize: 10, fill: "#888" }} axisLine={false} tickLine={false} tickFormatter={formatRupiah} width={50} />
                   <Tooltip cursor={{ fill: "rgba(0,0,0,0.04)" }} />
-                  <Bar dataKey="tunai" stackId="a" fill="#f59e0b" name="Tunai" radius={[0, 0, 0, 0]} />
-                  <Bar dataKey="qris" stackId="a" fill="#7c3aed" name="QRIS" />
-                  <Bar dataKey="transfer" stackId="a" fill="#3b82f6" name="Transfer" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="tunai" stackId="a" fill="#f59e0b" name="Tunai" radius={[0, 0, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="qris" stackId="a" fill="#7c3aed" name="QRIS" isAnimationActive={false} />
+                  <Bar dataKey="transfer" stackId="a" fill="#3b82f6" name="Transfer" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -367,7 +367,7 @@ export function DashboardCharts({ charts: raw }: { charts: Record<string, unknow
                 <div className="w-24 h-24 shrink-0">
                   <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
                     <PieChart>
-                      <Pie data={charts.statusAntarItem} dataKey="value" nameKey="label" innerRadius={22} outerRadius={40} paddingAngle={2}>
+                      <Pie data={charts.statusAntarItem} dataKey="value" nameKey="label" innerRadius={22} outerRadius={40} paddingAngle={2} isAnimationActive={false}>
                         {charts.statusAntarItem.map((m) => {
                           const colorMap: Record<string, string> = { diantar: "#10b981", belum: "#f59e0b" }
                           return <Cell key={m.label} fill={colorMap[m.label] || "#888"} />

@@ -758,20 +758,24 @@ export default function CustomerMenuPage() {
                         )}
                         {/* Menu Grid */}
                         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
-                            {displayedMenu.map((menu) => {
+                            {displayedMenu.map((menu, index) => {
                                 // Jumlah di keranjang dijumlahkan dari semua baris
                                 // (menu yang sama bisa punya catatan berbeda).
                                 const jumlahDipesan = keranjang
                                     .filter((k) => k.id === menu.id)
                                     .reduce((sum, k) => sum + k.jumlah, 0);
                                 return (
-                                    <MenuCard
-                                        key={menu.id}
-                                        menu={menu}
-                                        onTambah={tambahKeranjang}
-                                        onSuccess={handleMenuDitambahkan}
-                                        jumlahDipesan={jumlahDipesan}
-                                    />
+                                    <div
+                                        key={`${activeTempat}-${activeKategori}-${menu.id}`}
+                                        className={`animate-enter-fast stagger-${Math.min(index + 1, 6)} min-w-0`}
+                                    >
+                                        <MenuCard
+                                            menu={menu}
+                                            onTambah={tambahKeranjang}
+                                            onSuccess={handleMenuDitambahkan}
+                                            jumlahDipesan={jumlahDipesan}
+                                        />
+                                    </div>
                                 );
                             })}
                         </div>

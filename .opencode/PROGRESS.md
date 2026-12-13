@@ -924,5 +924,13 @@ pm run graph:update: dijalankan setelah perubahan kode.
 - Verifikasi: `npx tsc --noEmit` bersih; `npx eslint --quiet` pada file yang diubah bersih.
 - Belum: Fase 4 smoke visual per role + Fase D smoke 375/768/1024/1440, dark mode/kontras/focus (butuh dev server user).
 
+## 2026-12-13 - UI/UX Unslop Fase 6 (animasi CSS ringan)
+- `globals.css`: tambah keyframes `enter-up` + util `.animate-enter` (300ms) / `.animate-enter-fast` (180ms) dan `.stagger-1..6` (delay 40–240ms); semua dimasukkan ke guard `@media (prefers-reduced-motion: reduce)` → `animation: none !important`.
+- Customer: grid menu kini `animate-enter-fast` + stagger per-item (maks 6, remount via key `tempat-kategori-id` sehingga crossfade saat ganti kategori); kartu menu dapat `md:hover:-translate-y-0.5` (desktop). Hover/feedback tombol sudah ada dari Fase C.
+- Dashboard: konten transisi tetap via `DashboardPage` (`motion-safe:animate-in fade-in-0 duration-200`); grid statistik tetap GSAP; notifikasi realtime tetap `animate-in`. Chart dashboard (`DashboardCharts`) `isAnimationActive={false}` pada 10 series untuk mencegah re-animasi tiap polling.
+- Tidak menimpa animasi shadcn (dialog/sheet/select/dropdown); animasi hanya `transform`/`opacity`, durasi ≤ 300ms, stagger maks 6.
+- Verifikasi: `npx tsc --noEmit` bersih; `npx eslint --quiet` file diubah bersih.
+- Belum: smoke visual (dev server user); Fase D responsive/dark-mode/kontras.
+
 
 
