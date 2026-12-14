@@ -372,9 +372,9 @@
     "semantic_hash": "52506d0d741fa4daff03cfa38adbb617"
   },
   "src/components/customer/menu-card.tsx": {
-    "mtime": 1797171530.0704908,
-    "seen": 1797171835.8512287,
-    "ast_hash": "f40f4caee3272bd32e9c8f5d2b2b5ef6",
+    "mtime": 1797250346.0180123,
+    "seen": 1797250609.1988847,
+    "ast_hash": "af282b41e932cd114c7530d3d69708ba",
     "semantic_hash": ""
   },
   "src/components/dashboard/DashboardCharts.tsx": {

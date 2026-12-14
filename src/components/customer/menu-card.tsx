@@ -154,7 +154,7 @@ export function MenuCard({ menu, onTambah, onSuccess, jumlahDipesan }: MenuCardP
         </div>
       </DialogTrigger>
 
-      <DialogContent className="max-h-[92dvh] max-w-sm rounded-3xl overflow-hidden p-0 gap-0 grid grid-rows-[auto_minmax(0,1fr)]" showCloseButton={true} onOpenAutoFocus={(e) => e.preventDefault()}>
+      <DialogContent className="max-h-[92dvh] max-w-sm rounded-3xl overflow-hidden p-0 gap-0 grid grid-rows-[auto_minmax(0,1fr)_auto]" showCloseButton={true} onOpenAutoFocus={(e) => e.preventDefault()}>
         <DialogTitle className="sr-only">{menu.namaMenu}</DialogTitle>
         {/* Image Slider */}
         <div className="aspect-video w-full bg-muted flex items-center justify-center rounded-t-3xl relative shrink-0">
@@ -234,12 +234,6 @@ export function MenuCard({ menu, onTambah, onSuccess, jumlahDipesan }: MenuCardP
               ))}
             </div>
           )}
-          {menu.detailMenu && (
-            <div className="mt-3 rounded-lg border border-dashed px-3 py-2">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Detail masakan</p>
-              <p className="text-xs text-stone-600 mt-0.5">{menu.detailMenu}</p>
-            </div>
-          )}
 
           {adaResep && (menu.bahanPembatas?.length ?? 0) > 0 && (
             <p className="text-xs text-muted-foreground mt-3">
@@ -316,8 +310,14 @@ export function MenuCard({ menu, onTambah, onSuccess, jumlahDipesan }: MenuCardP
                 />
               </div>
 
-              {/* Jumlah & Tombol */}
-              <div className="mt-5 flex items-center gap-3">
+              {/* Jumlah & Tombol (footer tetap, tidak ikut scroll) */}
+            </>
+          )}
+        </div>
+
+        {!isDisabled && (
+          <div className="border-t border-border bg-card/95 px-5 py-3 backdrop-blur">
+            <div className="flex items-center gap-3">
                 {/* Quantity Control */}
                 <div className="flex items-center gap-2 bg-muted rounded-full px-2 py-1">
                   <button
@@ -359,10 +359,9 @@ export function MenuCard({ menu, onTambah, onSuccess, jumlahDipesan }: MenuCardP
                     Tambah Rp {(menu.harga * jumlahValid).toLocaleString("id-ID")}
                   </Button>
                 </DialogClose>
-              </div>
-            </>
-          )}
-        </div>
+            </div>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );
