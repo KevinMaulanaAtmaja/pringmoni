@@ -101,7 +101,7 @@ function validasiHasil(nilai: unknown): HasilAnalisisGemini {
   }
 }
 
-export async function analisaKriteriaGemini(transkrip: string): Promise<HasilAnalisisGemini> {
+async function panggilGemini(prompt: string, generationConfig: Record<string, unknown>): Promise<string> {
   const apiKey = process.env.GEMINI_API_KEY
   if (!apiKey) {
     throw new GeminiError("GEMINI_API_KEY belum diisi")
@@ -111,13 +111,8 @@ export async function analisaKriteriaGemini(transkrip: string): Promise<HasilAna
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      contents: [{ role: "user", parts: [{ text: `${PROMPT}\n\nTranskrip: ${transkrip}` }] }],
-      generationConfig: {
-        responseMimeType: "application/json",
-        responseSchema: RESPONSE_SCHEMA,
-        temperature: 0,
-        maxOutputTokens: 512,
-      },
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      generationConfig,
     }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
     cache: "no-store",
@@ -132,6 +127,16 @@ export async function analisaKriteriaGemini(transkrip: string): Promise<HasilAna
   if (!teks) {
     throw new GeminiError("Gemini tidak mengembalikan teks")
   }
+  return teks
+}
+
+export async function analisaKriteriaGemini(transkrip: string): Promise<HasilAnalisisGemini> {
+  const teks = await panggilGemini(`${PROMPT}\n\nTranskrip: ${transkrip}`, {
+    responseMimeType: "application/json",
+    responseSchema: RESPONSE_SCHEMA,
+    temperature: 0,
+    maxOutputTokens: 512,
+  })
 
   try {
     return validasiHasil(JSON.parse(teks))
@@ -139,4 +144,29 @@ export async function analisaKriteriaGemini(transkrip: string): Promise<HasilAna
     if (error instanceof GeminiError) throw error
     throw new GeminiError("Respons Gemini bukan JSON yang valid")
   }
+}
+
+export interface BahanDeskripsiMenu {
+  nama: string
+  jenis: string
+}
+
+export async function generateDeskripsiMenuGemini(data: {
+  namaMenu: string
+  namaKategori?: string
+  detailMenu?: string
+  tags: BahanDeskripsiMenu[]
+}): Promise<string> {
+  const prompt = `Kamu penulis menu restoran Indonesia. Tulis SATU deskripsi singkat, hangat, dan menggoda (maksimal 180 karakter, 1-2 kalimat) untuk menu berikut. Jangan menambah fakta yang tidak diberikan, jangan pakai emoji, jangan pakai tanda kutip, jangan pakai markdown, dan jangan menulis kata "deskripsi". Fokus pada bahan dan rasa yang diberikan.
+Nama menu: ${data.namaMenu}
+Kategori: ${data.namaKategori ?? '-'}
+Detail: ${data.detailMenu ?? '-'}
+Bahan/rasa/karakter: ${data.tags.length ? data.tags.map((t) => `${t.jenis}: ${t.nama}`).join(', ') : '-'}`
+
+  const teks = await panggilGemini(prompt, {
+    temperature: 0.7,
+    maxOutputTokens: 160,
+  })
+
+  return teks.replace(/^["'`]+|["'`]+$/g, "").trim().slice(0, 220)
 }

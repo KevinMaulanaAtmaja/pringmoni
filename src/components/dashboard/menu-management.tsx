@@ -45,6 +45,7 @@ import {
     Search,
     X,
     Tags,
+    Sparkles,
   } from 'lucide-react';
   import {
     CATEGORY_ICON_MAP,
@@ -68,6 +69,7 @@ import {
   updateStokMenuHarian,
   setAllStokMenuHarian,
   setStokMenuHarianByKategori,
+  generateDeskripsiMenu,
 } from '@/app/actions/menu';
 
 type ActionResult = { success: boolean } | { error: string };
@@ -146,6 +148,8 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
   const [tagMenuList, setTagMenuList] = useState<TagMenuInfo[]>([]);
 
   const [isOpen, setIsOpen] = useState(false);
+  const [formStep, setFormStep] = useState(1);
+  const [generatingDeskripsi, setGeneratingDeskripsi] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
 
 
@@ -397,7 +401,53 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
     setDuplicateWarning('');
     setUploadedFotoUrls([]);
     setUploadedFileKeys([]);
+    setFormStep(1);
     setIsOpen(true);
+  }
+
+  async function generateDeskripsi() {
+    if (!form.namaMenu.trim()) {
+      alert('Isi nama menu dulu sebelum generate deskripsi');
+      return;
+    }
+
+    setGeneratingDeskripsi(true);
+    try {
+      const hasil = await generateDeskripsiMenu({
+        namaMenu: form.namaMenu,
+        kategoriId: Number(form.kategoriId) || undefined,
+        detailMenu: form.detailMenu || undefined,
+        tagIds: form.tagIds,
+      });
+
+      if (hasil.error) {
+        alert(hasil.error);
+        return;
+      }
+      if (hasil.deskripsi) {
+        setForm((prev) => ({ ...prev, deskripsi: hasil.deskripsi ?? '' }));
+      }
+    } catch {
+      alert('Gagal generate deskripsi. Coba lagi.');
+    } finally {
+      setGeneratingDeskripsi(false);
+    }
+  }
+
+  function lanjutStep() {
+    if (formStep === 1 && !form.namaMenu.trim()) {
+      alert('Nama menu wajib diisi');
+      return;
+    }
+    if (formStep === 1 && !form.kategoriId) {
+      alert('Kategori wajib dipilih');
+      return;
+    }
+    if (formStep === 1 && !(parseFloat(form.harga) > 0)) {
+      alert('Harga harus lebih dari 0');
+      return;
+    }
+    setFormStep((prev) => Math.min(prev + 1, 4));
   }
 
   async function loadMenuFotos(menuId: number) {
@@ -1349,10 +1399,36 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                 ? 'Edit Menu'
                 : 'Tambah Menu Baru'}
             </DialogTitle>
+            <div className="flex items-center gap-1.5 pt-1">
+              {['Info dasar', 'Detail', 'Bahan & Rasa', 'Stok & Foto'].map((label, index) => {
+                const nomor = index + 1;
+                return (
+                  <div key={label} className="flex flex-1 items-center gap-1.5">
+                    <span
+                      className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
+                        formStep === nomor
+                          ? 'bg-primary text-primary-foreground'
+                          : formStep > nomor
+                            ? 'bg-primary/15 text-primary'
+                            : 'bg-muted text-muted-foreground'
+                      }`}
+                    >
+                      {formStep > nomor ? '✓' : nomor}
+                    </span>
+                    <span className={`hidden truncate text-[10px] sm:inline ${formStep === nomor ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
+                      {label}
+                    </span>
+                    {nomor < 4 && <span className="h-px flex-1 bg-border" />}
+                  </div>
+                );
+              })}
+            </div>
           </DialogHeader>
 
           <form onSubmit={handleSubmit}>
             <div className="grid gap-1 py-1">
+              {formStep === 1 && (
+              <>
               {/* Nama Menu */}
               <div className="grid gap-1">
                 <Label
@@ -1434,15 +1510,32 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                   </p>
                 )}
               </div>
+              </>
+              )}
 
+              {formStep === 2 && (
+              <>
               {/* Deskripsi */}
               <div className="grid gap-1">
-                <Label
-                  htmlFor="deskripsi"
-                  className="text-xs"
-                >
-                  Deskripsi
-                </Label>
+                <div className="flex items-center justify-between gap-2">
+                  <Label
+                    htmlFor="deskripsi"
+                    className="text-xs"
+                  >
+                    Deskripsi
+                  </Label>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="h-6 px-2 text-[10px]"
+                    disabled={generatingDeskripsi}
+                    onClick={() => void generateDeskripsi()}
+                  >
+                    <Sparkles className="mr-1 size-3" />
+                    {generatingDeskripsi ? '...' : 'Generate AI'}
+                  </Button>
+                </div>
 
                 <textarea
                   id="deskripsi"
@@ -1457,9 +1550,33 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                   className="w-full min-h-[60px] rounded-lg border border-input bg-input/30 px-3 py-1 text-xs transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[2px] focus-visible:ring-ring/50 resize-y"
                   rows={2}
                 />
+                <p className="text-[10px] text-muted-foreground">
+                  Otomatis disusun dari nama menu, detail, dan tag bahan/rasa yang dipilih. Bisa diedit manual.
+                </p>
               </div>
 
+              <div className="grid gap-1">
+                <Label htmlFor="detailMenu" className="text-xs">
+                  Detail Masakan (opsional)
+                </Label>
+                <Input
+                  id="detailMenu"
+                  value={form.detailMenu}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      detailMenu: e.target.value,
+                    })
+                  }
+                  className="h-7 text-xs"
+                  placeholder="Contoh: petai, udang, berkuah"
+                />
+              </div>
+              </>
+              )}
 
+              {formStep === 3 && (
+              <>
               {/* Tag Menu */}
               {tagMenuList.length > 0 && (
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -1496,7 +1613,11 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                   </span>
                 </div>
               )}
+              </>
+              )}
 
+              {formStep === 1 && (
+              <>
               {/* Harga */}
               <div className="grid gap-2 mt-2">
                 <div className="grid gap-1">
@@ -1654,34 +1775,39 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                     </Select>
                   </div>
 
-                  {/* Stok Harian */}
-                  <div className="grid gap-1">
-                    <Label htmlFor="stokManual" className="text-xs">
-                      Stok Harian
-                    </Label>
-                    <div className="relative">
-                      <Input
-                        id="stokManual"
-                        type="number"
-                        min="0"
-                        value={form.stokManual}
-                        onChange={(e) =>
-                          setForm({
-                            ...form,
-                            stokManual: e.target.value,
-                          })
-                        }
-                        className="h-6 pr-10 text-center text-xs font-semibold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                      />
-                      <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground">
-                        porsi
-                      </span>
-                    </div>
-                    <p className="text-[10px] text-muted-foreground">
-                      0 = otomatis Habis
-                    </p>
-                  </div>
                 </div>
+              </div>
+              </>
+              )}
+
+              {formStep === 4 && (
+              <>
+              {/* Stok Harian */}
+              <div className="grid gap-1">
+                <Label htmlFor="stokManual" className="text-xs">
+                  Stok Harian
+                </Label>
+                <div className="relative max-w-40">
+                  <Input
+                    id="stokManual"
+                    type="number"
+                    min="0"
+                    value={form.stokManual}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        stokManual: e.target.value,
+                      })
+                    }
+                    className="h-6 pr-10 text-center text-xs font-semibold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                  />
+                  <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground">
+                    porsi
+                  </span>
+                </div>
+                <p className="text-[10px] text-muted-foreground">
+                  0 = otomatis Habis
+                </p>
               </div>
 
               {/* Photo Upload */}
@@ -1904,31 +2030,52 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                   </p>
                 </div>
               </div>
+              </>
+              )}
             </div>
 
             <DialogFooter className="gap-1">
-
-
               <Button
                 type="button"
-                variant="outline"
-                onClick={() =>
-                  setIsOpen(false)
-                }
-                className="h-7 text-xs px-3"
+                variant="ghost"
+                onClick={() => setIsOpen(false)}
+                className="mr-auto h-7 text-xs px-2"
               >
                 Batal
               </Button>
 
-              <Button
-                type="submit"
-                disabled={submitting}
-                className="h-7 text-xs px-3"
-              >
-                {submitting
-                  ? '...'
-                  : 'Simpan'}
-              </Button>
+              {formStep > 1 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setFormStep((prev) => prev - 1)}
+                  className="h-7 text-xs px-3"
+                >
+                  <ChevronLeft className="mr-1 size-3.5" />
+                  Sebelumnya
+                </Button>
+              )}
+
+              {formStep < 4 ? (
+                <Button
+                  type="button"
+                  onClick={lanjutStep}
+                  className="h-7 text-xs px-3"
+                >
+                  Lanjut
+                  <ChevronRight className="ml-1 size-3.5" />
+                </Button>
+              ) : (
+                <Button
+                  type="submit"
+                  disabled={submitting}
+                  className="h-7 text-xs px-3"
+                >
+                  {submitting
+                    ? '...'
+                    : 'Simpan'}
+                </Button>
+              )}
             </DialogFooter>
           </form>
         </DialogContent>

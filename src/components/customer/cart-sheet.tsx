@@ -14,13 +14,14 @@ import { Input } from "@/components/ui/input";
 import { Minus, Plus } from "lucide-react";
 import { VarianBadge } from "@/components/ui/varian-badge";
 import { validateVoucher } from "@/app/actions/voucher";
-import { hitungPotonganDiskon } from "@/lib/voucher";
+import { hitungPotonganVoucher, hitungSubtotalVoucher } from "@/lib/voucher";
 import { cn } from "@/lib/utils";
 import type { VoucherOpsi, VoucherTerpakai } from "@/types";
 
 export interface KeranjangItem {
   id: number;
   namaMenu: string;
+  kategoriId?: number;
   harga: number;
   jumlah: number;
   catatan: string | null;
@@ -69,7 +70,7 @@ export function CartSheet({
 
   const totalItem = keranjang.reduce((sum, item) => sum + item.jumlah, 0);
   const potonganVoucher = voucher
-    ? hitungPotonganDiskon(subtotal, voucher.diskonPersen)
+    ? hitungPotonganVoucher(keranjang, voucher.diskonPersen, voucher.kategoriIds ?? [])
     : 0;
 
 return (
@@ -196,6 +197,7 @@ return (
 
                 <VoucherPicker
                   subtotal={subtotal}
+                  items={keranjang}
                   voucher={voucher}
                   onApplyVoucher={onApplyVoucher}
                   vouchers={vouchers}
@@ -231,6 +233,7 @@ return (
 
 interface VoucherPickerProps {
   subtotal: number;
+  items: KeranjangItem[];
   voucher: VoucherTerpakai | null;
   onApplyVoucher: (voucher: VoucherTerpakai | null) => void;
   vouchers: VoucherOpsi[];
@@ -239,6 +242,7 @@ interface VoucherPickerProps {
 
 export function VoucherPicker({
   subtotal,
+  items,
   voucher,
   onApplyVoucher,
   vouchers,
@@ -250,8 +254,11 @@ export function VoucherPicker({
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const potongan = voucher ? hitungPotonganDiskon(subtotal, voucher.diskonPersen) : 0;
-  const kurang = voucher ? Math.max(0, voucher.minimalBelanja - subtotal) : 0;
+  const potongan = voucher
+    ? hitungPotonganVoucher(items, voucher.diskonPersen, voucher.kategoriIds ?? [])
+    : 0;
+  const subtotalVoucher = hitungSubtotalVoucher(items, voucher?.kategoriIds ?? []);
+  const kurang = voucher ? Math.max(0, voucher.minimalBelanja - subtotalVoucher) : 0;
 
   const pakaiVoucher = async (kodeVoucher: string) => {
     if (!kodeVoucher.trim()) {
@@ -261,7 +268,7 @@ export function VoucherPicker({
     setLoading(true);
     setError("");
     try {
-      const hasil = await validateVoucher(kodeVoucher.trim(), subtotal);
+      const hasil = await validateVoucher(kodeVoucher.trim(), subtotal, items);
       if (!hasil.valid || !hasil.kode) {
         setError(hasil.error ?? "Kode voucher tidak valid");
         return;
@@ -271,6 +278,7 @@ export function VoucherPicker({
         namaVoucher: hasil.namaVoucher ?? hasil.kode,
         diskonPersen: hasil.diskonPersen ?? 0,
         minimalBelanja: hasil.minimalBelanja ?? 0,
+        kategoriIds: hasil.kategoriIds ?? [],
       });
       setKode("");
       setDaftarBuka(false);

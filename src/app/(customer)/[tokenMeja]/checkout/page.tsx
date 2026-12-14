@@ -9,10 +9,10 @@ import { Wallet, ArrowLeft, Banknote, CreditCard, Loader2, AlertCircle } from "l
 import { createPesanan } from "@/app/actions/pesanan";
 import { validateVoucher } from "@/app/actions/voucher";
 import { ambilKeranjangCheckout, hapusKeranjangCheckout, ambilKodeVoucher } from "@/lib/checkout-storage";
-import { hitungPotonganDiskon } from "@/lib/voucher";
+import { hitungPotonganVoucher } from "@/lib/voucher";
 
 interface CheckoutData {
-  items: { id: number; namaMenu: string; harga: number; jumlah: number; catatan: string | null; varian?: string | null }[];
+  items: { id: number; namaMenu: string; harga: number; jumlah: number; catatan: string | null; varian?: string | null; kategoriId?: number }[];
   subtotal: number;
   diskon: number;
   total: number;
@@ -58,20 +58,22 @@ export default function CheckoutPage() {
         // Voucher divalidasi ulang di server; kalau tidak valid lagi, dibuang.
         let kodeVoucher: string | null = null;
         let diskonPersen = 0;
+        let kategoriIds: number[] = [];
         const kodeTersimpan = ambilKodeVoucher();
         if (kodeTersimpan) {
           try {
-            const hasil = await validateVoucher(kodeTersimpan, subtotal);
+            const hasil = await validateVoucher(kodeTersimpan, subtotal, items);
             if (hasil.valid && hasil.kode) {
               kodeVoucher = hasil.kode;
               diskonPersen = hasil.diskonPersen ?? 0;
+              kategoriIds = hasil.kategoriIds ?? [];
             }
           } catch {
             // Abaikan — createPesanan tetap memvalidasi ulang di server.
           }
         }
 
-        const diskon = hitungPotonganDiskon(subtotal, diskonPersen);
+        const diskon = hitungPotonganVoucher(items, diskonPersen, kategoriIds);
         setData({
           items,
           subtotal,

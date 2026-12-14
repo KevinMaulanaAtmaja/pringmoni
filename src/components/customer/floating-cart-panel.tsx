@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { VarianBadge } from "@/components/ui/varian-badge";
 import { getItemKey, VoucherPicker, type KeranjangItem } from "@/components/customer/cart-sheet";
-import { hitungPotonganDiskon } from "@/lib/voucher";
+import { hitungPotonganVoucher } from "@/lib/voucher";
 import type { VoucherOpsi, VoucherTerpakai } from "@/types";
 
 interface FloatingCartPanelProps {
@@ -34,7 +34,9 @@ export function FloatingCartPanel({
 }: FloatingCartPanelProps) {
   const [lihatSemua, setLihatSemua] = useState(false);
   const totalItem = keranjang.reduce((sum, item) => sum + item.jumlah, 0);
-  const potongan = voucher ? hitungPotonganDiskon(subtotal, voucher.diskonPersen) : 0;
+  const potongan = voucher
+    ? hitungPotonganVoucher(keranjang, voucher.diskonPersen, voucher.kategoriIds ?? [])
+    : 0;
   const itemsTampil = lihatSemua ? keranjang : keranjang.slice(0, 3);
 
   return (
@@ -135,6 +137,7 @@ export function FloatingCartPanel({
           )}
           <VoucherPicker
             subtotal={subtotal}
+            items={keranjang}
             voucher={voucher}
             onApplyVoucher={onApplyVoucher}
             vouchers={vouchers}

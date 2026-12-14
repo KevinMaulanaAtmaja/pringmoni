@@ -26,7 +26,7 @@ import { getKategoriIcon } from "@/lib/kategori-icon";
 import { getCustomerMenuData, getMejaByToken, getStatusPesananAktifMeja } from "@/app/actions/pesanan";
 import { getVoucherAktif } from "@/app/actions/voucher";
 import { simpanKeranjangCheckout, simpanKodeVoucher, ambilKeranjangCheckout } from "@/lib/checkout-storage";
-import { hitungPotonganDiskon } from "@/lib/voucher";
+import { hitungPotonganVoucher, hitungSubtotalVoucher } from "@/lib/voucher";
 import { apakahErrorJaringan, laporkanKoneksiPutus } from "@/lib/koneksi";
 import type { CustomerMenu } from "@/types";
 import type { VoucherOpsi, VoucherTerpakai } from "@/types";
@@ -102,6 +102,15 @@ export default function CustomerMenuPage() {
                 setMejaData(data.meja);
 
                 setMenus(data.menus);
+                const petaMenu = new Map(data.menus.map((m) => [m.id, m]));
+                setKeranjang((prev) =>
+                    prev.some((item) => item.kategoriId === undefined)
+                        ? prev.map((item) => ({
+                            ...item,
+                            kategoriId: item.kategoriId ?? petaMenu.get(item.id)?.kategoriId,
+                        }))
+                        : prev,
+                );
                 setTags(data.tags ?? []);
                 setVouchers(voucherAktif);
                 // Semua kategori (resto + cafe) disimpan. Pill kategori
@@ -167,10 +176,13 @@ export default function CustomerMenuPage() {
     const menuUnikKeranjang = Array.from(new Map(keranjang.map((item) => [item.id, item])).values());
     const subtotal = keranjang.reduce((sum, item) => sum + item.harga * item.jumlah, 0);
 
-    // Validasi voucher: dipakai hanya jika subtotal >= minimal belanja.
-    const effectiveVoucher = voucher && subtotal >= voucher.minimalBelanja ? voucher : null;
+    // Voucher dengan kategori tertentu hanya dihitung dari item kategori tersebut.
+    const effectiveVoucher = voucher
+        && hitungSubtotalVoucher(keranjang, voucher.kategoriIds ?? []) >= voucher.minimalBelanja
+        ? voucher
+        : null;
     const potonganVoucher = effectiveVoucher
-        ? hitungPotonganDiskon(subtotal, effectiveVoucher.diskonPersen)
+        ? hitungPotonganVoucher(keranjang, effectiveVoucher.diskonPersen, effectiveVoucher.kategoriIds ?? [])
         : 0;
     const totalHarga = subtotal - potonganVoucher;
 

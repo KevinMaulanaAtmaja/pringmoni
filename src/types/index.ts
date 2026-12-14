@@ -165,6 +165,7 @@ export interface CustomerMenu {
   namaMenu: string
   deskripsi: string | null
   harga: number
+  kategoriId?: number
   kategori: string
   statusMenu: StatusMenu
   fotoUrl: string | null
@@ -202,6 +203,8 @@ export interface VoucherOpsi {
   deskripsi: string | null
   diskonPersen: number
   minimalBelanja: number
+  /** Kosong = semua kategori; terisi = hanya kategori ini yang dapat diskon */
+  kategoriIds: number[]
 }
 
 /** Voucher yang sedang dipakai pada keranjang (diskon dihitung ulang dari subtotal) */
@@ -210,6 +213,7 @@ export interface VoucherTerpakai {
   namaVoucher: string
   diskonPersen: number
   minimalBelanja: number
+  kategoriIds: number[]
 }
 
 export interface DetailPesananItem {

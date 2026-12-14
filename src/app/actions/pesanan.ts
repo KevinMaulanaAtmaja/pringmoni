@@ -16,8 +16,9 @@ import { potongStokDapur } from "@/lib/stok"
 import { finalizeReservasiUntukMeja } from "@/lib/reservasi"
 import { refreshMatriksSimilarity } from "@/lib/spk/refresh-similarity"
 
-import { hitungPotonganDiskon } from "@/lib/voucher"
+import { hitungPotonganDiskon, hitungSubtotalVoucher, type VoucherItem } from "@/lib/voucher"
 import { gabungCatatanItem } from "@/lib/catatan-item"
+import type { CustomerMenu } from "@/types"
 
 export async function updateStatusPesanan(id: number, status: StatusPesanan) {
   const session = await auth()
@@ -96,14 +97,14 @@ export async function getMejaByToken(tokenMeja: string) {
   })
 }
 
-export async function getMenusForCustomer() {
+export async function getMenusForCustomer(): Promise<CustomerMenu[]> {
   return cachedJSON(
     { domain: 'menu', key: 'customer', ttl: 120 },
     ambilMenusForCustomer
   )
 }
 
-async function ambilMenusForCustomer() {
+async function ambilMenusForCustomer(): Promise<CustomerMenu[]> {
   const menus = await prisma.menu.findMany({
     // Menu dengan stok harian 0 tetap dikirim supaya customer melihat label
     // "Habis", bukan menu yang tiba-tiba hilang dari daftar.
@@ -113,6 +114,7 @@ async function ambilMenusForCustomer() {
       namaMenu: true,
       deskripsi: true,
       harga: true,
+      kategoriId: true,
       statusMenu: true,
       stokManual: true,
       detailMenu: true,
@@ -148,6 +150,7 @@ async function ambilMenusForCustomer() {
       namaMenu: menu.namaMenu,
       deskripsi: menu.deskripsi,
       harga: Number(menu.harga),
+      kategoriId: menu.kategoriId,
       kategori: menu.kategori.namaKategori,
       lokasi: menu.kategori.lokasi,
       pilihanSuhu: menu.kategori.pilihanSuhu,
@@ -218,6 +221,7 @@ export async function createPesanan(data: CreatePesananData) {
 
   let totalHarga = 0
   const itemPrices: Record<number, number> = {}
+  const voucherItems: VoucherItem[] = []
 
   // Gabung jumlah per menu (item dengan catatan berbeda dihitung satu),
   // supaya validasi stok memakai total yang benar.
@@ -250,6 +254,7 @@ export async function createPesanan(data: CreatePesananData) {
     const harga = Number(menu.harga)
     itemPrices[menuId] = harga
     totalHarga += harga * jumlahTotal
+    voucherItems.push({ harga, jumlah: jumlahTotal, kategoriId: menu.kategoriId })
   }
 
   // Voucher divalidasi ulang di server — nilai dari client tidak pernah dipercaya.
@@ -268,13 +273,18 @@ export async function createPesanan(data: CreatePesananData) {
     if (voucher.statusVoucher !== "aktif") {
       return { error: "Voucher sedang tidak aktif" }
     }
-    if (totalHarga < Number(voucher.minimalBelanja)) {
+    const kategoriIds = voucher.kategoriIds ?? []
+    const subtotalVoucher = hitungSubtotalVoucher(voucherItems, kategoriIds)
+    if (subtotalVoucher < Number(voucher.minimalBelanja)) {
       return {
-        error: `Minimal belanja untuk voucher ${voucher.kode} adalah Rp ${Number(voucher.minimalBelanja).toLocaleString("id-ID")}`,
+        error: `Minimal belanja ${kategoriIds.length ? 'kategori terpilih' : 'untuk voucher'} ${voucher.kode} adalah Rp ${Number(voucher.minimalBelanja).toLocaleString("id-ID")}`,
       }
     }
+    if (subtotalVoucher <= 0) {
+      return { error: `Voucher ${voucher.kode} tidak berlaku untuk menu yang dipesan` }
+    }
 
-    diskonVoucher = hitungPotonganDiskon(totalHarga, voucher.diskonPersen)
+    diskonVoucher = hitungPotonganDiskon(subtotalVoucher, voucher.diskonPersen)
     totalHarga = Math.max(totalHarga - diskonVoucher, 0)
     voucherTerpakai = {
       id: voucher.id,
