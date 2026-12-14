@@ -18,6 +18,7 @@ import {
   CheckCircle2,
   Clock,
   LogOut,
+  Sparkles,
   Timer,
   TrendingDown,
   TrendingUp,
@@ -29,6 +30,13 @@ import type { ShiftLainAktif, SaranUangAwalSendiri } from "@/app/actions/shift"
 import type { ShiftAktif } from "@/types"
 
 const rupiah = (n: number) => `Rp${Math.round(n).toLocaleString("id-ID")}`
+
+/** Format digit mentah jadi tampilan ribuan id-ID, tanpa mengubah nol di belakang. */
+function formatUangInput(raw: string): string {
+  const digits = raw.replace(/\D/g, "")
+  if (!digits) return ""
+  return Number(digits).toLocaleString("id-ID")
+}
 
 type SaranUangAwal = {
   shiftId: number
@@ -176,7 +184,7 @@ export function ShiftKasirPanel({
 
   if (!sudahMuat && loading) {
     return (
-      <div className="bg-white border-2 border-gray-200 rounded-xl p-6 space-y-3">
+      <div className="rounded-2xl bg-card p-6 ring-1 ring-foreground/10 space-y-3">
         <Skeleton className="h-6 w-40" />
         <Skeleton className="h-20 w-full rounded-lg" />
         <Skeleton className="h-10 w-full rounded-lg" />
@@ -194,9 +202,9 @@ export function ShiftKasirPanel({
   const shiftLainAktif = data.shiftLainAktif
 
   async function submitBuka(konfirmasiReopen = false) {
-    const nominal = Number(uangAwal.replace(/\D/g, ""))
-    if (!nominal || nominal <= 0) {
-      setError("Masukkan uang awal lebih dari 0")
+    const nominal = uangAwal === "" ? NaN : Number(uangAwal.replace(/\D/g, ""))
+    if (!Number.isFinite(nominal) || nominal < 0) {
+      setError("Masukkan nominal uang laci (0 jika kosong)")
       return
     }
 
@@ -238,8 +246,8 @@ export function ShiftKasirPanel({
 
   async function submitTutup() {
     const nominal = Number(uangAkhir.replace(/\D/g, ""))
-    if (!nominal || nominal <= 0) {
-      setError("Masukkan uang akhir yang dihitung fisik")
+    if (uangAkhir === "" || !Number.isFinite(nominal) || nominal < 0) {
+      setError("Masukkan uang akhir laci (0 jika kosong)")
       return
     }
 
@@ -292,7 +300,7 @@ export function ShiftKasirPanel({
       setSumberShiftId(null)
       setPakaiSisaSebelumnya(false)
     } else {
-      setUangAwal("")
+      setUangAwal("0")
       setSumberShiftId(null)
       setPakaiSisaSebelumnya(true)
     }
@@ -314,40 +322,45 @@ export function ShiftKasirPanel({
     setPakaiSisaSebelumnya(false)
   }
 
-  const selisihPreview = Number(uangAkhir.replace(/\D/g, "")) - uangHarapAkhir
+  const setNominalUangAwal = (raw: string) => {
+    setUangAwal(raw.replace(/\D/g, ""))
+    setSumberShiftId(null)
+  }
+  const setNominalUangAkhir = (raw: string) => setUangAkhir(raw.replace(/\D/g, ""))
 
+  const selisihPreview = (uangAkhir === "" ? 0 : Number(uangAkhir.replace(/\D/g, ""))) - uangHarapAkhir
   return (
     <>
       {ringkasan && (
-        <div className="bg-emerald-50 border-2 border-emerald-200 rounded-xl p-4 flex items-start gap-3">
-          <div className="w-10 h-10 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+        <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 flex items-start gap-3">
+          <div className="w-10 h-10 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shrink-0">
             <Wallet className="w-5 h-5" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="font-semibold text-emerald-900">Shift ditutup</p>
-            <div className="bg-white rounded-lg p-3 mt-2 space-y-1 text-sm">
+            <p className="font-semibold text-foreground">Shift ditutup</p>
+            <div className="rounded-lg border border-border bg-background p-3 mt-2 space-y-1 text-sm">
               <div className="flex justify-between">
-                <span className="text-gray-600">Transaksi</span>
+                <span className="text-muted-foreground">Transaksi</span>
                 <span className="font-medium">{ringkasan.totalTransaksi}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-600">Pendapatan</span>
+                <span className="text-muted-foreground">Pendapatan</span>
                 <span className="font-medium">{rupiah(ringkasan.totalPendapatan)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-600">Awal</span>
+                <span className="text-muted-foreground">Awal</span>
                 <span className="font-medium">{rupiah(ringkasan.uangAwalShift)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-600">Tunai</span>
+                <span className="text-muted-foreground">Tunai</span>
                 <span className="font-medium">{rupiah(ringkasan.totalTunai)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-600">Non-tunai</span>
+                <span className="text-muted-foreground">Non-tunai</span>
                 <span className="font-medium">{rupiah(ringkasan.totalNonTunai)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-600">Kas keluar</span>
+                <span className="text-muted-foreground">Kas keluar</span>
                 <span className="font-medium">{rupiah(ringkasan.totalKasKeluar)}</span>
               </div>
               <div className="flex justify-between border-t pt-2 font-semibold">
@@ -361,13 +374,7 @@ export function ShiftKasirPanel({
               <div className="flex justify-between border-t pt-2 font-semibold">
                 <span>Selisih</span>
                 <span
-                  className={
-                    ringkasan.selisihKas === 0
-                      ? "text-emerald-700"
-                      : ringkasan.selisihKas > 0
-                        ? "text-red-700"
-                        : "text-emerald-700"
-                  }
+                  className={ringkasan.selisihKas >= 0 ? "text-primary" : "text-destructive"}
                 >
                   {ringkasan.selisihKas === 0
                     ? "Sesuai"
@@ -382,7 +389,7 @@ export function ShiftKasirPanel({
             variant="ghost"
             size="icon-sm"
             onClick={() => setRingkasan(null)}
-            className="text-emerald-700 hover:bg-emerald-100 hover:text-emerald-900 shrink-0"
+            className="text-muted-foreground hover:text-foreground shrink-0"
             aria-label="Tutup ringkasan"
           >
             <X className="w-4 h-4" />
@@ -391,38 +398,38 @@ export function ShiftKasirPanel({
       )}
 
       {shift ? (
-        <div className="bg-emerald-50 border-2 border-emerald-200 rounded-xl p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shrink-0">
               <Wallet className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <p className="font-semibold text-emerald-900">Shift Aktif</p>
-                <span className="inline-flex items-center gap-1 text-xs bg-emerald-600 text-white px-2 py-0.5 rounded-full">
+                <p className="font-semibold text-foreground">Shift Aktif</p>
+                <span className="inline-flex items-center gap-1 text-xs bg-primary text-primary-foreground px-2 py-0.5 rounded-full">
                   <Clock className="w-3 h-3" />
                   Masuk {jamLabel(shift.waktuMasuk)}
                 </span>
-                <span className="inline-flex items-center gap-1 text-xs bg-white text-emerald-700 border border-emerald-300 px-2 py-0.5 rounded-full">
+                <span className="inline-flex items-center gap-1 text-xs bg-background text-foreground border border-border px-2 py-0.5 rounded-full">
                   <Timer className="w-3 h-3" />
                   {durasiLabel(shift.waktuMasuk)}
                 </span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-5 gap-y-1 mt-2 text-sm">
-                <p className="text-emerald-900">
-                  <span className="text-emerald-700">Awal: </span>
+                <p className="text-foreground">
+                  <span className="text-muted-foreground">Awal: </span>
                   <span className="font-medium">{rupiah(shift.uangAwal)}</span>
                 </p>
-                <p className="text-emerald-900">
-                  <span className="text-emerald-700">Transaksi: </span>
+                <p className="text-foreground">
+                  <span className="text-muted-foreground">Transaksi: </span>
                   <span className="font-medium">{shift.totalTransaksi}</span>
                 </p>
-                <p className="text-emerald-900">
-                  <span className="text-emerald-700">Tunai: </span>
+                <p className="text-foreground">
+                  <span className="text-muted-foreground">Tunai: </span>
                   <span className="font-medium">{rupiah(shift.totalTunai)}</span>
                 </p>
-                <p className="text-emerald-900">
-                  <span className="text-emerald-700">Non-tunai: </span>
+                <p className="text-foreground">
+                  <span className="text-muted-foreground">Non-tunai: </span>
                   <span className="font-medium">{rupiah(shift.totalNonTunai)}</span>
                 </p>
               </div>
@@ -430,7 +437,7 @@ export function ShiftKasirPanel({
           </div>
           <Button
             onClick={bukaDialogTutup}
-            className="border-red-300 text-red-700 hover:bg-red-50 hover:text-red-800 shrink-0"
+            className="shrink-0 text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
             variant="outline"
           >
             <LogOut className="w-5 h-5 mr-2" />
@@ -438,15 +445,15 @@ export function ShiftKasirPanel({
           </Button>
         </div>
       ) : (
-        <div className="bg-amber-50 border-2 border-amber-300 rounded-xl p-4 flex flex-col gap-3">
+        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 flex flex-col gap-3">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0">
                 <Banknote className="w-5 h-5" />
               </div>
               <div>
-                <p className="font-semibold text-amber-900">Shift belum dibuka</p>
-                <p className="text-sm text-amber-800 mt-0.5">
+                <p className="font-semibold text-foreground">Shift belum dibuka</p>
+                <p className="text-sm text-muted-foreground mt-0.5">
                   Masukkan uang awal yang ada di laci kas sebelum mulai bertransaksi.
                 </p>
               </div>
@@ -454,7 +461,7 @@ export function ShiftKasirPanel({
             <Button
               size="lg"
               onClick={() => bukaDialogBuka(false)}
-              className="bg-amber-600 hover:bg-amber-700 text-white shrink-0"
+              className="shrink-0"
               disabled={!!shiftLainAktif}
             >
               <Wallet className="w-5 h-5 mr-2" />
@@ -463,8 +470,8 @@ export function ShiftKasirPanel({
           </div>
 
           {shiftLainAktif && (
-            <div className="rounded-lg border-2 border-red-300 bg-red-50 p-3 text-sm text-red-800" role="alert">
-              <p className="font-semibold text-red-900">Shift masih dipakai</p>
+            <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive" role="alert">
+              <p className="font-semibold">Shift masih dipakai</p>
               <p>
                 Kasir {shiftLainAktif.kasirUsername}
                 {shiftLainAktif.slotNama ? ` · ${shiftLainAktif.slotNama}` : ""} masih aktif. Tutup dulu sebelum membuka shift.
@@ -486,34 +493,38 @@ export function ShiftKasirPanel({
             <div className="space-y-2">
               <Label htmlFor="uangAwal">Uang di laci</Label>
               <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground">
                   Rp
                 </span>
                 <Input
                   id="uangAwal"
                   type="text"
                   inputMode="numeric"
-                  value={uangAwal}
-                  onChange={(e) => setUangAwal(e.target.value.replace(/\D/g, ""))}
+                  value={formatUangInput(uangAwal)}
+                  onChange={(e) => setNominalUangAwal(e.target.value)}
                   onFocus={(e) => e.target.select()}
-                  onBlur={(e) => {
-                    const val = e.target.value.replace(/\D/g, "")
-                    if (val && val.length < 3) setUangAwal(val + "000")
-                  }}
-                  placeholder="000"
-                  className="pl-9 text-lg font-semibold"
+                  placeholder="0"
+                  className="pl-10 text-lg font-semibold tabular-nums"
                   autoFocus
                 />
               </div>
+              <p className="text-xs text-muted-foreground">Isi 0 jika laci masih kosong.</p>
             </div>
 
             {(saran || saranSendiri) && (
-              <div className="space-y-2">
-                <p className="text-xs text-gray-500">Atau salin saran:</p>
+              <div className="space-y-2 rounded-xl border border-border bg-muted/30 p-3">
+                <p className="text-xs font-medium text-muted-foreground">Pakai nominal saran</p>
                 <div className="flex flex-wrap gap-2">
                   {saran && (
-                    <Button type="button" size="sm" onClick={pilihSaran} aria-pressed={modalDariSaran}>
-                      {modalDariSaran && <CheckCircle2 className="mr-1 size-4" aria-hidden="true" />}
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={modalDariSaran ? "default" : "outline"}
+                      onClick={pilihSaran}
+                      aria-pressed={modalDariSaran}
+                      className="gap-1.5"
+                    >
+                      {modalDariSaran && <CheckCircle2 className="size-3.5" aria-hidden="true" />}
                       Dari {saran.dariKasir} · {rupiah(saran.nominal)}
                     </Button>
                   )}
@@ -524,9 +535,11 @@ export function ShiftKasirPanel({
                       variant={pakaiSendiri ? "default" : "outline"}
                       onClick={pilihSaranSendiri}
                       aria-pressed={pakaiSendiri}
+                      className="gap-1.5"
                     >
-                      {pakaiSendiri && <CheckCircle2 className="mr-1 size-4" aria-hidden="true" />}
-                      Uang sendiri · {rupiah(saranSendiri.nominal)}
+                      {pakaiSendiri && <CheckCircle2 className="size-3.5" aria-hidden="true" />}
+                      <Sparkles className="size-3.5" aria-hidden="true" />
+                      Sisa Anda · {rupiah(saranSendiri.nominal)}
                     </Button>
                   )}
                 </div>
@@ -534,7 +547,7 @@ export function ShiftKasirPanel({
             )}
 
             {error && (
-              <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg p-2" role="alert">
+              <p className="text-sm text-destructive bg-destructive/5 border border-destructive/20 rounded-lg p-2" role="alert">
                 {error}
               </p>
             )}
@@ -551,7 +564,7 @@ export function ShiftKasirPanel({
             <Button
               onClick={() => submitBuka()}
               disabled={submitting}
-              className="flex-1 bg-emerald-700 hover:bg-emerald-800"
+              className="flex-1"
             >
               {submitting ? "Menyimpan..." : "Buka Shift"}
             </Button>
@@ -568,17 +581,17 @@ export function ShiftKasirPanel({
           </DialogHeader>
 
           <div className="space-y-3 py-2">
-            <div className="rounded-lg border-2 border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-300">
               {reopenInfo?.pesan}
             </div>
-            <div className="rounded-lg bg-gray-50 p-3 text-sm space-y-1">
+            <div className="rounded-lg bg-muted/40 border border-border p-3 text-sm space-y-1">
               <div className="flex justify-between">
-                <span className="text-gray-600">Uang awal baru</span>
+                <span className="text-muted-foreground">Uang awal baru</span>
                 <span className="font-semibold">{rupiah(Number(uangAwal || 0))}</span>
               </div>
               {reopenInfo?.shiftTertutup.uangAkhir != null && (
                 <div className="flex justify-between">
-                  <span className="text-gray-600">Uang akhir sebelumnya</span>
+                  <span className="text-muted-foreground">Uang akhir sebelumnya</span>
                   <span className="font-semibold">
                     {rupiah(reopenInfo.shiftTertutup.uangAkhir)}
                   </span>
@@ -606,7 +619,7 @@ export function ShiftKasirPanel({
                 submitBuka(true)
               }}
               disabled={submitting}
-              className="flex-1 bg-amber-600 hover:bg-amber-700"
+              className="flex-1"
             >
               {submitting ? "Menyimpan..." : "Ya, buka ulang"}
             </Button>
@@ -624,17 +637,17 @@ export function ShiftKasirPanel({
 
           {shift && (
             <div className="space-y-3 py-2">
-              <div className="bg-gray-50 rounded-lg p-3 space-y-1 text-sm">
+              <div className="bg-muted/40 border border-border rounded-lg p-3 space-y-1 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-gray-600">Awal</span>
+                  <span className="text-muted-foreground">Awal</span>
                   <span className="font-medium">{rupiah(shift.uangAwal)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-600">Transaksi</span>
+                  <span className="text-muted-foreground">Transaksi</span>
                   <span className="font-medium">{shift.totalTransaksi}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-600">Tunai</span>
+                  <span className="text-muted-foreground">Tunai</span>
                   <span className="font-medium">{rupiah(shift.totalTunai)}</span>
                 </div>
                 <div className="flex justify-between border-t pt-1 font-semibold">
@@ -646,16 +659,16 @@ export function ShiftKasirPanel({
               <div className="space-y-2">
                 <Label htmlFor="uangAkhir">Uang akhir</Label>
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground">
                     Rp
                   </span>
                   <Input
                     id="uangAkhir"
                     type="text"
                     inputMode="numeric"
-                    value={uangAkhir}
-                    onChange={(e) => setUangAkhir(e.target.value.replace(/\D/g, ""))}
-                    className="pl-9 text-lg font-semibold"
+                    value={formatUangInput(uangAkhir)}
+                    onChange={(e) => setNominalUangAkhir(e.target.value)}
+                    className="pl-10 text-lg font-semibold tabular-nums"
                     autoFocus
                   />
                 </div>
@@ -665,9 +678,9 @@ export function ShiftKasirPanel({
                 <div
                   role="status"
                   className={`flex items-center gap-2 text-sm font-medium rounded-lg p-2 ${
-                    selisihPreview === 0 || selisihPreview > 0
-                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                      : "bg-red-50 text-red-700 border border-red-200"
+                    selisihPreview >= 0
+                      ? "bg-primary/5 text-primary border border-primary/20"
+                      : "bg-destructive/5 text-destructive border border-destructive/20"
                   }`}
                 >
                   {selisihPreview === 0 ? (
@@ -697,7 +710,7 @@ export function ShiftKasirPanel({
               </div>
 
               {error && (
-                <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg p-2" role="alert">
+                <p className="text-sm text-destructive bg-destructive/5 border border-destructive/20 rounded-lg p-2" role="alert">
                   {error}
                 </p>
               )}

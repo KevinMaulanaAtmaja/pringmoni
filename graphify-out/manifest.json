@@ -1164,9 +1164,9 @@
     "semantic_hash": ""
   },
   "src/components/kasir/ShiftKasirPanel.tsx": {
-    "mtime": 1796482792.6005745,
-    "seen": 1796865337.4072752,
-    "ast_hash": "8c9e4f05db56b901c4e2b7a46f4c0845",
+    "mtime": 1797245607.399857,
+    "seen": 1797246206.4475214,
+    "ast_hash": "cc5bc3c8d40030e836fb76e442e19600",
     "semantic_hash": ""
   },
   "src/components/kasir/ShiftSidebarStatus.tsx": {
