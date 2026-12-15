@@ -946,11 +946,12 @@ async function ambilStatusPesananAktifMeja(tokenMeja: string) {
       statusPembayaran: StatusBayar.menunggu,
       deletedAt: null,
     },
-    select: { id: true, metodePembayaran: true },
+    select: { id: true, midtransOrderId: true, metodePembayaran: true },
     orderBy: { createdAt: 'desc' },
   })
 
   return {
+    pesananId: pesanan?.midtransOrderId ?? null,
     adaPesananAktif: Boolean(pesanan),
     sudahPilihMetode: Boolean(pesanan?.metodePembayaran),
   }

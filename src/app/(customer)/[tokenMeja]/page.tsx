@@ -47,6 +47,7 @@ export default function CustomerMenuPage() {
     const [keranjang, setKeranjang] = useState<KeranjangItem[]>([]);
     const [showToastBerhasil, setShowToastBerhasil] = useState(false);
     const [menuHabisTerhapus, setMenuHabisTerhapus] = useState<string[]>([]);
+    const [pesananAktifId, setPesananAktifId] = useState<string | null>(null);
     const [activeKategori, setActiveKategori] = useState("Semua");
     const [activeTempat, setActiveTempat] = useState<"resto" | "cafe">("resto");
     const [searchQuery, setSearchQuery] = useState("");
@@ -89,6 +90,7 @@ export default function CustomerMenuPage() {
                     setLoading(false);
                     return;
                 }
+                setPesananAktifId(statusAktif?.pesananId ?? null);
                 if (statusAktif?.sudahPilihMetode) {
                     setError("Masih ada pesanan yang menunggu pembayaran. Selesaikan pembayaran terlebih dahulu sebelum memesan lagi.");
                     setLoading(false);
@@ -538,7 +540,14 @@ export default function CustomerMenuPage() {
                     </div>
                 )}
 
-                <Dialog open={!!error} onOpenChange={(buka) => { if (!buka) setError(null); }}>
+                <Dialog
+                    open={!!error}
+                    onOpenChange={(buka) => {
+                        if (buka) return;
+                        if ((error ?? "").includes("pembayaran")) return;
+                        setError(null);
+                    }}
+                >
                   <DialogContent className="max-w-md">
                     <DialogHeader className="items-center text-center">
                       <DialogTitle className={(error ?? "").includes("Token meja salah") ? "text-destructive" : undefined}>
@@ -548,9 +557,25 @@ export default function CustomerMenuPage() {
                             ? "Token Tidak Valid"
                             : "Tidak Dapat Memuat Menu"}
                       </DialogTitle>
-                      <DialogDescription>{error}</DialogDescription>
+                      <DialogDescription>
+                        {error}
+                        {(error ?? "").includes("pembayaran") ? " Kamu bisa tunggu konfirmasi kasir atau lihat status pesanan aktif." : ""}
+                      </DialogDescription>
                     </DialogHeader>
-                    <div className="text-center">
+                    <div className="flex flex-col items-center gap-2 text-center">
+
+                            {(error ?? "").includes("pembayaran") && pesananAktifId && (
+                                <Button
+                                    className="rounded-full"
+                                    onClick={() => {
+                                        setError(null);
+                                        router.push(`/${tokenMeja}/pesanan?orderId=${encodeURIComponent(pesananAktifId)}`);
+                                    }}
+                                >
+                                    <ClipboardList className="mr-2 size-4" />
+                                    Lihat Pesanan Aktif
+                                </Button>
+                            )}
 
                             {!showScanner ? (
                                 <Button variant="outline" onClick={() => setShowScanner(true)}>
