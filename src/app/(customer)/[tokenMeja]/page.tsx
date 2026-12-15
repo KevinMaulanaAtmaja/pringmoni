@@ -588,7 +588,7 @@ export default function CustomerMenuPage() {
                                 </Button>
                             )}
 
-                            {!showScanner ? (
+                            {(error ?? "").includes("pembayaran") ? null : !showScanner ? (
                                 <Button variant="outline" onClick={() => setShowScanner(true)}>
                                     <Camera className="size-4 mr-2" />
                                     Scan QR Lagi
