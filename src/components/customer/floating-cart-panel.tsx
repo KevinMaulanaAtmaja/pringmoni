@@ -19,6 +19,7 @@ interface FloatingCartPanelProps {
   voucher: VoucherTerpakai | null;
   onApplyVoucher: (voucher: VoucherTerpakai | null) => void;
   vouchers: VoucherOpsi[];
+  namaKategoriById?: Map<number, string>;
 }
 
 export function FloatingCartPanel({
@@ -31,6 +32,7 @@ export function FloatingCartPanel({
   voucher,
   onApplyVoucher,
   vouchers,
+  namaKategoriById,
 }: FloatingCartPanelProps) {
   const [lihatSemua, setLihatSemua] = useState(false);
   const totalItem = keranjang.reduce((sum, item) => sum + item.jumlah, 0);
@@ -141,6 +143,7 @@ export function FloatingCartPanel({
             voucher={voucher}
             onApplyVoucher={onApplyVoucher}
             vouchers={vouchers}
+            namaKategoriById={namaKategoriById}
             compact
           />
           <p className="text-base font-bold text-primary">

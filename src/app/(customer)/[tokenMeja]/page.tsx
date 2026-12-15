@@ -439,6 +439,11 @@ export default function CustomerMenuPage() {
         window.location.href = tujuan;
     };
 
+    const namaKategoriById = useMemo(
+        () => new Map(kategoris.map((kategori) => [kategori.id, kategori.nama])),
+        [kategoris],
+    );
+
     const propsKeranjang = {
         keranjang,
         onUpdateJumlah: updateJumlah,
@@ -449,6 +454,7 @@ export default function CustomerMenuPage() {
         voucher: effectiveVoucher,
         onApplyVoucher: setVoucher,
         vouchers,
+        namaKategoriById,
     };
 
  return (
@@ -482,7 +488,12 @@ export default function CustomerMenuPage() {
                                         size="sm"
                                         aria-label="Lihat pesanan"
                                         className="rounded-full px-2.5 sm:px-4"
-                                        onClick={() => router.push(`/${tokenMeja}/pesanan`)}
+                                        onClick={() => {
+                                            if (pesananAktifId) {
+                                                router.push(`/${tokenMeja}/pesanan?orderId=${encodeURIComponent(pesananAktifId)}`);
+                                            }
+                                        }}
+                                        disabled={!pesananAktifId}
                                     >
                                         <ClipboardList className="size-4" />
                                         <span className="hidden text-xs sm:inline">Pesanan</span>

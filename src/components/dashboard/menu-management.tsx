@@ -150,6 +150,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
   const [isOpen, setIsOpen] = useState(false);
   const [formStep, setFormStep] = useState(1);
   const [generatingDeskripsi, setGeneratingDeskripsi] = useState(false);
+  const [generateSisa, setGenerateSisa] = useState(3);
   const [editingId, setEditingId] = useState<number | null>(null);
 
 
@@ -402,12 +403,17 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
     setUploadedFotoUrls([]);
     setUploadedFileKeys([]);
     setFormStep(1);
+    setGenerateSisa(3);
     setIsOpen(true);
   }
 
   async function generateDeskripsi() {
     if (!form.namaMenu.trim()) {
       alert('Isi nama menu dulu sebelum generate deskripsi');
+      return;
+    }
+    if (generateSisa <= 0) {
+      alert('Batas generate deskripsi sudah habis untuk form ini. Silakan edit manual.');
       return;
     }
 
@@ -426,6 +432,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
       }
       if (hasil.deskripsi) {
         setForm((prev) => ({ ...prev, deskripsi: hasil.deskripsi ?? '' }));
+        setGenerateSisa((s) => Math.max(0, s - 1));
       }
     } catch {
       alert('Gagal generate deskripsi. Coba lagi.');
@@ -1529,11 +1536,12 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                     variant="secondary"
                     size="sm"
                     className="h-6 px-2 text-[10px]"
-                    disabled={generatingDeskripsi}
+                    disabled={generatingDeskripsi || generateSisa <= 0}
                     onClick={() => void generateDeskripsi()}
+                    title={generateSisa <= 0 ? 'Batas generate habis' : `Sisa ${generateSisa}x generate`}
                   >
                     <Sparkles className="mr-1 size-3" />
-                    {generatingDeskripsi ? '...' : 'Generate AI'}
+                    {generatingDeskripsi ? '...' : `Generate AI (${generateSisa}x)`}
                   </Button>
                 </div>
 
@@ -1551,7 +1559,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                   rows={2}
                 />
                 <p className="text-[10px] text-muted-foreground">
-                  Otomatis disusun dari nama menu, detail, dan tag bahan/rasa yang dipilih. Bisa diedit manual.
+                  Otomatis disusun dari nama menu, detail, dan tag bahan/rasa. Bisa diedit manual; generate juga tersedia setelah memilih tag.
                 </p>
               </div>
 
@@ -1578,7 +1586,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
               {formStep === 3 && (
               <>
               {/* Tag Menu */}
-              {tagMenuList.length > 0 && (
+              {tagMenuList.length > 0 ? (
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
                   <Button
                     type="button"
@@ -1612,7 +1620,28 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                     {form.tagIds.length}/10
                   </span>
                 </div>
+              ) : (
+                <div className="mt-2 rounded-lg border border-dashed px-2 py-2 text-[11px] text-muted-foreground">
+                  Belum ada tag menu. Deskripsi AI tetap bisa dibuat dari nama menu dan detail masakan.
+                </div>
               )}
+              <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border bg-muted/30 px-2 py-1.5">
+                <p className="text-[10px] text-muted-foreground">
+                  Tag bahan/rasa dipakai AI saat generate deskripsi.
+                </p>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  className="h-6 shrink-0 px-2 text-[10px]"
+                  disabled={generatingDeskripsi || generateSisa <= 0}
+                  onClick={() => void generateDeskripsi()}
+                  title={generateSisa <= 0 ? 'Batas generate habis' : `Sisa ${generateSisa}x generate`}
+                >
+                  <Sparkles className="mr-1 size-3" />
+                  {generatingDeskripsi ? '...' : `Generate AI (${generateSisa}x)`}
+                </Button>
+              </div>
               </>
               )}
 
