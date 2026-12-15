@@ -156,17 +156,32 @@ export async function generateDeskripsiMenuGemini(data: {
   namaKategori?: string
   detailMenu?: string
   tags: BahanDeskripsiMenu[]
+  contohDeskripsi?: string[]
 }): Promise<string> {
-  const prompt = `Kamu penulis menu restoran Indonesia. Tulis SATU deskripsi singkat, hangat, dan menggoda (maksimal 180 karakter, 1-2 kalimat) untuk menu berikut. Jangan menambah fakta yang tidak diberikan, jangan pakai emoji, jangan pakai tanda kutip, jangan pakai markdown, dan jangan menulis kata "deskripsi". Fokus pada bahan dan rasa yang diberikan.
+  const daftarContoh = data.contohDeskripsi?.length
+    ? data.contohDeskripsi
+    : [
+        'Espresso dengan susu steamed',
+        'Teh dingin-manis',
+        'Milk tea taro dengan susu fresh',
+        'Nasi, kare ayam, sup, dan es campur',
+      ]
+  const contohGaya = daftarContoh.join(' | ')
+
+  const prompt = `Kamu penulis menu restoran Indonesia. Tulis SATU deskripsi pendek dan konkret (maksimal 120 karakter, 1 kalimat) untuk menu berikut.
+
+Gaya contoh menu yang sudah ada: ${contohGaya}
+Ikuti gaya itu: sebutkan bahan/komponen yang diberikan dan rasa/karakter dari tag dengan kata sederhana. Jangan menambah bahan atau fakta yang tidak diberikan. Jangan pakai kata promosi umum seperti "hangat", "spesial", "nikmat", "menggoda", "pilihan", atau "sajian". Contoh hanya untuk gaya, bukan sumber fakta. Jangan pakai emoji, tanda kutip, markdown, atau kata "deskripsi".
+
 Nama menu: ${data.namaMenu}
 Kategori: ${data.namaKategori ?? '-'}
 Detail: ${data.detailMenu ?? '-'}
-Bahan/rasa/karakter: ${data.tags.length ? data.tags.map((t) => `${t.jenis}: ${t.nama}`).join(', ') : '-'}`
+Tag bahan/rasa/karakter: ${data.tags.length ? data.tags.map((t) => `${t.jenis}: ${t.nama}`).join(', ') : '-'}`
 
   const teks = await panggilGemini(prompt, {
-    temperature: 0.7,
-    maxOutputTokens: 160,
+    temperature: 0.35,
+    maxOutputTokens: 100,
   })
 
-  return teks.replace(/^["'`]+|["'`]+$/g, "").trim().slice(0, 220)
+  return teks.replace(/^["'`]+|["'`]+$/g, "").trim().slice(0, 160)
 }

@@ -416,6 +416,10 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
       alert('Batas generate deskripsi sudah habis untuk form ini. Silakan edit manual.');
       return;
     }
+    if (form.tagIds.length === 0) {
+      alert('Pilih minimal satu tag bahan/rasa dulu sebelum generate deskripsi.');
+      return;
+    }
 
     setGeneratingDeskripsi(true);
     try {
@@ -512,6 +516,11 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
     e: React.FormEvent
   ) {
     e.preventDefault();
+
+    if (formStep !== 4) {
+      lanjutStep();
+      return;
+    }
 
     setSubmitting(true);
 
@@ -1432,7 +1441,16 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
             </div>
           </DialogHeader>
 
-          <form onSubmit={handleSubmit}>
+          <form
+            onSubmit={handleSubmit}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return;
+              const target = e.target as HTMLElement;
+              if (target.tagName === 'TEXTAREA' || target.tagName === 'BUTTON') return;
+              e.preventDefault();
+              if (formStep < 4) lanjutStep();
+            }}
+          >
             <div className="grid gap-1 py-1">
               {formStep === 1 && (
               <>
@@ -1522,47 +1540,6 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
 
               {formStep === 2 && (
               <>
-              {/* Deskripsi */}
-              <div className="grid gap-1">
-                <div className="flex items-center justify-between gap-2">
-                  <Label
-                    htmlFor="deskripsi"
-                    className="text-xs"
-                  >
-                    Deskripsi
-                  </Label>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    className="h-6 px-2 text-[10px]"
-                    disabled={generatingDeskripsi || generateSisa <= 0}
-                    onClick={() => void generateDeskripsi()}
-                    title={generateSisa <= 0 ? 'Batas generate habis' : `Sisa ${generateSisa}x generate`}
-                  >
-                    <Sparkles className="mr-1 size-3" />
-                    {generatingDeskripsi ? '...' : `Generate AI (${generateSisa}x)`}
-                  </Button>
-                </div>
-
-                <textarea
-                  id="deskripsi"
-                  value={form.deskripsi}
-                  onChange={(e) =>
-                    setForm({
-                      ...form,
-                      deskripsi:
-                        e.target.value,
-                    })
-                  }
-                  className="w-full min-h-[60px] rounded-lg border border-input bg-input/30 px-3 py-1 text-xs transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[2px] focus-visible:ring-ring/50 resize-y"
-                  rows={2}
-                />
-                <p className="text-[10px] text-muted-foreground">
-                  Otomatis disusun dari nama menu, detail, dan tag bahan/rasa. Bisa diedit manual; generate juga tersedia setelah memilih tag.
-                </p>
-              </div>
-
               <div className="grid gap-1">
                 <Label htmlFor="detailMenu" className="text-xs">
                   Detail Masakan (opsional)
@@ -1579,6 +1556,9 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                   className="h-7 text-xs"
                   placeholder="Contoh: petai, udang, berkuah"
                 />
+                <p className="text-[10px] text-muted-foreground">
+                  Detail ini dipakai saat generate deskripsi di langkah Resep/Bahan &amp; Rasa.
+                </p>
               </div>
               </>
               )}
@@ -1622,25 +1602,50 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                 </div>
               ) : (
                 <div className="mt-2 rounded-lg border border-dashed px-2 py-2 text-[11px] text-muted-foreground">
-                  Belum ada tag menu. Deskripsi AI tetap bisa dibuat dari nama menu dan detail masakan.
+                  Belum ada tag menu. Buat tag dulu di menu Tag Menu sebelum generate deskripsi.
                 </div>
               )}
-              <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border bg-muted/30 px-2 py-1.5">
+
+              <div className="mt-2 grid gap-1">
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="deskripsi" className="text-xs">
+                    Deskripsi
+                  </Label>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="h-6 px-2 text-[10px]"
+                    disabled={generatingDeskripsi || generateSisa <= 0 || form.tagIds.length === 0}
+                    onClick={() => void generateDeskripsi()}
+                    title={
+                      form.tagIds.length === 0
+                        ? 'Pilih tag dulu'
+                        : generateSisa <= 0
+                          ? 'Batas generate habis'
+                          : `Sisa ${generateSisa}x generate`
+                    }
+                  >
+                    <Sparkles className="mr-1 size-3" />
+                    {generatingDeskripsi ? '...' : `Generate AI (${generateSisa}x)`}
+                  </Button>
+                </div>
+                <textarea
+                  id="deskripsi"
+                  value={form.deskripsi}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      deskripsi: e.target.value,
+                    })
+                  }
+                  className="w-full min-h-[60px] rounded-lg border border-input bg-input/30 px-3 py-1 text-xs transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[2px] focus-visible:ring-ring/50 resize-y"
+                  rows={2}
+                  placeholder="Pilih tag lalu tekan Generate AI"
+                />
                 <p className="text-[10px] text-muted-foreground">
-                  Tag bahan/rasa dipakai AI saat generate deskripsi.
+                  Deskripsi mengikuti tag yang dipilih dan gaya menu yang sudah ada. Bisa diedit manual.
                 </p>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  className="h-6 shrink-0 px-2 text-[10px]"
-                  disabled={generatingDeskripsi || generateSisa <= 0}
-                  onClick={() => void generateDeskripsi()}
-                  title={generateSisa <= 0 ? 'Batas generate habis' : `Sisa ${generateSisa}x generate`}
-                >
-                  <Sparkles className="mr-1 size-3" />
-                  {generatingDeskripsi ? '...' : `Generate AI (${generateSisa}x)`}
-                </Button>
               </div>
               </>
               )}

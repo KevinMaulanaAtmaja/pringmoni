@@ -360,13 +360,13 @@ function deskripsiTemplate(data: {
   const karakter = data.tags.filter((tag) => tag.jenis === 'karakter').map((tag) => tag.nama);
   const bagian: string[] = [];
 
-  if (bahan.length) bagian.push(`dengan ${bahan.join(', ')}`);
-  if (rasa.length) bagian.push(`cita rasa ${rasa.join(' dan ')}`);
-  if (karakter.length) bagian.push(`kesan ${karakter.join(' dan ')}`);
+  if (bahan.length) bagian.push(bahan.join(', '));
+  if (rasa.length) bagian.push(`rasa ${rasa.join(' dan ')}`);
+  if (karakter.length) bagian.push(karakter.join(' dan '));
   if (data.detailMenu?.trim()) bagian.push(data.detailMenu.trim());
 
-  const isi = bagian.length ? bagian.join(', ') : 'olahan pilihan dapur kami';
-  return `${data.namaMenu} hadir ${isi}. Sajian hangat dan mengenyangkan, pas untuk menemani waktu makan Anda.`.slice(0, 220);
+  if (!bagian.length) return `${data.namaMenu} — menu dapur kami`.slice(0, 160);
+  return `${data.namaMenu} dengan ${bagian.join(', ')}`.slice(0, 160);
 }
 
 export async function generateDeskripsiMenu(data: {
@@ -395,11 +395,22 @@ export async function generateDeskripsiMenu(data: {
     : null;
 
   try {
+    const contohMenu = await prisma.menu.findMany({
+      where: { deletedAt: null, deskripsi: { not: null } },
+      select: { deskripsi: true },
+      take: 6,
+      orderBy: { namaMenu: 'asc' },
+    });
+    const contohDeskripsi = contohMenu
+      .map((menu) => menu.deskripsi?.trim())
+      .filter((deskripsi): deskripsi is string => typeof deskripsi === 'string' && deskripsi.length <= 160);
+
     const deskripsi = await generateDeskripsiMenuGemini({
       namaMenu,
       namaKategori: kategori?.namaKategori,
       detailMenu: data.detailMenu,
       tags: tagList,
+      contohDeskripsi,
     });
     return { deskripsi };
   } catch {
