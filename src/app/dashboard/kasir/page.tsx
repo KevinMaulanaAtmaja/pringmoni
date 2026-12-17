@@ -74,6 +74,7 @@ interface Pesanan {
   statusPesanan: string
   statusPembayaran: string
   totalHarga: number
+  diskonVoucher: number
   dpNominal?: number
   biayaAdmin: number | null
   ppn: number | null
@@ -891,6 +892,8 @@ export default function KasirPage() {
                                 })),
                                 totalHarga: Number(p.totalHarga),
                                 dpNominal: p.dpNominal ? Number(p.dpNominal) : undefined,
+                                subtotal: Number(p.totalHarga) + Number(p.diskonVoucher ?? 0),
+                                diskon: Number(p.diskonVoucher ?? 0),
                                 adminFee: p.biayaAdmin ? Number(p.biayaAdmin) : undefined,
                                 ppn: p.ppn ? Number(p.ppn) : undefined,
                                 metodePembayaran: p.metodePembayaran,
@@ -994,6 +997,8 @@ export default function KasirPage() {
                         })),
                         totalHarga: Number(selectedPesanan.totalHarga),
                         dpNominal: selectedPesanan.dpNominal ? Number(selectedPesanan.dpNominal) : undefined,
+                        subtotal: Number(selectedPesanan.totalHarga) + Number(selectedPesanan.diskonVoucher ?? 0),
+                        diskon: Number(selectedPesanan.diskonVoucher ?? 0),
                         adminFee: selectedPesanan.biayaAdmin ? Number(selectedPesanan.biayaAdmin) : undefined,
                         ppn: selectedPesanan.ppn ? Number(selectedPesanan.ppn) : undefined,
                         metodePembayaran: selectedPesanan.metodePembayaran,
@@ -1390,6 +1395,8 @@ export default function KasirPage() {
                   })),
                   totalHarga: Number(selectedPesanan.totalHarga),
                   dpNominal: selectedPesanan.dpNominal ? Number(selectedPesanan.dpNominal) : undefined,
+                  subtotal: Number(selectedPesanan.totalHarga) + Number(selectedPesanan.diskonVoucher ?? 0),
+                  diskon: Number(selectedPesanan.diskonVoucher ?? 0),
                   adminFee: selectedPesanan.biayaAdmin ? Number(selectedPesanan.biayaAdmin) : undefined,
                   ppn: selectedPesanan.ppn ? Number(selectedPesanan.ppn) : undefined,
                   metodePembayaran: selectedPesanan.metodePembayaran,

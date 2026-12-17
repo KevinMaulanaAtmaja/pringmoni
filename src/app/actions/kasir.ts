@@ -19,6 +19,8 @@ export interface KasirPesananItem {
   statusPesanan: string
   statusPembayaran: string
   totalHarga: number
+  diskonVoucher: number
+  dpNominal: number
   biayaAdmin: number | null
   ppn: number | null
   metodePembayaran: string | null
@@ -84,6 +86,7 @@ async function ambilPesananBelumBayar() {
     statusPesanan: p.statusPesanan,
     statusPembayaran: p.statusPembayaran,
     totalHarga: Number(p.totalHarga),
+    diskonVoucher: Number(p.diskonVoucher),
     dpNominal: Number(p.dpNominal),
     biayaAdmin: p.biayaAdmin ? Number(p.biayaAdmin) : null,
     ppn: p.ppn ? Number(p.ppn) : null,
@@ -217,6 +220,7 @@ async function ambilPesananRiwayatKasir(whereClause: Prisma.PesananWhereInput) {
       statusPesanan: p.statusPesanan,
       statusPembayaran: p.statusPembayaran,
       totalHarga: Number(p.totalHarga),
+      diskonVoucher: Number(p.diskonVoucher),
       dpNominal: Number(p.dpNominal),
       biayaAdmin: p.biayaAdmin ? Number(p.biayaAdmin) : null,
       ppn: p.ppn ? Number(p.ppn) : null,

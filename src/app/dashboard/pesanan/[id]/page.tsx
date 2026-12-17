@@ -443,6 +443,8 @@ export default function PesananDetailPage() {
                })),
                totalHarga: Number(pesanan.totalHarga),
                dpNominal: pesanan.dpNominal,
+               subtotal: Number(pesanan.totalHarga) + Number(pesanan.diskonVoucher ?? 0),
+               diskon: Number(pesanan.diskonVoucher ?? 0),
                adminFee: pesanan.biayaAdmin ? Number(pesanan.biayaAdmin) : undefined,
                ppn: pesanan.ppn ? Number(pesanan.ppn) : undefined,
                metodePembayaran: pesanan.metodePembayaran,

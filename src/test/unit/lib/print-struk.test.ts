@@ -139,6 +139,54 @@ describe('printStruk', () => {
     expect(teks).not.toContain('Dibayar:')
     expect(teks).not.toContain('Kembalian:')
   })
+
+  it('mencetak subtotal, diskon, total, tunai, kembalian secara berurutan', () => {
+    printStruk({
+      id: 11,
+      nomorMeja: 'K05',
+      items: [{ nama: 'Kopi Susu', jumlah: 2, harga: 20000 }],
+      totalHarga: 40000,
+      diskon: 10000,
+      metodePembayaran: 'tunai',
+      jumlahBayar: 50000,
+      kembalian: 10000,
+      createdAt: '2026-11-05T10:00:00+07:00',
+    })
+
+    const teks = semuaTeks()
+    const indeks = ['Subtotal', 'Diskon', 'TOTAL', 'Tunai:', 'Kembalian:'].map((label) => teks.indexOf(label))
+    expect(indeks.every((i) => i >= 0)).toBe(true)
+    expect(indeks).toEqual([...indeks].sort((a, b) => a - b))
+    expect(teks).not.toContain('Dibayar:')
+
+    const calls = createdDocs[0].text.mock.calls
+    const nilaiSetelah = (label: string) => {
+      const i = calls.findIndex((c) => c[0] === label)
+      expect(i).toBeGreaterThanOrEqual(0)
+      return String(calls[i + 1][0])
+    }
+    // subtotal dikembalikan ke nilai sebelum diskon (totalHarga + diskon)
+    expect(nilaiSetelah('Subtotal')).toContain('50.000')
+    expect(nilaiSetelah('Diskon')).toContain('10.000')
+    expect(nilaiSetelah('Tunai:')).toContain('50.000')
+    expect(nilaiSetelah('Kembalian:')).toContain('10.000')
+  })
+
+  it('tetap menampilkan kembalian Rp 0 untuk pembayaran tunai pas', () => {
+    printStruk({
+      id: 12,
+      nomorMeja: 'K06',
+      items: [],
+      totalHarga: 20000,
+      metodePembayaran: 'tunai',
+      jumlahBayar: 20000,
+      kembalian: 0,
+      createdAt: '2026-11-05T10:00:00+07:00',
+    })
+
+    expect(semuaTeks()).toContain('Tunai:')
+    expect(semuaTeks()).toContain('Kembalian:')
+  })
 })
 
 describe('printStruk58', () => {
