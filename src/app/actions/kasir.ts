@@ -17,6 +17,7 @@ export interface KasirPesananItem {
   statusPesanan: string
   statusPembayaran: string
   totalHarga: number
+  diskonVoucher: number
   biayaAdmin: number | null
   ppn: number | null
   metodePembayaran: string | null
@@ -75,6 +76,7 @@ export async function getPesananBelumBayar() {
     statusPesanan: p.statusPesanan,
     statusPembayaran: p.statusPembayaran,
     totalHarga: Number(p.totalHarga),
+    diskonVoucher: Number(p.diskonVoucher),
     biayaAdmin: p.biayaAdmin ? Number(p.biayaAdmin) : null,
     ppn: p.ppn ? Number(p.ppn) : null,
     metodePembayaran: p.metodePembayaran,
@@ -191,6 +193,7 @@ export async function getPesananRiwayatKasir(filter?: { period?: 'today' | 'week
       statusPesanan: p.statusPesanan,
       statusPembayaran: p.statusPembayaran,
       totalHarga: Number(p.totalHarga),
+      diskonVoucher: Number(p.diskonVoucher),
       biayaAdmin: p.biayaAdmin ? Number(p.biayaAdmin) : null,
       ppn: p.ppn ? Number(p.ppn) : null,
       metodePembayaran: p.metodePembayaran as MetodePembayaran,

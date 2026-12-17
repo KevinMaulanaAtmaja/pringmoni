@@ -69,6 +69,7 @@ interface Pesanan {
   statusPesanan: string
   statusPembayaran: string
   totalHarga: number
+  diskonVoucher: number
   biayaAdmin: number | null
   ppn: number | null
   metodePembayaran: string | null
@@ -882,6 +883,8 @@ export default function KasirPage() {
                                   catatan: i.catatanItem,
                                 })),
                                 totalHarga: Number(p.totalHarga),
+                                subtotal: Number(p.totalHarga) + Number(p.diskonVoucher ?? 0),
+                                diskon: Number(p.diskonVoucher ?? 0),
                                 adminFee: p.biayaAdmin ? Number(p.biayaAdmin) : undefined,
                                 ppn: p.ppn ? Number(p.ppn) : undefined,
                                 metodePembayaran: p.metodePembayaran,
@@ -984,6 +987,8 @@ export default function KasirPage() {
                           catatan: i.catatanItem,
                         })),
                         totalHarga: Number(selectedPesanan.totalHarga),
+                        subtotal: Number(selectedPesanan.totalHarga) + Number(selectedPesanan.diskonVoucher ?? 0),
+                        diskon: Number(selectedPesanan.diskonVoucher ?? 0),
                         adminFee: selectedPesanan.biayaAdmin ? Number(selectedPesanan.biayaAdmin) : undefined,
                         ppn: selectedPesanan.ppn ? Number(selectedPesanan.ppn) : undefined,
                         metodePembayaran: selectedPesanan.metodePembayaran,
@@ -1328,6 +1333,8 @@ export default function KasirPage() {
                     catatan: i.catatanItem,
                   })),
                   totalHarga: Number(selectedPesanan.totalHarga),
+                  subtotal: Number(selectedPesanan.totalHarga) + Number(selectedPesanan.diskonVoucher ?? 0),
+                  diskon: Number(selectedPesanan.diskonVoucher ?? 0),
                   adminFee: selectedPesanan.biayaAdmin ? Number(selectedPesanan.biayaAdmin) : undefined,
                   ppn: selectedPesanan.ppn ? Number(selectedPesanan.ppn) : undefined,
                   metodePembayaran: selectedPesanan.metodePembayaran,

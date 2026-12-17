@@ -91,6 +91,8 @@
 | PBI-3.2 | Pembayaran (tunai/QRIS/transfer) | Done |
 | PBI-3.3 | Struk & Riwayat | Done |
 
+> Catatan PBI-3.3: Baris struk customer (copy pelanggan) diurutkan **Subtotal → Diskon → Total → Tunai → Kembalian**. `Subtotal` = `total_harga + diskon_voucher` (karena `total_harga` di DB sudah setelah diskon), `Diskon` hanya tampil bila > 0, label `Tunai` dipakai untuk metode tunai (`Dibayar` untuk QRIS/transfer), dan `Kembalian` tetap tampil walau Rp 0 untuk pembayaran tunai pas. Nama menu panjang dipotong dengan akhiran `..`. Sumber: `src/lib/print-struk.ts`.
+
 ### Modul 4: Sistem
 | PBI | Deskripsi | Status |
 |-----|----------|--------|

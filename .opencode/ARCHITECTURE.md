@@ -173,6 +173,7 @@ Checkout -> QRIS statis / tunai -> Verifikasi manual kasir -> Update Status -> S
 - QRIS **statis** (satu gambar QR milik resto); customer klaim "Saya Sudah Bayar", kasir verifikasi manual.
 - Tunai diverifikasi kasir saat pembayaran. Tidak ada callback payment gateway.
 - Midtrans dinonaktifkan; kode lama diarsipkan di branch `feature/be-midtrans-qris-dinamis`.
+- Format struk (`src/lib/print-struk.ts`): ringkasan biaya pada copy pelanggan berurutan **Subtotal → Diskon → Total → Tunai → Kembalian**. Nilai `totalHarga` di DB adalah harga setelah diskon, sehingga caller mengirim `subtotal = totalHarga + diskon` dan `diskon = diskonVoucher` agar angka di struk konsisten. Spasi antar baris seragam dengan ruang atas/bawah kecil (4,5 mm untuk font 11), semua garis pemisah memakai satu panjang yang sama, dan nama menu dipotong dengan `..` agar muat di kertas thermal 58/80 mm.
 
 ## 8. Stock & Availability Flow
 

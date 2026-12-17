@@ -80,6 +80,7 @@ interface PesananDetail {
   status_pesanan: string
   status_pembayaran: string
   total_harga: number
+  diskon_voucher: number
   biaya_admin: number | null
   ppn: number | null
   metode_pembayaran?: string | null
@@ -766,6 +767,8 @@ export default function PesananPage() {
                                       catatan: i.catatan_item,
                                     })),
                                     totalHarga: Number(d.total_harga),
+                                    subtotal: Number(d.total_harga) + Number(d.diskon_voucher ?? 0),
+                                    diskon: Number(d.diskon_voucher ?? 0),
                                     adminFee: d.biaya_admin ? Number(d.biaya_admin) : undefined,
                                     ppn: d.ppn ? Number(d.ppn) : undefined,
                                     metodePembayaran: d.metode_pembayaran,
@@ -964,6 +967,8 @@ export default function PesananPage() {
                     catatan: i.catatan_item,
                   })),
                   totalHarga: Number(selectedPesanan.total_harga),
+                  subtotal: Number(selectedPesanan.total_harga) + Number(selectedPesanan.diskon_voucher ?? 0),
+                  diskon: Number(selectedPesanan.diskon_voucher ?? 0),
                   adminFee: selectedPesanan.biaya_admin ? Number(selectedPesanan.biaya_admin) : undefined,
                   ppn: selectedPesanan.ppn ? Number(selectedPesanan.ppn) : undefined,
                   metodePembayaran: selectedPesanan.metode_pembayaran,

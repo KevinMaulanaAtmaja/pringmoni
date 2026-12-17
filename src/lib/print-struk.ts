@@ -20,12 +20,21 @@ interface StrukData {
   kasirUsername?: string | null
   namaPelanggan?: string | null
   subtotal?: number
+  diskon?: number
   adminFee?: number
   ppn?: number
 }
 
 function formatRupiah(amount: number) {
   return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 }).format(amount)
+}
+
+// Jarak antar baris: sedikit ruang atas/bawah untuk teks font 11 (tinggi glyph ~3,9 mm)
+const JARAK_BARIS = 4.5
+
+// Satu panjang garis untuk semua pemisah, termasuk footer
+function garisPemisah(doc: jsPDF) {
+  return "=".repeat(doc.internal.pageSize.getWidth() < 65 ? 18 : 28)
 }
 
 function centerText(doc: jsPDF, text: string, y: number, size = 11) {
@@ -50,30 +59,29 @@ function nomorPesanan(id: number, date: Date | string) {
 function renderStruk(doc: jsPDF, data: StrukData, startY: number, kitchen: boolean = false, showWifi: boolean = true, mg: number = 10): number {
   const pw = doc.internal.pageSize.getWidth()
   const is58 = pw < 65
-  const sepCount = is58 ? 18 : 28
-  const sepLine = "=".repeat(sepCount)
-  const maxNama = is58 ? (kitchen ? 20 : 13) : (kitchen ? 30 : 20)
+  const sepLine = garisPemisah(doc)
+  const maxNama = is58 ? (kitchen ? 18 : 12) : (kitchen ? 28 : 18)
   let y = startY
 
   if (!kitchen) {
     doc.setFont("helvetica", "bold")
     centerText(doc, "PRINGMONI", y, 20)
-    y += 9
+    y += 8.5
     doc.setFont("helvetica", "normal")
     centerText(doc, "Restoran Pringsewu", y, 11)
-    y += 6
+    y += JARAK_BARIS
     if (data.namaPelanggan) {
       centerText(doc, `Atas Nama: ${data.namaPelanggan}`, y, 11)
-      y += 6
+      y += JARAK_BARIS
     }
 
-    y += 3
+    y += JARAK_BARIS / 2
     centerText(doc, sepLine, y, 9)
-    y += 6
+    y += JARAK_BARIS
   } else {
     doc.setFont("helvetica", "bold")
     centerText(doc, "KITCHEN ORDER", y, 14)
-    y += 7
+    y += 6.5
   }
 
   doc.setFontSize(11)
@@ -81,45 +89,47 @@ function renderStruk(doc: jsPDF, data: StrukData, startY: number, kitchen: boole
   doc.text(nomorPesanan(data.id, data.createdAt), mg, y)
   doc.setFont("helvetica", "normal")
   rightText(doc, `Meja ${data.nomorMeja}`, y, mg)
-  y += 6
+  y += JARAK_BARIS
   doc.text(new Date(data.createdAt).toLocaleString("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }), mg, y)
-  y += 6
+  y += JARAK_BARIS
 
   if (!kitchen) {
     if (data.kasirUsername) {
       doc.text(`Kasir: ${data.kasirUsername}`, mg, y)
-      y += 5
+      y += JARAK_BARIS
     }
     if (data.metodePembayaran) {
       doc.text(`Metode: ${data.metodePembayaran.toUpperCase()}`, mg, y)
-      y += 5
+      y += JARAK_BARIS
     }
   }
 
-  y += 2
+  y += JARAK_BARIS / 2
   centerText(doc, sepLine, y, 9)
-  y += 6
+  y += JARAK_BARIS
 
   doc.setFont("helvetica", "bold")
   doc.setFontSize(11)
   doc.text("Item", mg, y)
   if (!kitchen) rightText(doc, "Harga", y, mg)
-  y += 5
+  y += JARAK_BARIS
   doc.setFont("helvetica", "normal")
 
   for (const item of data.items) {
     const nama = item.nama.length > maxNama ? item.nama.slice(0, maxNama - 2) + ".." : item.nama
     doc.text(`${item.jumlah}x ${nama}`, mg, y)
     if (!kitchen) rightText(doc, formatRupiah(item.harga * item.jumlah), y, mg)
-    y += 5
+    y += JARAK_BARIS
   }
 
   if (!kitchen) {
-    y += 3
+    y += JARAK_BARIS / 2
     centerText(doc, sepLine, y, 9)
-    y += 6
+    y += JARAK_BARIS
 
-    const subtotal = data.subtotal ?? data.totalHarga
+    const diskon = data.diskon ?? 0
+    // totalHarga di DB sudah setelah diskon, jadi subtotal dikembalikan ke nilai sebelum diskon
+    const subtotal = data.subtotal ?? data.totalHarga + diskon
     const adminFee = data.adminFee ?? (
       data.metodePembayaran === 'transfer' || data.metodePembayaran === 'qris'
         ? hitungAdminFee(data.metodePembayaran, subtotal)
@@ -131,86 +141,88 @@ function renderStruk(doc: jsPDF, data: StrukData, startY: number, kitchen: boole
     doc.setFontSize(11)
     doc.text("Subtotal", mg, y)
     rightText(doc, formatRupiah(subtotal), y, mg)
-    y += 6
+    y += JARAK_BARIS
+
+    if (diskon > 0) {
+      doc.text("Diskon", mg, y)
+      rightText(doc, formatRupiah(diskon), y, mg)
+      y += JARAK_BARIS
+    }
 
     if (adminFee > 0) {
       doc.text("Biaya Admin", mg, y)
       rightText(doc, formatRupiah(adminFee), y, mg)
-      y += 6
+      y += JARAK_BARIS
     }
 
     doc.setFont("helvetica", "bold")
     doc.setFontSize(14)
-    const grandTotal = subtotal + adminFee + ppn
+    const grandTotal = subtotal - diskon + adminFee + ppn
     const totalStr = `Rp ${grandTotal.toLocaleString("id-ID")}`
     doc.text("TOTAL", mg, y)
     rightText(doc, totalStr, y, mg)
-    y += 8
+    y += 6.5
 
-    if (data.jumlahBayar) {
-      doc.setFont("helvetica", "normal")
-      doc.setFontSize(11)
-      doc.text(`Dibayar:`, mg, y)
+    doc.setFont("helvetica", "normal")
+    doc.setFontSize(11)
+    if (data.jumlahBayar != null) {
+      doc.text(data.metodePembayaran === 'tunai' ? "Tunai:" : "Dibayar:", mg, y)
       rightText(doc, formatRupiah(data.jumlahBayar), y, mg)
-      y += 5
+      y += JARAK_BARIS
     }
-    if (data.kembalian && data.kembalian > 0) {
-      doc.setFont("helvetica", "normal")
-      doc.setFontSize(11)
-      doc.text(`Kembalian:`, mg, y)
+    if (data.kembalian != null && (data.kembalian > 0 || data.metodePembayaran === 'tunai')) {
+      doc.text("Kembalian:", mg, y)
       rightText(doc, formatRupiah(data.kembalian), y, mg)
-      y += 5
+      y += JARAK_BARIS
     }
 
-    y += 3
+    y += JARAK_BARIS / 2
     centerText(doc, sepLine, y, 9)
-    y += 6
+    y += JARAK_BARIS
 
     doc.setFont("helvetica", "normal")
 
     if (showWifi) {
       centerText(doc, "WiFi: pringsewu osing | Pass: pesandulu", y, 10)
-      y += 6
+      y += JARAK_BARIS
     }
 
     centerText(doc, "Terima kasih sudah memesan!", y, 11)
-    y += 7
+    y += JARAK_BARIS
     centerText(doc, "~ Selamat menikmati ~", y, 11)
-    y += 7
+    y += JARAK_BARIS
   }
 
   return y
 }
 
 function renderAllPages(doc: jsPDF, data: StrukData, mg: number): number {
-  const is58 = doc.internal.pageSize.getWidth() < 65
-  const sepLine = "=".repeat(is58 ? 18 : 28)
+  const sepLine = garisPemisah(doc)
 
-  let y = 10
+  let y = 6
   centerText(doc, sepLine, y, 11)
-  y += 6
+  y += JARAK_BARIS
   centerText(doc, "COPY PELANGGAN", y, 11)
-  y += 6
+  y += JARAK_BARIS
   centerText(doc, sepLine, y, 11)
-  y += 8
+  y += JARAK_BARIS
   y = renderStruk(doc, data, y, false, true, mg)
 
-  y += 6
+  y += JARAK_BARIS
   centerText(doc, sepLine, y, 11)
-  y += 6
+  y += JARAK_BARIS
   centerText(doc, "COPY KITCHEN", y, 11)
-  y += 6
+  y += JARAK_BARIS
   centerText(doc, sepLine, y, 11)
-  y += 8
+  y += JARAK_BARIS
 
   y = renderStruk(doc, data, y, true, false, mg)
 
-  const footerY = y + 5
-  centerText(doc, is58 ? "=".repeat(14) : "=".repeat(24), footerY, 9)
-  y += 5
-  centerText(doc, `Printed: ${new Date().toLocaleString("id-ID")}`, footerY + 4, 9)
+  const footerY = y + JARAK_BARIS / 2
+  centerText(doc, sepLine, footerY, 9)
+  centerText(doc, `Printed: ${new Date().toLocaleString("id-ID")}`, footerY + JARAK_BARIS, 9)
 
-  return footerY + 8
+  return footerY + JARAK_BARIS + 2
 }
 
 function renderDoc(width: number, data: StrukData) {
