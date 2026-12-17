@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
-import { PageTitle } from "@/components/ui/page-skeleton"
+import { DashboardPage, DashboardPageHeader } from "@/components/ui/dashboard-page"
+import { PopIn } from "@/components/motion/pop-in"
 import {
   Select,
   SelectContent,
@@ -194,22 +195,22 @@ export default function PesananBaruPage() {
   if (loading) {
     return (
       <div className="h-[calc(100vh-4rem)] flex flex-col">
-        <div className="flex items-center justify-between mb-4 shrink-0">
-          <PageTitle>Buat Pesanan Baru</PageTitle>
+        <div className="mb-4 shrink-0">
+          <DashboardPageHeader title="Buat Pesanan Baru" description="Buat pesanan manual untuk pelanggan." />
         </div>
         <div className="flex gap-2 mb-3 shrink-0">
           <Skeleton className="h-10 w-40" />
           <Skeleton className="h-10 w-32" />
         </div>
         <div className="flex-1 flex gap-4 min-h-0">
-          <div className="flex-1 rounded-2xl border overflow-hidden">
+          <div className="flex-1 rounded-2xl border overflow-hidden bg-card">
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 p-3">
               {Array.from({ length: 8 }).map((_, i) => (
                 <Skeleton key={i} className="h-24 rounded-xl" />
               ))}
             </div>
           </div>
-          <div className="w-96 rounded-2xl border flex flex-col min-h-0">
+          <div className="w-96 rounded-2xl border bg-card flex flex-col min-h-0">
             <div className="p-3 border-b">
               <Skeleton className="h-6 w-24" />
             </div>
@@ -229,23 +230,24 @@ export default function PesananBaruPage() {
 
   return (
     <div className="h-[calc(100vh-4rem)] flex flex-col">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-4 shrink-0">
-        <h1 className="text-2xl font-bold">Buat Pesanan Baru</h1>
+      <div className="mb-4 shrink-0">
+        <DashboardPageHeader title="Buat Pesanan Baru" description="Buat pesanan manual untuk pelanggan." />
       </div>
 
       {success && (
-        <div className="fixed top-20 right-8 z-50 bg-emerald-700 text-white rounded-xl px-4 py-2.5 shadow-xl flex items-center gap-2 text-sm animate-in fade-in">
-          <Check size={16} />
+        <PopIn className="fixed top-20 right-8 z-50 flex items-center gap-2 rounded-xl border border-primary/20 bg-card px-4 py-2.5 text-sm text-foreground shadow-lg ring-1 ring-foreground/5">
+          <span className="flex size-6 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <Check size={14} />
+          </span>
           {successMsg}
-        </div>
+        </PopIn>
       )}
 
       {/* Nama Pelanggan & Meja */}
       <div className="flex gap-2 mb-3 shrink-0">
         <div className="flex-1 min-w-0">
           <label className="text-sm font-medium mb-1 block">
-            Nama Pelanggan <span className="text-red-500">*</span>
+            Nama Pelanggan <span className="text-destructive">*</span>
           </label>
           <Input
             placeholder="Nama pelanggan"
@@ -255,7 +257,7 @@ export default function PesananBaruPage() {
         </div>
         <div className="w-44 shrink-0">
           <label className="text-sm font-medium mb-1 block">
-            Meja <span className="text-red-500">*</span>
+            Meja <span className="text-destructive">*</span>
           </label>
           <Select value={selectedMejaId} onValueChange={setSelectedMejaId}>
             <SelectTrigger>
@@ -279,7 +281,7 @@ export default function PesananBaruPage() {
           {/* Search & Category */}
           <div className="flex flex-wrap items-center gap-2 mb-3 shrink-0">
             <div className="relative">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-gray-400" />
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
               <Input
                 placeholder="Cari menu..."
                 value={search}
@@ -313,7 +315,7 @@ export default function PesananBaruPage() {
           {/* Menu Grid */}
           <div className="flex-1 overflow-y-auto">
             {filteredMenus.length === 0 ? (
-              <div className="flex items-center justify-center h-full text-gray-400">
+              <div className="flex items-center justify-center h-full text-muted-foreground">
                 Tidak ada menu ditemukan
               </div>
             ) : (
@@ -323,9 +325,9 @@ export default function PesananBaruPage() {
                     <button
                       key={menu.id}
                       onClick={() => tambahKeCart(menu)}
-                      className="bg-white rounded-lg border hover:border-emerald-400 hover:shadow-sm active:scale-[0.97] transition-all text-left flex flex-col cursor-pointer overflow-hidden group"
+                      className="bg-card rounded-lg border hover:border-primary/50 hover:shadow-sm active:scale-[0.97] transition-all text-left flex flex-col cursor-pointer overflow-hidden group"
                     >
-                      <div className="w-full h-14 bg-gray-100 flex items-center justify-center overflow-hidden">
+                      <div className="w-full h-14 bg-muted flex items-center justify-center overflow-hidden">
                         {menu.fotoUrl ? (
                           <img
                             src={menu.fotoUrl}
@@ -333,14 +335,14 @@ export default function PesananBaruPage() {
                             className="w-full h-full object-cover"
                           />
                         ) : (
-                          <ImageIcon className="size-6 text-gray-300" />
+                          <ImageIcon className="size-6 text-muted-foreground/50" />
                         )}
                       </div>
                       <div className="p-1.5 flex flex-col flex-1">
-                        <span className="font-semibold text-xs leading-tight line-clamp-1 group-hover:text-emerald-700">
+                        <span className="font-semibold text-xs leading-tight line-clamp-1 group-hover:text-primary">
                           {menu.namaMenu}
                         </span>
-                        <span className="mt-auto pt-0.5 text-xs font-bold text-emerald-700">
+                        <span className="mt-auto pt-0.5 text-xs font-bold text-primary">
                           Rp {Number(menu.harga).toLocaleString()}
                         </span>
                       </div>
@@ -353,7 +355,7 @@ export default function PesananBaruPage() {
                       variant="ghost"
                       size="sm"
                       onClick={() => setVisibleCount((prev) => prev + 8)}
-                      className="text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50 gap-1"
+                      className="text-primary hover:text-primary hover:bg-primary/5 gap-1"
                     >
                       <ChevronDown size={18} />
                       Lihat Menu Lainnya ({filteredMenus.length - visibleCount} lainnya)
@@ -366,13 +368,13 @@ export default function PesananBaruPage() {
         </div>
 
         {/* Right: Cart Panel */}
-        <div className="w-96 bg-white rounded-xl border flex flex-col min-h-0">
+        <div className="w-96 bg-card rounded-xl border flex flex-col min-h-0">
           <div className="p-3 border-b shrink-0">
             <div className="flex items-center gap-2 text-lg font-semibold">
               <ShoppingCart size={20} />
               Keranjang
               {totalItems > 0 && (
-                <Badge className="bg-emerald-600 ml-auto">{totalItems}</Badge>
+                <Badge className="ml-auto">{totalItems}</Badge>
               )}
             </div>
           </div>
@@ -380,22 +382,22 @@ export default function PesananBaruPage() {
           {/* Cart Items */}
           <div className="flex-1 overflow-y-auto p-3 space-y-2 min-h-0">
             {cart.length === 0 ? (
-              <div className="text-center text-gray-400 py-12 text-sm">
+              <div className="text-center text-muted-foreground py-12 text-sm">
                 Belum ada item
               </div>
             ) : (
               cart.map((item) => (
-                <div key={item.menuId} className="bg-gray-50 rounded-xl p-3">
+                <div key={item.menuId} className="bg-muted rounded-xl p-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-sm truncate">{item.namaMenu}</p>
-                      <p className="text-sm text-gray-500">
+                      <p className="text-sm text-muted-foreground">
                         Rp {item.harga.toLocaleString()}
                       </p>
                     </div>
                     <button
                       onClick={() => hapusDariCart(item.menuId)}
-                      className="text-gray-400 hover:text-red-500 p-1 shrink-0"
+                      className="text-muted-foreground hover:text-destructive p-1 shrink-0"
                     >
                       <Trash2 size={14} />
                     </button>
@@ -424,7 +426,7 @@ export default function PesananBaruPage() {
                       placeholder="Catatan..."
                       value={item.catatan}
                       onChange={(e) => updateCatatan(item.menuId, e.target.value)}
-                      className="flex-1 min-w-0 h-8 px-3 text-sm bg-white border rounded-lg outline-none focus:border-emerald-400"
+                      className="flex-1 min-w-0 h-8 px-3 text-sm bg-card border rounded-lg outline-none focus:border-ring"
                     />
                   </div>
                 </div>
@@ -436,7 +438,7 @@ export default function PesananBaruPage() {
           <div className="border-t p-3 space-y-2 shrink-0">
             <div>
               <label className="text-sm font-medium mb-2 block">
-                Metode Pembayaran <span className="text-red-500">*</span>
+                Metode Pembayaran <span className="text-destructive">*</span>
               </label>
               <div className="grid grid-cols-2 gap-2">
                 {[
@@ -452,8 +454,8 @@ export default function PesananBaruPage() {
                       onClick={() => setMetodePembayaran(m.value)}
                       className={`flex flex-col items-center gap-1 p-3 rounded-xl border-2 transition-all text-sm ${
                         active
-                          ? "border-emerald-500 bg-emerald-50 text-emerald-700"
-                          : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"
+                          ? "border-primary bg-primary/5 text-primary"
+                          : "border-border bg-card text-muted-foreground hover:border-foreground/30"
                       }`}
                     >
                       <Icon size={22} />
@@ -465,12 +467,12 @@ export default function PesananBaruPage() {
             </div>
 
             <div className="flex items-center justify-between text-sm">
-              <span className="text-gray-500">Total item</span>
+              <span className="text-muted-foreground">Total item</span>
               <span className="font-semibold">{totalItems}</span>
             </div>
             <div className="flex items-center justify-between font-bold text-lg">
               <span>Total</span>
-              <span className="text-emerald-700">
+              <span className="text-primary">
                 Rp {totalHarga.toLocaleString()}
               </span>
             </div>

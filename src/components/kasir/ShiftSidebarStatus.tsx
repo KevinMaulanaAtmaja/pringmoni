@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import Link from "next/link"
 import { LockKeyhole, Wallet } from "lucide-react"
@@ -15,13 +15,6 @@ function jamLabel(iso: string): string {
   })
 }
 
-/**
- * Indikator status shift kasir untuk sidebar.
- *
- * Kasir bisa langsung tahu dari halaman mana pun apakah shiftnya masih aktif,
- * supaya tidak ada yang mulai bertransaksi tanpa membuka shift. Hanya dirender
- * untuk role kasir.
- */
 export function ShiftSidebarStatus({ collapsed }: { collapsed?: boolean }) {
   const { data: shift, loaded } = useLiveAction<ShiftAktif | null>(
     "shift:aktif",
@@ -41,10 +34,10 @@ export function ShiftSidebarStatus({ collapsed }: { collapsed?: boolean }) {
       <Link
         href="/dashboard/kasir"
         title={aktif ? `Shift aktif sejak ${jamLabel(shift!.waktuMasuk)}` : "Shift belum dibuka"}
-        className={`mt-4 flex items-center justify-center p-2.5 rounded-xl transition-all shrink-0 ${
+        className={`mt-4 flex shrink-0 items-center justify-center rounded-xl p-2.5 transition-colors ${
           aktif
-            ? "bg-emerald-400/20 text-emerald-100 hover:bg-emerald-400/30"
-            : "bg-amber-500/25 text-amber-100 hover:bg-amber-500/40"
+            ? "bg-primary/15 text-primary hover:bg-primary/20"
+            : "bg-amber-500/15 text-amber-700 hover:bg-amber-500/20 dark:text-amber-400"
         }`}
       >
         {aktif ? <Wallet size={18} /> : <LockKeyhole size={18} />}
@@ -55,22 +48,22 @@ export function ShiftSidebarStatus({ collapsed }: { collapsed?: boolean }) {
   return (
     <Link
       href="/dashboard/kasir"
-      className={`mt-4 flex items-start gap-3 p-3 rounded-xl transition-all shrink-0 ${
+      className={`mt-4 flex shrink-0 items-start gap-3 rounded-xl p-3 transition-colors ${
         aktif
-          ? "bg-emerald-400/20 hover:bg-emerald-400/30"
-          : "bg-amber-500/25 hover:bg-amber-500/40"
+          ? "bg-primary/10 hover:bg-primary/15"
+          : "bg-amber-500/10 hover:bg-amber-500/15"
       }`}
     >
       <span
-        className={`w-2.5 h-2.5 rounded-full mt-1.5 shrink-0 ${
-          aktif ? "bg-emerald-300 animate-pulse" : "bg-amber-300"
+        className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${
+          aktif ? "animate-pulse bg-primary" : "bg-amber-500"
         }`}
       />
       <span className="min-w-0">
-        <span className="block text-sm font-semibold text-white whitespace-nowrap">
+        <span className="block whitespace-nowrap text-sm font-semibold text-sidebar-foreground">
           {aktif ? "Shift Aktif" : "Shift Belum Dibuka"}
         </span>
-        <span className="block text-xs text-white/70 mt-0.5">
+        <span className="mt-0.5 block text-xs text-sidebar-foreground/70">
           {aktif ? (
             <>
               Masuk {jamLabel(shift!.waktuMasuk)} · {shift!.totalTransaksi} transaksi
@@ -80,7 +73,7 @@ export function ShiftSidebarStatus({ collapsed }: { collapsed?: boolean }) {
           )}
         </span>
         {aktif && (
-          <span className="block text-xs text-white/80 mt-0.5 whitespace-nowrap">
+          <span className="mt-0.5 block whitespace-nowrap text-xs text-sidebar-foreground/80">
             Modal {rupiah(shift!.uangAwal)}
           </span>
         )}

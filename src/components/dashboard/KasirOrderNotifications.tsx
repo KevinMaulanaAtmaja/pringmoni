@@ -99,7 +99,7 @@ export function KasirOrderNotifications() {
   return (
     <div className="fixed top-24 right-4 z-[60] pointer-events-none">
       <div
-        className={`bg-white border-2 rounded-2xl px-6 py-4 shadow-2xl animate-in fade-in slide-in-from-top duration-200 max-w-sm ${
+        className={`bg-card border-2 rounded-2xl px-6 py-4 shadow-2xl animate-in fade-in slide-in-from-top duration-200 max-w-sm ${
           toast.type === "order_paid" ? "border-emerald-600" : "border-emerald-400"
         }`}
       >

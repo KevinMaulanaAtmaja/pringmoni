@@ -20,6 +20,7 @@ const roleRouteAccess: Record<string, RoleUser[]> = {
   "/dashboard/logging": ["owner"],
   "/dashboard/testing": ["owner"],
   "/dashboard/shift": ["owner", "cashier"],
+  "/dashboard/pengaturan": ["owner"],
 }
 
 // Root segments that belong to the app, not to the customer token route

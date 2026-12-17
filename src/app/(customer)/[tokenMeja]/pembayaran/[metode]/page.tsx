@@ -205,7 +205,7 @@ export default function PembayaranMetodePage() {
 
   return (
     <div className="bg-background">
-      <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur">
+      <header className="sticky top-0 z-50 w-full border-b bg-background/95">
         <div className="max-w-2xl md:max-w-3xl mx-auto flex h-14 items-center px-4">
           <h1 className="flex-1 text-center font-bold">Pembayaran</h1>
         </div>

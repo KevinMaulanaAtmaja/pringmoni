@@ -45,6 +45,7 @@ import {
     Search,
     X,
     Tags,
+    Sparkles,
   } from 'lucide-react';
   import {
     CATEGORY_ICON_MAP,
@@ -68,6 +69,7 @@ import {
   updateStokMenuHarian,
   setAllStokMenuHarian,
   setStokMenuHarianByKategori,
+  generateDeskripsiMenu,
 } from '@/app/actions/menu';
 
 type ActionResult = { success: boolean } | { error: string };
@@ -97,7 +99,7 @@ const WARNA_TAG_TABEL: Record<string, string> = {
   bahan: 'border-emerald-200 bg-emerald-50 text-emerald-700',
   rasa: 'border-orange-200 bg-orange-50 text-orange-700',
   karakter: 'border-sky-200 bg-sky-50 text-sky-700',
-  lainnya: 'border-gray-200 bg-gray-50 text-gray-600',
+  lainnya: 'border-border bg-muted text-muted-foreground',
 };
 
 type KategoriMenu = {
@@ -112,9 +114,9 @@ type KategoriMenu = {
 };
 
 const statusColors: Record<StatusMenu, string> = {
-  tersedia: 'bg-green-100 text-green-800',
-  habis: 'bg-yellow-100 text-yellow-800',
-  nonaktif: 'bg-gray-100 text-gray-800',
+  tersedia: 'border-emerald-600/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+  habis: 'border-amber-600/20 bg-amber-500/10 text-amber-700 dark:text-amber-400',
+  nonaktif: 'border-border bg-muted text-muted-foreground',
 };
 
 const statusLabels: Record<StatusMenu, string> = {
@@ -122,6 +124,19 @@ const statusLabels: Record<StatusMenu, string> = {
   habis: 'Habis',
   nonaktif: 'Nonaktif',
 };
+
+function KategoriLabel({ nama, icon }: { nama: string; icon?: string | null }) {
+  const Icon =
+    (icon && CATEGORY_ICON_MAP[icon]) ||
+    CATEGORY_ICON_MAP[suggestKategoriIcon(nama)] ||
+    Utensils;
+  return (
+    <span className="flex items-center gap-2">
+      <Icon className="size-4 shrink-0 text-muted-foreground" />
+      <span>{nama}</span>
+    </span>
+  );
+}
 
 const ITEMS_PER_PAGE = 5;
 
@@ -133,6 +148,9 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
   const [tagMenuList, setTagMenuList] = useState<TagMenuInfo[]>([]);
 
   const [isOpen, setIsOpen] = useState(false);
+  const [formStep, setFormStep] = useState(1);
+  const [generatingDeskripsi, setGeneratingDeskripsi] = useState(false);
+  const [generateSisa, setGenerateSisa] = useState(3);
   const [editingId, setEditingId] = useState<number | null>(null);
 
 
@@ -384,7 +402,63 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
     setDuplicateWarning('');
     setUploadedFotoUrls([]);
     setUploadedFileKeys([]);
+    setFormStep(1);
+    setGenerateSisa(3);
     setIsOpen(true);
+  }
+
+  async function generateDeskripsi() {
+    if (!form.namaMenu.trim()) {
+      alert('Isi nama menu dulu sebelum generate deskripsi');
+      return;
+    }
+    if (generateSisa <= 0) {
+      alert('Batas generate deskripsi sudah habis untuk form ini. Silakan edit manual.');
+      return;
+    }
+    if (form.tagIds.length === 0) {
+      alert('Pilih minimal satu tag bahan/rasa dulu sebelum generate deskripsi.');
+      return;
+    }
+
+    setGeneratingDeskripsi(true);
+    try {
+      const hasil = await generateDeskripsiMenu({
+        namaMenu: form.namaMenu,
+        kategoriId: Number(form.kategoriId) || undefined,
+        detailMenu: form.detailMenu || undefined,
+        tagIds: form.tagIds,
+      });
+
+      if (hasil.error) {
+        alert(hasil.error);
+        return;
+      }
+      if (hasil.deskripsi) {
+        setForm((prev) => ({ ...prev, deskripsi: hasil.deskripsi ?? '' }));
+        setGenerateSisa((s) => Math.max(0, s - 1));
+      }
+    } catch {
+      alert('Gagal generate deskripsi. Coba lagi.');
+    } finally {
+      setGeneratingDeskripsi(false);
+    }
+  }
+
+  function lanjutStep() {
+    if (formStep === 1 && !form.namaMenu.trim()) {
+      alert('Nama menu wajib diisi');
+      return;
+    }
+    if (formStep === 1 && !form.kategoriId) {
+      alert('Kategori wajib dipilih');
+      return;
+    }
+    if (formStep === 1 && !(parseFloat(form.harga) > 0)) {
+      alert('Harga harus lebih dari 0');
+      return;
+    }
+    setFormStep((prev) => Math.min(prev + 1, 4));
   }
 
   async function loadMenuFotos(menuId: number) {
@@ -442,6 +516,11 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
     e: React.FormEvent
   ) {
     e.preventDefault();
+
+    if (formStep !== 4) {
+      lanjutStep();
+      return;
+    }
 
     setSubmitting(true);
 
@@ -792,9 +871,9 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
   );
 
   return (
-    <div className="p-3 space-y-2">
+    <div className="space-y-6">
       <div className="space-y-2">
-        <h1 className="text-lg font-bold">
+        <h1 className="font-heading text-2xl font-bold text-foreground">
           Kelola Menu
         </h1>
         {tabs}
@@ -831,9 +910,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                 key={kat.id}
                 value={kat.id.toString()}
               >
-                {kat.lokasi === 'cafe'
-                  ? `☕ ${kat.namaKategori}`
-                  : kat.namaKategori}
+                <KategoriLabel nama={kat.namaKategori} icon={kat.icon} />
               </SelectItem>
             ))}
           </SelectContent>
@@ -940,7 +1017,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
         </div>
       </div>
 
-      <div className="bg-white rounded-lg border overflow-hidden">
+      <div className="rounded-2xl border border-border bg-card overflow-hidden">
         <Table className="w-full table-fixed">
           <TableHeader>
             <TableRow className="h-9">
@@ -994,40 +1071,40 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                   className="h-12"
                 >
                   <TableCell className="py-2">
-                    <div className="h-4 w-5 bg-gray-200 rounded animate-pulse" />
+                    <div className="h-4 w-5 bg-muted-foreground/20 rounded animate-pulse" />
                   </TableCell>
 
                   <TableCell className="py-2">
-                    <div className="w-10 h-10 bg-gray-200 rounded animate-pulse" />
+                    <div className="w-10 h-10 bg-muted-foreground/20 rounded animate-pulse" />
                   </TableCell>
 
                   <TableCell className="py-2">
                     <div className="space-y-1.5 max-w-xs">
-                      <div className="h-4 w-32 bg-gray-200 rounded animate-pulse" />
-                      <div className="h-3 w-48 bg-gray-100 rounded animate-pulse" />
+                      <div className="h-4 w-32 bg-muted-foreground/20 rounded animate-pulse" />
+                      <div className="h-3 w-48 bg-muted rounded animate-pulse" />
                     </div>
                   </TableCell>
 
                   <TableCell className="py-2">
-                    <div className="h-4 w-20 bg-gray-200 rounded animate-pulse" />
+                    <div className="h-4 w-20 bg-muted-foreground/20 rounded animate-pulse" />
                   </TableCell>
 
                   <TableCell className="py-2">
-                    <div className="h-4 w-20 bg-gray-200 rounded animate-pulse" />
+                    <div className="h-4 w-20 bg-muted-foreground/20 rounded animate-pulse" />
                   </TableCell>
 
                   <TableCell className="py-2">
-                    <div className="h-4 w-24 bg-gray-200 rounded animate-pulse" />
+                    <div className="h-4 w-24 bg-muted-foreground/20 rounded animate-pulse" />
                   </TableCell>
 
                   <TableCell className="py-2">
-                    <div className="h-5 w-16 bg-gray-200 rounded-full animate-pulse" />
+                    <div className="h-5 w-16 bg-muted-foreground/20 rounded-full animate-pulse" />
                   </TableCell>
 
                   <TableCell className="py-2 text-right">
                     <div className="flex justify-end gap-1">
-                      <div className="h-7 w-7 bg-gray-200 rounded animate-pulse" />
-                      <div className="h-7 w-7 bg-gray-200 rounded animate-pulse" />
+                      <div className="h-7 w-7 bg-muted-foreground/20 rounded animate-pulse" />
+                      <div className="h-7 w-7 bg-muted-foreground/20 rounded animate-pulse" />
                     </div>
                   </TableCell>
                 </TableRow>
@@ -1117,8 +1194,8 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                             )}
                         </div>
                       ) : (
-                        <div className="w-10 h-10 bg-gray-200 rounded flex items-center justify-center">
-                          <ImageIcon className="w-4 h-4 text-gray-400" />
+                        <div className="w-10 h-10 bg-muted rounded flex items-center justify-center">
+                          <ImageIcon className="w-4 h-4 text-muted-foreground" />
                         </div>
                       )}
                     </TableCell>
@@ -1131,7 +1208,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
 
                         {menu.deskripsi && (
                           <p
-                            className="text-xs text-gray-500 truncate"
+                            className="text-xs text-muted-foreground truncate"
                             title={
                               menu.deskripsi
                             }
@@ -1165,19 +1242,19 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                             </Badge>
                           ))}
                           {(menu.tags?.length ?? 0) > 2 && (
-                            <span className="text-[10px] text-gray-500">
+                            <span className="text-[10px] text-muted-foreground">
                               +{menu.tags!.length - 2}
                             </span>
                           )}
                         </div>
                       ) : (
-                        <span className="text-[10px] text-gray-400">-</span>
+                        <span className="text-[10px] text-muted-foreground">-</span>
                       )}
                     </TableCell>
 
                     <TableCell className="py-2">
                       {menu.statusMenu === 'nonaktif' ? (
-                        <Badge variant="outline" className="text-[10px] text-gray-500 border-gray-300">Nonaktif</Badge>
+                        <Badge variant="outline" className="text-[10px] text-muted-foreground border-border">Nonaktif</Badge>
                       ) : editingStokId === menu.id ? (
                         <div className="flex items-center gap-1">
                           <input
@@ -1338,10 +1415,45 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                 ? 'Edit Menu'
                 : 'Tambah Menu Baru'}
             </DialogTitle>
+            <div className="flex items-center gap-1.5 pt-1">
+              {['Info dasar', 'Detail', 'Bahan & Rasa', 'Stok & Foto'].map((label, index) => {
+                const nomor = index + 1;
+                return (
+                  <div key={label} className="flex flex-1 items-center gap-1.5">
+                    <span
+                      className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
+                        formStep === nomor
+                          ? 'bg-primary text-primary-foreground'
+                          : formStep > nomor
+                            ? 'bg-primary/15 text-primary'
+                            : 'bg-muted text-muted-foreground'
+                      }`}
+                    >
+                      {formStep > nomor ? '✓' : nomor}
+                    </span>
+                    <span className={`hidden truncate text-[10px] sm:inline ${formStep === nomor ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
+                      {label}
+                    </span>
+                    {nomor < 4 && <span className="h-px flex-1 bg-border" />}
+                  </div>
+                );
+              })}
+            </div>
           </DialogHeader>
 
-          <form onSubmit={handleSubmit}>
+          <form
+            onSubmit={handleSubmit}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return;
+              const target = e.target as HTMLElement;
+              if (target.tagName === 'TEXTAREA' || target.tagName === 'BUTTON') return;
+              e.preventDefault();
+              if (formStep < 4) lanjutStep();
+            }}
+          >
             <div className="grid gap-1 py-1">
+              {formStep === 1 && (
+              <>
               {/* Nama Menu */}
               <div className="grid gap-1">
                 <Label
@@ -1411,46 +1523,50 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                   }}
                   className={`h-7 text-xs ${
                     duplicateWarning
-                      ? 'border-red-500'
+                      ? 'border-destructive'
                       : ''
                   }`}
                   required
                 />
 
                 {duplicateWarning && (
-                  <p className="text-xs text-red-500">
+                  <p className="text-xs text-destructive">
                     {duplicateWarning}
                   </p>
                 )}
               </div>
+              </>
+              )}
 
-              {/* Deskripsi */}
+              {formStep === 2 && (
+              <>
               <div className="grid gap-1">
-                <Label
-                  htmlFor="deskripsi"
-                  className="text-xs"
-                >
-                  Deskripsi
+                <Label htmlFor="detailMenu" className="text-xs">
+                  Detail Masakan (opsional)
                 </Label>
-
-                <textarea
-                  id="deskripsi"
-                  value={form.deskripsi}
+                <Input
+                  id="detailMenu"
+                  value={form.detailMenu}
                   onChange={(e) =>
                     setForm({
                       ...form,
-                      deskripsi:
-                        e.target.value,
+                      detailMenu: e.target.value,
                     })
                   }
-                  className="w-full min-h-[60px] rounded-lg border border-input bg-input/30 px-3 py-1 text-xs transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[2px] focus-visible:ring-ring/50 resize-y"
-                  rows={2}
+                  className="h-7 text-xs"
+                  placeholder="Contoh: petai, udang, berkuah"
                 />
+                <p className="text-[10px] text-muted-foreground">
+                  Detail ini dipakai saat generate deskripsi di langkah Resep/Bahan &amp; Rasa.
+                </p>
               </div>
+              </>
+              )}
 
-
+              {formStep === 3 && (
+              <>
               {/* Tag Menu */}
-              {tagMenuList.length > 0 && (
+              {tagMenuList.length > 0 ? (
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
                   <Button
                     type="button"
@@ -1469,7 +1585,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                         type="button"
                         title="Klik untuk hapus tag"
                         onClick={() => toggleTagMenu(tag.id)}
-                        className="flex items-center gap-1 rounded-full border border-[#e78828] bg-[#e78828]/10 px-2 py-0.5 text-[11px] text-[#9a5a16]"
+                        className="flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[11px] text-amber-700 dark:text-amber-300"
                       >
                         {tag.namaTag}
                         <X className="size-3" />
@@ -1484,8 +1600,58 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                     {form.tagIds.length}/10
                   </span>
                 </div>
+              ) : (
+                <div className="mt-2 rounded-lg border border-dashed px-2 py-2 text-[11px] text-muted-foreground">
+                  Belum ada tag menu. Buat tag dulu di menu Tag Menu sebelum generate deskripsi.
+                </div>
               )}
 
+              <div className="mt-2 grid gap-1">
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="deskripsi" className="text-xs">
+                    Deskripsi
+                  </Label>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="h-6 px-2 text-[10px]"
+                    disabled={generatingDeskripsi || generateSisa <= 0 || form.tagIds.length === 0}
+                    onClick={() => void generateDeskripsi()}
+                    title={
+                      form.tagIds.length === 0
+                        ? 'Pilih tag dulu'
+                        : generateSisa <= 0
+                          ? 'Batas generate habis'
+                          : `Sisa ${generateSisa}x generate`
+                    }
+                  >
+                    <Sparkles className="mr-1 size-3" />
+                    {generatingDeskripsi ? '...' : `Generate AI (${generateSisa}x)`}
+                  </Button>
+                </div>
+                <textarea
+                  id="deskripsi"
+                  value={form.deskripsi}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      deskripsi: e.target.value,
+                    })
+                  }
+                  className="w-full min-h-[60px] rounded-lg border border-input bg-input/30 px-3 py-1 text-xs transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[2px] focus-visible:ring-ring/50 resize-y"
+                  rows={2}
+                  placeholder="Pilih tag lalu tekan Generate AI"
+                />
+                <p className="text-[10px] text-muted-foreground">
+                  Deskripsi mengikuti tag yang dipilih dan gaya menu yang sudah ada. Bisa diedit manual.
+                </p>
+              </div>
+              </>
+              )}
+
+              {formStep === 1 && (
+              <>
               {/* Harga */}
               <div className="grid gap-2 mt-2">
                 <div className="grid gap-1">
@@ -1643,34 +1809,39 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                     </Select>
                   </div>
 
-                  {/* Stok Harian */}
-                  <div className="grid gap-1">
-                    <Label htmlFor="stokManual" className="text-xs">
-                      Stok Harian
-                    </Label>
-                    <div className="relative">
-                      <Input
-                        id="stokManual"
-                        type="number"
-                        min="0"
-                        value={form.stokManual}
-                        onChange={(e) =>
-                          setForm({
-                            ...form,
-                            stokManual: e.target.value,
-                          })
-                        }
-                        className="h-6 pr-10 text-center text-xs font-semibold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                      />
-                      <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground">
-                        porsi
-                      </span>
-                    </div>
-                    <p className="text-[10px] text-muted-foreground">
-                      0 = otomatis Habis
-                    </p>
-                  </div>
                 </div>
+              </div>
+              </>
+              )}
+
+              {formStep === 4 && (
+              <>
+              {/* Stok Harian */}
+              <div className="grid gap-1">
+                <Label htmlFor="stokManual" className="text-xs">
+                  Stok Harian
+                </Label>
+                <div className="relative max-w-40">
+                  <Input
+                    id="stokManual"
+                    type="number"
+                    min="0"
+                    value={form.stokManual}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        stokManual: e.target.value,
+                      })
+                    }
+                    className="h-6 pr-10 text-center text-xs font-semibold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                  />
+                  <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground">
+                    porsi
+                  </span>
+                </div>
+                <p className="text-[10px] text-muted-foreground">
+                  0 = otomatis Habis
+                </p>
               </div>
 
               {/* Photo Upload */}
@@ -1711,7 +1882,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                                 foto.fotoUrl
                               )
                             }
-                            className="absolute -top-1 -right-1 bg-red-500 hover:bg-red-600 text-white rounded-full w-4 h-4 flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity"
+                            className="absolute -top-1 -right-1 bg-destructive hover:bg-destructive/90 text-destructive-foreground rounded-full w-4 h-4 flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity"
                           >
                             ✕
                           </button>
@@ -1813,7 +1984,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                                   )
                               );
                             }}
-                            className="absolute -top-1 -right-1 bg-red-500 hover:bg-red-600 text-white rounded-full w-4 h-4 flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity"
+                            className="absolute -top-1 -right-1 bg-destructive hover:bg-destructive/90 text-destructive-foreground rounded-full w-4 h-4 flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity"
                           >
                             ✕
                           </button>
@@ -1882,42 +2053,63 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                     className="w-12 h-12 flex items-center justify-center border-none bg-transparent cursor-pointer disabled:opacity-50"
                   >
                     {uploading ? (
-                      <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
+                      <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
                     ) : (
-                      <Upload className="w-10 h-10 text-blue-600 hover:text-blue-800" />
+                      <Upload className="w-10 h-10 text-primary hover:text-primary/80" />
                     )}
                   </button>
 
-                  <p className="text-[10px] text-gray-500">
+                  <p className="text-[10px] text-muted-foreground">
                     {`${totalPhotos}/5 foto`}
                   </p>
                 </div>
               </div>
+              </>
+              )}
             </div>
 
             <DialogFooter className="gap-1">
-
-
               <Button
                 type="button"
-                variant="outline"
-                onClick={() =>
-                  setIsOpen(false)
-                }
-                className="h-7 text-xs px-3"
+                variant="ghost"
+                onClick={() => setIsOpen(false)}
+                className="mr-auto h-7 text-xs px-2"
               >
                 Batal
               </Button>
 
-              <Button
-                type="submit"
-                disabled={submitting}
-                className="h-7 text-xs px-3"
-              >
-                {submitting
-                  ? '...'
-                  : 'Simpan'}
-              </Button>
+              {formStep > 1 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setFormStep((prev) => prev - 1)}
+                  className="h-7 text-xs px-3"
+                >
+                  <ChevronLeft className="mr-1 size-3.5" />
+                  Sebelumnya
+                </Button>
+              )}
+
+              {formStep < 4 ? (
+                <Button
+                  type="button"
+                  onClick={lanjutStep}
+                  className="h-7 text-xs px-3"
+                >
+                  Lanjut
+                  <ChevronRight className="ml-1 size-3.5" />
+                </Button>
+              ) : (
+                <Button
+                  type="submit"
+                  disabled={submitting}
+                  className="h-7 text-xs px-3"
+                >
+                  {submitting
+                    ? '...'
+                    : 'Simpan'}
+                </Button>
+              )}
             </DialogFooter>
           </form>
         </DialogContent>
@@ -2032,7 +2224,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                               type="button"
                               onClick={() => toggleTagMenu(tag.id)}
                               className={`rounded-full border px-2.5 py-1 text-xs transition-colors ${WARNA_TAG_TABEL[tag.jenis] ?? WARNA_TAG_TABEL.lainnya} ${
-                                aktif ? 'ring-2 ring-[#e78828] ring-offset-1' : ''
+                                aktif ? 'ring-2 ring-primary ring-offset-1' : ''
                               }`}
                             >
                               {tag.namaTag}
@@ -2092,7 +2284,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
           {/* Daftar Kategori */}
           <div className="max-h-48 overflow-y-auto space-y-2 my-3">
             {kategoris.length === 0 ? (
-              <p className="text-center text-sm text-gray-500 py-4">
+              <p className="text-center text-sm text-muted-foreground py-4">
                 Belum ada kategori
               </p>
             ) : (
@@ -2101,11 +2293,11 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                 return (
                 <div
                   key={kat.id}
-                  className="flex items-center justify-between p-2 bg-gray-50 rounded-lg"
+                  className="flex items-center justify-between p-2 bg-muted rounded-lg"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <div className="w-6 h-6 rounded-md bg-white border flex items-center justify-center shrink-0">
-                      <CatIcon className="w-3.5 h-3.5 text-gray-600" />
+                    <div className="w-6 h-6 rounded-md bg-card border flex items-center justify-center shrink-0">
+                      <CatIcon className="w-3.5 h-3.5 text-muted-foreground" />
                     </div>
                     <span className="text-sm font-medium truncate">
                       {
@@ -2143,7 +2335,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="h-7 w-7 p-0 text-red-500 hover:text-red-700"
+                      className="h-7 w-7 p-0 text-destructive hover:text-destructive/80"
                       onClick={() =>
                         handleDeleteKategori(
                           kat.id,
@@ -2197,8 +2389,8 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                 {(() => {
                   const IconSel = kategoriForm.icon && CATEGORY_ICON_MAP[kategoriForm.icon] ? CATEGORY_ICON_MAP[kategoriForm.icon] : (kategoriForm.namaKategori ? CATEGORY_ICON_MAP[suggestKategoriIcon(kategoriForm.namaKategori)] : Utensils);
                   return (
-                    <div className="w-8 h-8 rounded-md border bg-white flex items-center justify-center">
-                      <IconSel className="w-4 h-4 text-gray-700" />
+                    <div className="w-8 h-8 rounded-md border bg-card flex items-center justify-center">
+                      <IconSel className="w-4 h-4 text-foreground/80" />
                     </div>
                   );
                 })()}
@@ -2241,7 +2433,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
               </div>
 
               <div className="grid gap-1.5">
-                <Label className="text-xs text-gray-600">Pilih Icon (saran otomatis)</Label>
+                <Label className="text-xs text-muted-foreground">Pilih Icon (saran otomatis)</Label>
                 <div className="flex flex-wrap gap-1">
                   {CATEGORY_ICON_OPTIONS.map((opt) => {
                     const OptIcon = opt.Icon;
@@ -2257,7 +2449,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                         className={`w-7 h-7 rounded-md border flex items-center justify-center ${
                           isSelected
                             ? 'bg-primary/10 border-primary'
-                            : 'bg-white hover:bg-gray-50'
+                            : 'bg-card hover:bg-muted/50'
                         }`}
                       >
                         <OptIcon className="w-3.5 h-3.5" />
@@ -2272,7 +2464,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                         icon: suggestKategoriIcon(prev.namaKategori || ''),
                       }))
                     }
-                    className="px-2 h-7 text-[10px] rounded-md border bg-white hover:bg-gray-50"
+                    className="px-2 h-7 text-[10px] rounded-md border bg-card hover:bg-muted/50"
                   >
                     Pakai Saran
                   </button>
@@ -2282,7 +2474,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
               {/* Pilihan panas/dingin (opsional) */}
               <label
                 htmlFor="pilihanSuhu"
-                className="flex items-start gap-2 rounded-lg border bg-gray-50 px-3 py-2 cursor-pointer"
+                className="flex items-start gap-2 rounded-lg border bg-muted px-3 py-2 cursor-pointer"
               >
                 <Checkbox
                   id="pilihanSuhu"
@@ -2307,7 +2499,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
               </label>
 
               {error && (
-                <p className="text-xs text-red-500">
+                <p className="text-xs text-destructive">
                   {error}
                 </p>
               )}
@@ -2329,7 +2521,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
               Konfirmasi Hapus Foto
             </DialogTitle>
 
-            <DialogDescription className="text-sm text-gray-500">
+            <DialogDescription className="text-sm text-muted-foreground">
               Yakin ingin menghapus foto
               ini? Tindakan ini tidak
               dapat dibatalkan.
@@ -2378,7 +2570,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
               Atur Stok Harian
             </DialogTitle>
 
-            <DialogDescription className="text-sm text-gray-500">
+            <DialogDescription className="text-sm text-muted-foreground">
               {bulkStokScope === 'kategori'
                 ? 'Akan diterapkan ke menu pada kategori terpilih. Menu Nonaktif tidak akan diubah.'
                 : 'Akan diterapkan ke semua menu dengan status bukan Nonaktif. Menu Nonaktif tidak akan diubah.'}
@@ -2433,9 +2625,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                           key={kat.id}
                           value={kat.id.toString()}
                         >
-                          {kat.lokasi === 'cafe'
-                            ? `☕ ${kat.namaKategori}`
-                            : kat.namaKategori}
+                          <KategoriLabel nama={kat.namaKategori} icon={kat.icon} />
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -2497,7 +2687,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
               Konfirmasi Hapus Menu
             </DialogTitle>
 
-            <DialogDescription className="text-sm text-gray-500">
+            <DialogDescription className="text-sm text-muted-foreground">
               Menu akan dihapus permanen.
               Tindakan ini tidak dapat
               dibatalkan. Yakin ingin
@@ -2538,7 +2728,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
               Konfirmasi Hapus Kategori
             </DialogTitle>
 
-            <DialogDescription className="text-sm text-gray-500">
+            <DialogDescription className="text-sm text-muted-foreground">
               Kategori{' '}
               <strong>
                 {deleteKategoriName}

@@ -1,3 +1,4 @@
+import { DashboardPage } from "@/components/ui/dashboard-page"
 import {
   ChartBlockSkeleton,
   MiniCardsSkeleton,
@@ -8,7 +9,7 @@ import {
 
 export default function Loading() {
   return (
-    <div className="w-full space-y-6">
+    <DashboardPage>
       <PageTitle>Laporan &amp; Analitik</PageTitle>
       <div className="space-y-4">
         <ToolbarSkeleton />
@@ -16,6 +17,6 @@ export default function Loading() {
         <ChartBlockSkeleton />
         <MiniCardsSkeleton />
       </div>
-    </div>
+    </DashboardPage>
   )
 }

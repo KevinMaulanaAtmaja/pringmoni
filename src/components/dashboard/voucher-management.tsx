@@ -32,6 +32,7 @@ import {
   deleteVoucher,
   type VoucherWithUsage,
 } from '@/app/actions/voucher';
+import { getKategoriMenus } from '@/app/actions/menu';
 
 type FormState = {
   kode: string;
@@ -40,6 +41,8 @@ type FormState = {
   diskonPersen: string;
   minimalBelanja: string;
   statusVoucher: 'aktif' | 'nonaktif';
+  semuaKategori: boolean;
+  kategoriIds: number[];
 };
 
 const formKosong: FormState = {
@@ -49,6 +52,8 @@ const formKosong: FormState = {
   diskonPersen: '',
   minimalBelanja: '0',
   statusVoucher: 'aktif',
+  semuaKategori: true,
+  kategoriIds: [],
 };
 
 function formatRupiah(nilai: number): string {
@@ -57,6 +62,7 @@ function formatRupiah(nilai: number): string {
 
 export function VoucherManagement({ tabs }: { tabs?: ReactNode } = {}) {
   const [vouchers, setVouchers] = useState<VoucherWithUsage[]>([]);
+  const [kategoris, setKategoris] = useState<{ id: number; namaKategori: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,8 +78,16 @@ export function VoucherManagement({ tabs }: { tabs?: ReactNode } = {}) {
   const muatVoucher = useCallback(async () => {
     try {
       setLoading(true);
-      const data = await getVoucherList();
+      const [data, daftarKategori] = await Promise.all([
+        getVoucherList(),
+        getKategoriMenus(),
+      ]);
       setVouchers(data);
+      setKategoris(
+        daftarKategori
+          .filter((k) => !k.deletedAt)
+          .map((k) => ({ id: k.id, namaKategori: k.namaKategori })),
+      );
     } catch {
       setError('Gagal memuat data voucher');
     } finally {
@@ -110,6 +124,8 @@ export function VoucherManagement({ tabs }: { tabs?: ReactNode } = {}) {
       diskonPersen: String(voucher.diskonPersen),
       minimalBelanja: String(voucher.minimalBelanja),
       statusVoucher: voucher.statusVoucher,
+      semuaKategori: voucher.kategoriIds.length === 0,
+      kategoriIds: voucher.kategoriIds,
     });
     setError(null);
     setIsOpen(true);
@@ -138,6 +154,10 @@ export function VoucherManagement({ tabs }: { tabs?: ReactNode } = {}) {
       setError('Minimal belanja tidak boleh negatif');
       return;
     }
+    if (!form.semuaKategori && form.kategoriIds.length === 0) {
+      setError('Pilih minimal satu kategori');
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -148,6 +168,7 @@ export function VoucherManagement({ tabs }: { tabs?: ReactNode } = {}) {
         diskonPersen,
         minimalBelanja,
         statusVoucher: form.statusVoucher,
+        kategoriIds: form.semuaKategori ? [] : form.kategoriIds,
       };
 
       const hasil =
@@ -200,12 +221,12 @@ export function VoucherManagement({ tabs }: { tabs?: ReactNode } = {}) {
   const totalDipakai = vouchers.reduce((sum, v) => sum + v.jumlahDipakai, 0);
 
   return (
-    <div className="p-4 md:p-6 space-y-5">
+    <div className="space-y-5">
       {/* Header */}
       <div className="space-y-2">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-xl font-bold flex items-center gap-2">
+            <h2 className="font-heading text-2xl font-bold flex items-center gap-2">
               <span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <Ticket className="size-5" />
               </span>
@@ -234,9 +255,9 @@ export function VoucherManagement({ tabs }: { tabs?: ReactNode } = {}) {
           />
         </div>
         <p className="text-xs text-muted-foreground">
-          <span className="font-medium text-green-600">{jumlahAktif} aktif</span>
+          <span className="font-medium text-primary">{jumlahAktif} aktif</span>
           {' · '}
-          <span className="font-medium text-gray-500">{jumlahNonaktif} nonaktif</span>
+          <span className="font-medium text-muted-foreground">{jumlahNonaktif} nonaktif</span>
           {' · '}Total penggunaan: <span className="font-medium text-foreground">{totalDipakai}x</span>
         </p>
       </div>
@@ -297,6 +318,11 @@ export function VoucherManagement({ tabs }: { tabs?: ReactNode } = {}) {
                     </TableCell>
                     <TableCell className="text-center">
                       <span className="font-bold text-primary">{voucher.diskonPersen}%</span>
+                      <p className="text-[10px] text-muted-foreground">
+                        {voucher.kategoriIds.length === 0
+                          ? 'Semua kategori'
+                          : `${voucher.kategoriIds.length} kategori`}
+                      </p>
                     </TableCell>
                     <TableCell>{formatRupiah(voucher.minimalBelanja)}</TableCell>
                     <TableCell>
@@ -304,8 +330,8 @@ export function VoucherManagement({ tabs }: { tabs?: ReactNode } = {}) {
                         variant="outline"
                         className={
                           voucher.statusVoucher === 'aktif'
-                            ? 'bg-green-100 text-green-800 border-green-200'
-                            : 'bg-gray-100 text-gray-800 border-gray-200'
+                            ? 'border-emerald-600/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                            : 'border-border bg-muted text-muted-foreground'
                         }
                       >
                         {voucher.statusVoucher === 'aktif' ? 'Aktif' : 'Nonaktif'}
@@ -325,12 +351,12 @@ export function VoucherManagement({ tabs }: { tabs?: ReactNode } = {}) {
                         >
                           {voucher.statusVoucher === 'aktif' ? (
                             <>
-                              <ToggleRight className="size-4 mr-1 text-green-600" />
+                              <ToggleRight className="mr-1 size-4 text-primary" />
                               Aktif
                             </>
                           ) : (
                             <>
-                              <ToggleLeft className="size-4 mr-1 text-gray-400" />
+                              <ToggleLeft className="size-4 mr-1 text-muted-foreground" />
                               Nonaktif
                             </>
                           )}
@@ -434,6 +460,64 @@ export function VoucherManagement({ tabs }: { tabs?: ReactNode } = {}) {
                   placeholder="0"
                 />
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Cakupan Diskon</Label>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant={form.semuaKategori ? 'default' : 'outline'}
+                  size="sm"
+                  className="flex-1"
+                  onClick={() => setForm({ ...form, semuaKategori: true, kategoriIds: [] })}
+                >
+                  Semua kategori
+                </Button>
+                <Button
+                  type="button"
+                  variant={!form.semuaKategori ? 'default' : 'outline'}
+                  size="sm"
+                  className="flex-1"
+                  onClick={() => setForm({ ...form, semuaKategori: false })}
+                >
+                  Kategori tertentu
+                </Button>
+              </div>
+              {!form.semuaKategori && (
+                <div className="max-h-28 overflow-y-auto rounded-lg border p-2 grid grid-cols-2 gap-1.5">
+                  {kategoris.length === 0 && (
+                    <p className="col-span-2 text-xs text-muted-foreground">Belum ada kategori menu.</p>
+                  )}
+                  {kategoris.map((kategori) => {
+                    const aktif = form.kategoriIds.includes(kategori.id);
+                    return (
+                      <button
+                        key={kategori.id}
+                        type="button"
+                        onClick={() =>
+                          setForm({
+                            ...form,
+                            kategoriIds: aktif
+                              ? form.kategoriIds.filter((id) => id !== kategori.id)
+                              : [...form.kategoriIds, kategori.id],
+                          })
+                        }
+                        className={`rounded-md border px-2 py-1 text-left text-xs transition-colors ${
+                          aktif
+                            ? 'border-primary bg-primary/10 text-primary'
+                            : 'border-border hover:bg-muted'
+                        }`}
+                      >
+                        {kategori.namaKategori}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              <p className="text-[11px] text-muted-foreground">
+                Diskon hanya dihitung dari item pada kategori terpilih. Item kategori lain tetap harga penuh.
+              </p>
             </div>
 
             <div className="space-y-1">

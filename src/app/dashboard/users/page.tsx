@@ -37,13 +37,14 @@ import {
   UserWithRole,
 } from '@/app/actions/users'
 import { RoleUser } from '@prisma/client'
+import { DashboardPage, DashboardPageHeader } from '@/components/ui/dashboard-page'
 
 const roleColors: Record<RoleUser, string> = {
-  owner: 'bg-purple-100 text-purple-800',
-  cashier: 'bg-blue-100 text-blue-800',
-  waiter: 'bg-green-100 text-green-800',
-  kitchen: 'bg-orange-100 text-orange-800',
-  gudang: 'bg-teal-100 text-teal-800',
+  owner: 'bg-primary/10 text-primary border-primary/20',
+  cashier: 'bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-600/20',
+  waiter: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-600/20',
+  kitchen: 'bg-orange-500/10 text-orange-700 dark:text-orange-400 border-orange-600/20',
+  gudang: 'bg-teal-500/10 text-teal-700 dark:text-teal-400 border-teal-600/20',
 }
 
 const roleLabels: Record<RoleUser, string> = {
@@ -217,12 +218,18 @@ export default function UsersPage() {
   )
 
   return (
-    <div className="p-3 space-y-2">
-      <div className="flex items-center justify-between">
-        <h1 className="text-lg font-bold">Kelola Akun</h1>
-      </div>
+    <DashboardPage>
+      <DashboardPageHeader
+        title="Kelola Akun"
+        description="Kelola akun pengguna dan peran akses."
+        action={
+          <Button onClick={() => openDialog()}>
+            <Plus className="size-4" />
+            Tambah
+          </Button>
+        }
+      />
 
-      {/* Filters + Tambah Button */}
       <div className="flex flex-wrap items-center gap-2">
         <Input
           placeholder="Cari..."
@@ -253,13 +260,9 @@ export default function UsersPage() {
             <SelectItem value="inactive">Nonaktif</SelectItem>
           </SelectContent>
         </Select>
-        <Button onClick={() => openDialog()} className="h-8 ml-auto">
-          <Plus className="w-4 h-4 mr-2" />
-          Tambah
-        </Button>
       </div>
 
-      <div className="bg-white rounded-lg border">
+      <div className="rounded-2xl border border-border bg-card">
         <Table>
           <TableHeader>
             <TableRow className="h-9">
@@ -288,7 +291,7 @@ export default function UsersPage() {
                   <TableCell className="py-2">{(currentPage - 1) * ITEMS_PER_PAGE + index + 1}</TableCell>
                   <TableCell className="py-2">
                     <div className="flex items-center gap-2">
-                      <UserIcon className="w-3 h-3 text-gray-400" />
+                      <UserIcon className="size-3 text-muted-foreground" />
                       <span className="font-medium text-sm">{user.username}</span>
                     </div>
                   </TableCell>
@@ -398,16 +401,16 @@ export default function UsersPage() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-4 flex items-center text-gray-500 hover:text-gray-700 z-10"
+                    className="absolute inset-y-0 right-4 z-10 flex items-center text-muted-foreground hover:text-foreground"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
                 {error && (
-                  <p className="text-sm text-red-500">{error}</p>
+                  <p className="text-sm text-destructive">{error}</p>
                 )}
                 {!editingId && (
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-muted-foreground">
                     Min 8 karakter, huruf besar, huruf kecil, angka, simbol
                   </p>
                 )}
@@ -475,7 +478,7 @@ export default function UsersPage() {
             <DialogTitle>Konfirmasi Hapus Akun</DialogTitle>
           </DialogHeader>
           <div className="py-4">
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-muted-foreground">
               Apakah Anda yakin ingin menghapus akun ini? Tindakan ini tidak dapat dibatalkan.
             </p>
           </div>
@@ -493,6 +496,8 @@ export default function UsersPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </DashboardPage>
   )
 }
+
+

@@ -12,6 +12,7 @@ import { CartSheet } from "@/components/customer/cart-sheet";
 import { FloatingCartPanel } from "@/components/customer/floating-cart-panel";
 import { PindahMejaSheet } from "@/components/customer/pindah-meja-sheet";
 import { VoiceOrderSheet } from "@/components/customer/voice-order-sheet";
+import { PopIn } from "@/components/motion/pop-in";
 import {
   Dialog,
   DialogContent,
@@ -25,7 +26,7 @@ import { getKategoriIcon } from "@/lib/kategori-icon";
 import { getCustomerMenuData, getMejaByToken, getStatusPesananAktifMeja } from "@/app/actions/pesanan";
 import { getVoucherAktif } from "@/app/actions/voucher";
 import { simpanKeranjangCheckout, simpanKodeVoucher, ambilKeranjangCheckout } from "@/lib/checkout-storage";
-import { hitungPotonganDiskon } from "@/lib/voucher";
+import { hitungPotonganVoucher, hitungSubtotalVoucher } from "@/lib/voucher";
 import { apakahErrorJaringan, laporkanKoneksiPutus } from "@/lib/koneksi";
 import type { CustomerMenu } from "@/types";
 import type { VoucherOpsi, VoucherTerpakai } from "@/types";
@@ -46,6 +47,7 @@ export default function CustomerMenuPage() {
     const [keranjang, setKeranjang] = useState<KeranjangItem[]>([]);
     const [showToastBerhasil, setShowToastBerhasil] = useState(false);
     const [menuHabisTerhapus, setMenuHabisTerhapus] = useState<string[]>([]);
+    const [pesananAktifId, setPesananAktifId] = useState<string | null>(null);
     const [activeKategori, setActiveKategori] = useState("Semua");
     const [activeTempat, setActiveTempat] = useState<"resto" | "cafe">("resto");
     const [searchQuery, setSearchQuery] = useState("");
@@ -88,6 +90,7 @@ export default function CustomerMenuPage() {
                     setLoading(false);
                     return;
                 }
+                setPesananAktifId(statusAktif?.pesananId ?? null);
                 if (statusAktif?.sudahPilihMetode) {
                     setError("Masih ada pesanan yang menunggu pembayaran. Selesaikan pembayaran terlebih dahulu sebelum memesan lagi.");
                     setLoading(false);
@@ -101,6 +104,15 @@ export default function CustomerMenuPage() {
                 setMejaData(data.meja);
 
                 setMenus(data.menus);
+                const petaMenu = new Map(data.menus.map((m) => [m.id, m]));
+                setKeranjang((prev) =>
+                    prev.some((item) => item.kategoriId === undefined)
+                        ? prev.map((item) => ({
+                            ...item,
+                            kategoriId: item.kategoriId ?? petaMenu.get(item.id)?.kategoriId,
+                        }))
+                        : prev,
+                );
                 setTags(data.tags ?? []);
                 setVouchers(voucherAktif);
                 // Semua kategori (resto + cafe) disimpan. Pill kategori
@@ -130,7 +142,7 @@ export default function CustomerMenuPage() {
     // Pill kategori untuk tab aktif (resto/cafe) + opsi "Semua"
     const kategoriPill = useMemo(() => {
         const list = kategoris.filter((kat) => kat.lokasi === activeTempat);
-        return [{ id: 0, nama: "Semua", lokasi: activeTempat, icon: null }, ...list];
+        return [{ id: 0, nama: "Semua", lokasi: activeTempat, icon: "LayoutGrid" }, ...list];
     }, [kategoris, activeTempat]);
 
     // Nama kategori di DB bisa lowercase (mis. "paket ramadhan"),
@@ -166,10 +178,13 @@ export default function CustomerMenuPage() {
     const menuUnikKeranjang = Array.from(new Map(keranjang.map((item) => [item.id, item])).values());
     const subtotal = keranjang.reduce((sum, item) => sum + item.harga * item.jumlah, 0);
 
-    // Validasi voucher: dipakai hanya jika subtotal >= minimal belanja.
-    const effectiveVoucher = voucher && subtotal >= voucher.minimalBelanja ? voucher : null;
+    // Voucher dengan kategori tertentu hanya dihitung dari item kategori tersebut.
+    const effectiveVoucher = voucher
+        && hitungSubtotalVoucher(keranjang, voucher.kategoriIds ?? []) >= voucher.minimalBelanja
+        ? voucher
+        : null;
     const potonganVoucher = effectiveVoucher
-        ? hitungPotonganDiskon(subtotal, effectiveVoucher.diskonPersen)
+        ? hitungPotonganVoucher(keranjang, effectiveVoucher.diskonPersen, effectiveVoucher.kategoriIds ?? [])
         : 0;
     const totalHarga = subtotal - potonganVoucher;
 
@@ -424,6 +439,11 @@ export default function CustomerMenuPage() {
         window.location.href = tujuan;
     };
 
+    const namaKategoriById = useMemo(
+        () => new Map(kategoris.map((kategori) => [kategori.id, kategori.nama])),
+        [kategoris],
+    );
+
     const propsKeranjang = {
         keranjang,
         onUpdateJumlah: updateJumlah,
@@ -434,12 +454,13 @@ export default function CustomerMenuPage() {
         voucher: effectiveVoucher,
         onApplyVoucher: setVoucher,
         vouchers,
+        namaKategoriById,
     };
 
  return (
         <div className="bg-background">
             {/* Header */}
-            <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+            <header className="sticky top-0 z-50 w-full border-b bg-background/95">
                 <div className="mx-auto flex h-14 w-full max-w-2xl items-center justify-between gap-2 px-3 sm:h-16 sm:px-4 md:max-w-3xl lg:max-w-5xl xl:max-w-6xl">
                     <div className="flex min-w-0 items-center gap-2">
                         <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary font-heading text-sm font-bold text-primary-foreground sm:size-9">
@@ -467,7 +488,12 @@ export default function CustomerMenuPage() {
                                         size="sm"
                                         aria-label="Lihat pesanan"
                                         className="rounded-full px-2.5 sm:px-4"
-                                        onClick={() => router.push(`/${tokenMeja}/pesanan`)}
+                                        onClick={() => {
+                                            if (pesananAktifId) {
+                                                router.push(`/${tokenMeja}/pesanan?orderId=${encodeURIComponent(pesananAktifId)}`);
+                                            }
+                                        }}
+                                        disabled={!pesananAktifId}
                                     >
                                         <ClipboardList className="size-4" />
                                         <span className="hidden text-xs sm:inline">Pesanan</span>
@@ -525,7 +551,14 @@ export default function CustomerMenuPage() {
                     </div>
                 )}
 
-                <Dialog open={!!error} onOpenChange={(buka) => { if (!buka) setError(null); }}>
+                <Dialog
+                    open={!!error}
+                    onOpenChange={(buka) => {
+                        if (buka) return;
+                        if ((error ?? "").includes("pembayaran")) return;
+                        setError(null);
+                    }}
+                >
                   <DialogContent className="max-w-md">
                     <DialogHeader className="items-center text-center">
                       <DialogTitle className={(error ?? "").includes("Token meja salah") ? "text-destructive" : undefined}>
@@ -535,11 +568,27 @@ export default function CustomerMenuPage() {
                             ? "Token Tidak Valid"
                             : "Tidak Dapat Memuat Menu"}
                       </DialogTitle>
-                      <DialogDescription>{error}</DialogDescription>
+                      <DialogDescription>
+                        {error}
+                        {(error ?? "").includes("pembayaran") ? " Kamu bisa tunggu konfirmasi kasir atau lihat status pesanan aktif." : ""}
+                      </DialogDescription>
                     </DialogHeader>
-                    <div className="text-center">
+                    <div className="flex flex-col items-center gap-2 text-center">
 
-                            {!showScanner ? (
+                            {(error ?? "").includes("pembayaran") && pesananAktifId && (
+                                <Button
+                                    className="rounded-full"
+                                    onClick={() => {
+                                        setError(null);
+                                        router.push(`/${tokenMeja}/pesanan?orderId=${encodeURIComponent(pesananAktifId)}`);
+                                    }}
+                                >
+                                    <ClipboardList className="mr-2 size-4" />
+                                    Lihat Pesanan Aktif
+                                </Button>
+                            )}
+
+                            {(error ?? "").includes("pembayaran") ? null : !showScanner ? (
                                 <Button variant="outline" onClick={() => setShowScanner(true)}>
                                     <Camera className="size-4 mr-2" />
                                     Scan QR Lagi
@@ -631,7 +680,7 @@ export default function CustomerMenuPage() {
                         {!loading && !error && (
                             <>
                                 <div className="sticky top-14 z-40 -mx-4 px-3 pb-1.5 sm:top-16 sm:px-4 sm:pb-2">
-                                    <div className="rounded-xl border border-border/70 bg-card/95 p-1.5 shadow-md backdrop-blur sm:rounded-2xl sm:p-2.5">
+                                    <div className="rounded-xl border border-border/70 bg-card p-1.5 shadow-sm sm:rounded-2xl sm:p-2.5">
                                         <div className="relative">
                                             <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground sm:left-3.5 sm:size-4" />
                                             <Input
@@ -714,8 +763,7 @@ export default function CustomerMenuPage() {
                                             />
                                             <div className="flex shrink-0 gap-1.5 sm:gap-2">
                                                 {kategoriPill.map((kat) => {
-                                                    const Icon =
-                                                        kat.nama === "Semua" ? null : getKategoriIcon(kat.nama, kat.icon);
+                                                    const Icon = getKategoriIcon(kat.nama, kat.icon);
                                                     const aktif = activeKategori === kat.nama;
                                                     return (
                                                         <Button
@@ -732,7 +780,7 @@ export default function CustomerMenuPage() {
                                                                 setItemsToShow(12);
                                                             }}
                                                         >
-                                                            {Icon && <Icon className="mr-1 size-3 sm:mr-1.5 sm:size-3.5" />}
+                                                            <Icon className="mr-1 size-3 sm:mr-1.5 sm:size-3.5" />
                                                             {formatKategoriNama(kat.nama)}
                                                         </Button>
                                                     );
@@ -758,20 +806,24 @@ export default function CustomerMenuPage() {
                         )}
                         {/* Menu Grid */}
                         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
-                            {displayedMenu.map((menu) => {
+                            {displayedMenu.map((menu, index) => {
                                 // Jumlah di keranjang dijumlahkan dari semua baris
                                 // (menu yang sama bisa punya catatan berbeda).
                                 const jumlahDipesan = keranjang
                                     .filter((k) => k.id === menu.id)
                                     .reduce((sum, k) => sum + k.jumlah, 0);
                                 return (
-                                    <MenuCard
-                                        key={menu.id}
-                                        menu={menu}
-                                        onTambah={tambahKeranjang}
-                                        onSuccess={handleMenuDitambahkan}
-                                        jumlahDipesan={jumlahDipesan}
-                                    />
+                                    <div
+                                        key={`${activeTempat}-${activeKategori}-${menu.id}`}
+                                        className={`animate-enter-fast stagger-${Math.min(index + 1, 6)} min-w-0`}
+                                    >
+                                        <MenuCard
+                                            menu={menu}
+                                            onTambah={tambahKeranjang}
+                                            onSuccess={handleMenuDitambahkan}
+                                            jumlahDipesan={jumlahDipesan}
+                                        />
+                                    </div>
                                 );
                             })}
                         </div>
@@ -844,7 +896,7 @@ export default function CustomerMenuPage() {
                         <button
                             type="button"
                             aria-label="Buka keranjang"
-                            className="mx-auto flex h-12 w-full max-w-sm items-center gap-2 rounded-full border bg-background/95 px-3 text-left shadow-lg backdrop-blur sm:max-w-md"
+                            className="mx-auto flex h-12 w-full max-w-sm items-center gap-2 rounded-full border bg-background px-3 text-left shadow-md sm:max-w-md"
                         >
                             <span className="flex shrink-0 items-center overflow-hidden pl-0.5">
                                 {menuUnikKeranjang.length > 0 ? (
@@ -910,27 +962,31 @@ export default function CustomerMenuPage() {
 
             {/* Toast Menu Ditambahkan */}
             {showToastBerhasil && (
-                <div className="fixed bottom-[calc(7.25rem_+_env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-50 animate-in fade-in slide-in-from-bottom-2">
-                    <Card className="bg-primary text-primary-foreground shadow-lg py-2 px-3 rounded-full">
-                        <CardContent className="flex items-center gap-2 p-0">
-                            <span className="text-xs">Menu ditambahkan</span>
-                        </CardContent>
-                    </Card>
+                <div className="fixed bottom-[calc(7.25rem_+_env(safe-area-inset-bottom))] left-1/2 z-50 -translate-x-1/2">
+                    <PopIn>
+                        <Card className="bg-primary text-primary-foreground shadow-lg py-2 px-3 rounded-full">
+                            <CardContent className="flex items-center gap-2 p-0">
+                                <span className="text-xs">Menu ditambahkan</span>
+                            </CardContent>
+                        </Card>
+                    </PopIn>
                 </div>
             )}
 
             {/* Toast Menu Habis Dihapus dari Keranjang */}
             {menuHabisTerhapus.length > 0 && (
-                <div className="fixed bottom-[calc(7.25rem_+_env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-50 animate-in fade-in slide-in-from-bottom-2">
-                    <Card className="bg-destructive text-destructive-foreground shadow-lg py-2 px-3 rounded-full">
-                        <CardContent className="flex items-center gap-2 p-0">
-                            <span className="text-xs">
-                                {menuHabisTerhapus.length === 1
-                                    ? `${menuHabisTerhapus[0]} habis dan dihapus dari keranjang`
-                                    : `${menuHabisTerhapus.length} menu habis dan dihapus dari keranjang`}
-                            </span>
-                        </CardContent>
-                    </Card>
+                <div className="fixed bottom-[calc(7.25rem_+_env(safe-area-inset-bottom))] left-1/2 z-50 -translate-x-1/2">
+                    <PopIn>
+                        <Card className="bg-destructive text-destructive-foreground shadow-lg py-2 px-3 rounded-full">
+                            <CardContent className="flex items-center gap-2 p-0">
+                                <span className="text-xs">
+                                    {menuHabisTerhapus.length === 1
+                                        ? `${menuHabisTerhapus[0]} habis dan dihapus dari keranjang`
+                                        : `${menuHabisTerhapus.length} menu habis dan dihapus dari keranjang`}
+                                </span>
+                            </CardContent>
+                        </Card>
+                    </PopIn>
                 </div>
             )}
 

@@ -29,6 +29,7 @@ import { getMeja, getNextNomorMeja, createMeja, updateMeja, deleteMeja, kosongka
 import { getTipeMejas, createTipeMeja, updateTipeMeja, deleteTipeMeja } from "@/app/actions/tipe-meja"
 import { useUserRole } from "@/lib/user-context"
 import type { TipeMeja, Meja } from "@/types"
+import { DashboardPage, DashboardPageHeader } from "@/components/ui/dashboard-page"
 /* tipe dinamis menggantikan TipeMeja hardcode */
 
 const statusColors: Record<string, string> = {
@@ -349,12 +350,26 @@ export default function MejaPage() {
   if (error) return <div className="p-8 text-center text-red-500">{error}</div>
 
   return (
-    <div className="p-3 space-y-2">
-      <div className="flex items-center justify-between">
-        <h1 className="text-lg font-bold">Kelola Meja</h1>
-      </div>
+    <DashboardPage>
+      <DashboardPageHeader
+        title="Kelola Meja"
+        description="Kelola meja, tipe, dan kode QR."
+        action={
+          isOwner ? (
+            <div className="flex items-center gap-2">
+              <Button variant="outline" onClick={() => openTipeDialog()}>
+                <Tags className="size-4" />
+                Kelola Tipe
+              </Button>
+              <Button onClick={() => openDialog()}>
+                <Plus className="size-4" />
+                Tambah Meja
+              </Button>
+            </div>
+          ) : undefined
+        }
+      />
 
-      {/* Filters + Tambah Button */}
       <div className="flex flex-wrap items-center gap-2">
         <Input
           placeholder="Cari..."
@@ -399,7 +414,7 @@ export default function MejaPage() {
         )}
       </div>
 
-      <div className="bg-white rounded-lg border">
+      <div className="overflow-hidden rounded-2xl border border-border bg-card">
         <Table>
           <TableHeader>
             <TableRow className="h-9">
@@ -444,7 +459,7 @@ export default function MejaPage() {
                           </Button>
                         </>
                       ) : (
-                        <span className="text-gray-400 text-xs">-</span>
+                        <span className="text-xs text-muted-foreground">-</span>
                       )}
                     </div>
                   </TableCell>
@@ -523,7 +538,7 @@ export default function MejaPage() {
             </p>
           </DialogHeader>
 
-          <div className="qr-print-card rounded-2xl border border-emerald-200 bg-white p-5 text-center text-foreground shadow-sm">
+          <div className="qr-print-card rounded-2xl border border-primary/20 bg-card p-5 text-center text-foreground shadow-sm">
             <div className="qr-no-print mb-3 flex justify-center">
               <Badge className={`${statusColors[selectedMeja?.statusMeja || "kosong"]} text-xs`}>
                 {statusLabels[selectedMeja?.statusMeja || "kosong"]}
@@ -545,7 +560,7 @@ export default function MejaPage() {
             </div>
 
             {selectedMeja?.tokenMeja && (
-              <div className="inline-flex rounded-xl border border-border bg-white p-3">
+              <div className="inline-flex rounded-xl border border-border bg-background p-3">
                 <QRCodeSVG
                   id="qr-code-svg"
                   value={`${window.location.origin}/${selectedMeja.tokenMeja}`}
@@ -626,7 +641,7 @@ export default function MejaPage() {
               {!editingMeja && (
                 <div className="grid gap-1">
                   <Label className="text-xs">Nomor (Otomatis)</Label>
-                  <div className="p-1 bg-gray-100 rounded border text-center text-xs font-medium">
+                  <div className="p-1 bg-muted rounded border text-center text-xs font-medium">
                     {nextNomorMeja || "Pilih tipe"}
                   </div>
                 </div>
@@ -694,14 +709,14 @@ export default function MejaPage() {
 
           <div className="max-h-48 overflow-y-auto space-y-2 my-3">
             {tipeMejas.length === 0 ? (
-              <p className="text-center text-sm text-gray-500 py-4">
+              <p className="py-4 text-center text-sm text-muted-foreground">
                 Belum ada tipe
               </p>
             ) : (
               tipeMejas.map((k) => (
                 <div
                   key={k.id}
-                  className="flex items-center justify-between p-2 bg-gray-50 rounded-lg"
+                  className="flex items-center justify-between p-2 bg-muted rounded-lg"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="text-sm font-medium truncate">{k.namaTipe}</span>
@@ -830,7 +845,7 @@ export default function MejaPage() {
             <DialogTitle>Konfirmasi Hapus Meja</DialogTitle>
           </DialogHeader>
           <div className="py-4">
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-muted-foreground">
               Apakah Anda yakin ingin menghapus meja ini? Tindakan ini tidak dapat dibatalkan.
             </p>
           </div>
@@ -856,7 +871,7 @@ export default function MejaPage() {
             <DialogTitle>Konfirmasi Kosongkan Meja</DialogTitle>
           </DialogHeader>
           <div className="py-4 space-y-3">
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-muted-foreground">
               Apakah Anda yakin ingin mengosongkan meja <strong>{emptyMeja?.nomorMeja}</strong>?
             </p>
             <div className="flex items-start gap-2 rounded-md bg-amber-50 border border-amber-200 p-3">
@@ -889,7 +904,7 @@ export default function MejaPage() {
             <DialogTitle>Konfirmasi Hapus Tipe</DialogTitle>
           </DialogHeader>
           <div className="py-4">
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-muted-foreground">
               Hapus tipe <strong>{deleteTipe?.namaTipe}</strong>?
             </p>
           </div>
@@ -903,6 +918,6 @@ export default function MejaPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </DashboardPage>
   )
 }

@@ -14,13 +14,14 @@ import { Input } from "@/components/ui/input";
 import { Minus, Plus } from "lucide-react";
 import { VarianBadge } from "@/components/ui/varian-badge";
 import { validateVoucher } from "@/app/actions/voucher";
-import { hitungPotonganDiskon } from "@/lib/voucher";
+import { hitungPotonganVoucher, hitungSubtotalVoucher } from "@/lib/voucher";
 import { cn } from "@/lib/utils";
 import type { VoucherOpsi, VoucherTerpakai } from "@/types";
 
 export interface KeranjangItem {
   id: number;
   namaMenu: string;
+  kategoriId?: number;
   harga: number;
   jumlah: number;
   catatan: string | null;
@@ -44,6 +45,7 @@ interface CartSheetProps {
   onApplyVoucher: (voucher: VoucherTerpakai | null) => void;
   /** Voucher aktif dari server (dipakai untuk daftar pilihan) */
   vouchers: VoucherOpsi[];
+  namaKategoriById?: Map<number, string>;
   side?: "right" | "bottom";
 }
 
@@ -63,13 +65,14 @@ export function CartSheet({
   voucher,
   onApplyVoucher,
   vouchers,
+  namaKategoriById,
   side = "right",
 }: CartSheetProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   const totalItem = keranjang.reduce((sum, item) => sum + item.jumlah, 0);
   const potonganVoucher = voucher
-    ? hitungPotonganDiskon(subtotal, voucher.diskonPersen)
+    ? hitungPotonganVoucher(keranjang, voucher.diskonPersen, voucher.kategoriIds ?? [])
     : 0;
 
 return (
@@ -196,9 +199,11 @@ return (
 
                 <VoucherPicker
                   subtotal={subtotal}
+                  items={keranjang}
                   voucher={voucher}
                   onApplyVoucher={onApplyVoucher}
                   vouchers={vouchers}
+                  namaKategoriById={namaKategoriById}
                 />
 
 
@@ -231,17 +236,21 @@ return (
 
 interface VoucherPickerProps {
   subtotal: number;
+  items: KeranjangItem[];
   voucher: VoucherTerpakai | null;
   onApplyVoucher: (voucher: VoucherTerpakai | null) => void;
   vouchers: VoucherOpsi[];
+  namaKategoriById?: Map<number, string>;
   compact?: boolean;
 }
 
 export function VoucherPicker({
   subtotal,
+  items,
   voucher,
   onApplyVoucher,
   vouchers,
+  namaKategoriById,
   compact = false,
 }: VoucherPickerProps) {
   const [daftarBuka, setDaftarBuka] = useState(false);
@@ -250,8 +259,20 @@ export function VoucherPicker({
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const potongan = voucher ? hitungPotonganDiskon(subtotal, voucher.diskonPersen) : 0;
-  const kurang = voucher ? Math.max(0, voucher.minimalBelanja - subtotal) : 0;
+  const potongan = voucher
+    ? hitungPotonganVoucher(items, voucher.diskonPersen, voucher.kategoriIds ?? [])
+    : 0;
+  const subtotalVoucher = hitungSubtotalVoucher(items, voucher?.kategoriIds ?? []);
+  const kurang = voucher ? Math.max(0, voucher.minimalBelanja - subtotalVoucher) : 0;
+
+  const cakupanVoucher = (ids: number[] | undefined) => {
+    const daftar = ids ?? [];
+    if (daftar.length === 0) return "Semua kategori";
+    const nama = daftar
+      .map((id) => namaKategoriById?.get(id))
+      .filter((nama): nama is string => Boolean(nama));
+    return nama.length ? `Kategori: ${nama.join(", ")}` : `${daftar.length} kategori terpilih`;
+  };
 
   const pakaiVoucher = async (kodeVoucher: string) => {
     if (!kodeVoucher.trim()) {
@@ -261,7 +282,7 @@ export function VoucherPicker({
     setLoading(true);
     setError("");
     try {
-      const hasil = await validateVoucher(kodeVoucher.trim(), subtotal);
+      const hasil = await validateVoucher(kodeVoucher.trim(), subtotal, items);
       if (!hasil.valid || !hasil.kode) {
         setError(hasil.error ?? "Kode voucher tidak valid");
         return;
@@ -271,6 +292,7 @@ export function VoucherPicker({
         namaVoucher: hasil.namaVoucher ?? hasil.kode,
         diskonPersen: hasil.diskonPersen ?? 0,
         minimalBelanja: hasil.minimalBelanja ?? 0,
+        kategoriIds: hasil.kategoriIds ?? [],
       });
       setKode("");
       setDaftarBuka(false);
@@ -302,8 +324,8 @@ export function VoucherPicker({
             <p className={cn("truncate text-xs font-semibold", kurang > 0 ? "text-amber-800" : "text-emerald-800")}>
               {voucher.kode} · diskon {voucher.diskonPersen}%
             </p>
-            <p className={cn("text-[10px]", kurang > 0 ? "text-amber-700" : "text-emerald-700")}>
-              {kurang > 0
+            <p className={cn("truncate text-[10px]", kurang > 0 ? "text-amber-700" : "text-emerald-700")}>
+              {cakupanVoucher(voucher.kategoriIds)} · {kurang > 0
                 ? `Kurang Rp ${kurang.toLocaleString("id-ID")} untuk pakai voucher ini`
                 : `Hemat Rp ${potongan.toLocaleString("id-ID")}`}
             </p>
@@ -362,7 +384,7 @@ export function VoucherPicker({
                         <span className="ml-1 font-normal text-muted-foreground">· {v.kode}</span>
                       </p>
                       <p className="truncate text-[10px] text-muted-foreground">
-                        Diskon {v.diskonPersen}% · min. Rp {v.minimalBelanja.toLocaleString("id-ID")}
+                        Diskon {v.diskonPersen}% · min. Rp {v.minimalBelanja.toLocaleString("id-ID")} · {cakupanVoucher(v.kategoriIds)}
                         {!memenuhi && ` · kurang Rp ${kurangBelanja.toLocaleString("id-ID")}`}
                       </p>
                     </div>

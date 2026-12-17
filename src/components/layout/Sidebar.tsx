@@ -2,25 +2,11 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import {
-  LayoutDashboard,
-  ClipboardList,
-  UtensilsCrossed,
-  User,
-  Armchair,
-  Receipt,
-  ShoppingCart,
-  BarChart3,
-  ScrollText,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Boxes,
-  History,
-  FlaskConical,
-  CalendarCheck,
-} from "lucide-react"
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react"
+
 import { cn } from "@/lib/utils"
 import { ShiftSidebarStatus } from "@/components/kasir/ShiftSidebarStatus"
+import { getNavItems, isNavActive, normalizeRole } from "@/components/layout/nav-items"
 
 interface SidebarProps {
   role?: string
@@ -30,104 +16,80 @@ interface SidebarProps {
 
 export function Sidebar({ role, collapsed, onToggle }: SidebarProps) {
   const pathname = usePathname()
-  const loweredRole = (role ?? "").toLowerCase()
-  const effectiveRole = loweredRole === "kasir" ? "cashier" : loweredRole
-
-  const navItems = (effectiveRole === 'waiter')
-    ? [
-        { name: "Dashboard", icon: LayoutDashboard, href: "/dashboard" },
-        { name: "Pesanan", icon: ClipboardList, href: "/dashboard/pesanan" },
-        { name: "Meja", icon: Armchair, href: "/dashboard/meja" },
-      ]
-    : (effectiveRole === 'cashier')
-    ? [
-        { name: "Dashboard", icon: LayoutDashboard, href: "/dashboard" },
-        { name: "Pesanan", icon: ClipboardList, href: "/dashboard/pesanan" },
-        { name: "Buat Pesanan", icon: ShoppingCart, href: "/dashboard/kasir/pesanan-baru" },
-        { name: "Kasir", icon: Receipt, href: "/dashboard/kasir" },
-        { name: "Meja", icon: Armchair, href: "/dashboard/meja" },
-        { name: "Reservasi", icon: CalendarCheck, href: "/dashboard/reservasi" },
-        { name: "Riwayat Shift", icon: History, href: "/dashboard/shift" },
-      ]
-    : (effectiveRole === 'gudang')
-    ? [
-        { name: "Dashboard", icon: LayoutDashboard, href: "/dashboard" },
-        { name: "Stok Bahan", icon: Boxes, href: "/dashboard/stok-bahan" },
-      ]
-    : (effectiveRole === 'kitchen')
-    ? [
-        { name: "Dashboard", icon: LayoutDashboard, href: "/dashboard" },
-        { name: "Menu", icon: UtensilsCrossed, href: "/dashboard/menu" },
-        { name: "Pesanan", icon: ClipboardList, href: "/dashboard/pesanan" },
-      ]
-    : [
-        { name: "Dashboard", icon: LayoutDashboard, href: "/dashboard" },
-        { name: "Pesanan", icon: ClipboardList, href: "/dashboard/pesanan" },
-        { name: "Menu", icon: UtensilsCrossed, href: "/dashboard/menu" },
-        { name: "Meja", icon: Armchair, href: "/dashboard/meja" },
-        { name: "Akun", icon: User, href: "/dashboard/users" },
-        { name: "Logging", icon: ScrollText, href: "/dashboard/logging" },
-        { name: "Laporan", icon: BarChart3, href: "/dashboard/laporan" },
-        { name: "Shift", icon: History, href: "/dashboard/shift" },
-        { name: "Testing", icon: FlaskConical, href: "/dashboard/testing" },
-      ]
+  const effectiveRole = normalizeRole(role)
+  const navItems = getNavItems(effectiveRole)
 
   return (
-    <div className={cn(
-      "h-screen bg-gradient-to-br from-green-700 to-green-900 text-white flex flex-col p-4 overflow-y-auto rounded-r-2xl shadow-2xl transition-all duration-300",
-      collapsed ? "w-20 items-center" : "w-64"
-    )}>
+    <div
+      className={cn(
+        "flex h-screen flex-col overflow-y-auto rounded-r-2xl border-r border-sidebar-border bg-sidebar p-4 text-sidebar-foreground shadow-sm transition-all duration-300",
+        collapsed ? "w-20 items-center" : "w-64"
+      )}
+    >
       <div className={cn("flex flex-col", collapsed ? "items-center" : "w-full")}>
-        <div className={cn("flex items-center gap-3 mb-6", collapsed && "flex-col")}>
-          <div className="w-12 h-12 bg-white/90 rounded-xl flex items-center justify-center text-green-700 font-bold text-lg shrink-0">
-            IM
+        <div className={cn("mb-6 flex items-center gap-3", collapsed && "flex-col")}>
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-sidebar-primary font-heading text-lg font-bold text-sidebar-primary-foreground">
+            P
           </div>
           {!collapsed && (
-            <div className="overflow-hidden flex-1">
-              <h1 className="text-lg font-semibold whitespace-nowrap">Dashboard</h1>
+            <div className="flex-1 overflow-hidden">
+              <h1 className="whitespace-nowrap font-heading text-lg font-semibold">
+                Pringmoni
+              </h1>
             </div>
           )}
           <button
             onClick={onToggle}
             className={cn(
-              "p-1.5 rounded-lg transition-all hover:bg-white/20 text-white/90 hover:text-white shrink-0 bg-white/10",
+              "shrink-0 rounded-lg bg-sidebar-accent p-1.5 text-sidebar-accent-foreground transition-colors hover:bg-sidebar-accent/70",
               collapsed && "mt-2"
             )}
             title={collapsed ? "Buka sidebar" : "Tutup sidebar"}
           >
-            {collapsed ? <PanelLeftOpen size={22} strokeWidth={2.5} /> : <PanelLeftClose size={22} strokeWidth={2.5} />}
+            {collapsed ? (
+              <PanelLeftOpen size={22} strokeWidth={2.5} />
+            ) : (
+              <PanelLeftClose size={22} strokeWidth={2.5} />
+            )}
           </button>
         </div>
 
-        <nav className={cn("space-y-2 flex-1 overflow-y-auto pr-2", collapsed && "flex flex-col items-center")}>
+        <nav
+          className={cn(
+            "flex-1 space-y-2 overflow-y-auto pr-2",
+            collapsed && "flex flex-col items-center"
+          )}
+        >
           {navItems.map((item) => {
             const Icon = item.icon
-            const isActive = item.href === '/dashboard'
-              ? pathname === '/dashboard'
-              : pathname === item.href || (
-                  pathname.startsWith(item.href + '/') &&
-                  !navItems.some(other =>
-                    other.href !== item.href &&
-                    other.href.startsWith(item.href + '/') &&
-                    pathname.startsWith(other.href)
-                  )
-                )
+            const isActive = isNavActive(pathname, navItems, item.href)
             return (
-              <Link key={item.name} href={item.href}
-                className={cn("flex items-center gap-3 p-3 rounded-xl transition-all",
+              <Link
+                key={item.name}
+                href={item.href}
+                className={cn(
+                  "flex items-center gap-3 rounded-xl p-3 transition-colors",
                   collapsed && "justify-center p-2.5",
                   isActive
-                    ? "bg-green-400/20 shadow-md backdrop-blur-md text-white"
-                    : "hover:bg-white/10 text-white/90"
+                    ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-sm"
+                    : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground"
                 )}
                 title={collapsed ? item.name : undefined}
               >
-                <div className={cn("p-2.5 rounded-lg shrink-0",
-                  isActive ? "bg-green-400/30" : "bg-white/10")}>
+                <div
+                  className={cn(
+                    "shrink-0 rounded-lg p-2.5",
+                    isActive
+                      ? "bg-sidebar-primary/15 text-sidebar-primary"
+                      : "bg-sidebar-accent/70"
+                  )}
+                >
                   <Icon size={18} />
                 </div>
                 {!collapsed && (
-                  <span className="text-base whitespace-nowrap overflow-hidden">{item.name}</span>
+                  <span className="overflow-hidden whitespace-nowrap text-base">
+                    {item.name}
+                  </span>
                 )}
               </Link>
             )
@@ -135,7 +97,7 @@ export function Sidebar({ role, collapsed, onToggle }: SidebarProps) {
         </nav>
       </div>
 
-      {role === 'cashier' && <ShiftSidebarStatus collapsed={collapsed} />}
+      {effectiveRole === "cashier" && <ShiftSidebarStatus collapsed={collapsed} />}
     </div>
   )
 }

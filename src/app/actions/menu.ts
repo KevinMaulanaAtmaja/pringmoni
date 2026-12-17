@@ -8,6 +8,7 @@ import { auth } from '@/lib/auth';
 import { cachedJSON, bumpVersi } from '@/lib/cache';
 import { deleteAllMenuFotos } from './menu-foto';
 import { createLog } from '@/lib/log';
+import { generateDeskripsiMenuGemini } from '@/lib/gemini';
 
 
 export type TagMenuInfo = {
@@ -347,6 +348,80 @@ export async function updateMenu(data: UpdateMenuInput) {
   });
   revalidatePath('/dashboard/menu');
   await bumpVersi('menu', 'tag');
+}
+
+function deskripsiTemplate(data: {
+  namaMenu: string;
+  detailMenu?: string;
+  tags: { nama: string; jenis: string }[];
+}): string {
+  const bahan = data.tags.filter((tag) => tag.jenis === 'bahan').map((tag) => tag.nama);
+  const rasa = data.tags.filter((tag) => tag.jenis === 'rasa').map((tag) => tag.nama);
+  const karakter = data.tags.filter((tag) => tag.jenis === 'karakter').map((tag) => tag.nama);
+  const bagian: string[] = [];
+
+  if (bahan.length) bagian.push(bahan.join(', '));
+  if (rasa.length) bagian.push(`rasa ${rasa.join(' dan ')}`);
+  if (karakter.length) bagian.push(karakter.join(' dan '));
+  if (data.detailMenu?.trim()) bagian.push(data.detailMenu.trim());
+
+  if (!bagian.length) return `${data.namaMenu} — menu dapur kami`.slice(0, 160);
+  return `${data.namaMenu} dengan ${bagian.join(', ')}`.slice(0, 160);
+}
+
+export async function generateDeskripsiMenu(data: {
+  namaMenu: string;
+  kategoriId?: number;
+  detailMenu?: string;
+  tagIds: number[];
+}): Promise<{ deskripsi?: string; error?: string }> {
+  await requireOwnerOrKitchen();
+
+  const namaMenu = data.namaMenu?.trim();
+  if (!namaMenu) return { error: 'Nama menu wajib diisi untuk generate deskripsi' };
+
+  const tags = data.tagIds.length
+    ? await prisma.tagMenu.findMany({
+        where: { id: { in: data.tagIds }, deletedAt: null },
+        select: { namaTag: true, jenis: true },
+      })
+    : [];
+  const tagList = tags.map((tag) => ({ nama: tag.namaTag, jenis: tag.jenis }));
+  const kategori = data.kategoriId
+    ? await prisma.kategoriMenu.findUnique({
+        where: { id: data.kategoriId },
+        select: { namaKategori: true },
+      })
+    : null;
+
+  try {
+    const contohMenu = await prisma.menu.findMany({
+      where: { deletedAt: null, deskripsi: { not: null } },
+      select: { deskripsi: true },
+      take: 6,
+      orderBy: { namaMenu: 'asc' },
+    });
+    const contohDeskripsi = contohMenu
+      .map((menu) => menu.deskripsi?.trim())
+      .filter((deskripsi): deskripsi is string => typeof deskripsi === 'string' && deskripsi.length <= 160);
+
+    const deskripsi = await generateDeskripsiMenuGemini({
+      namaMenu,
+      namaKategori: kategori?.namaKategori,
+      detailMenu: data.detailMenu,
+      tags: tagList,
+      contohDeskripsi,
+    });
+    return { deskripsi };
+  } catch {
+    return {
+      deskripsi: deskripsiTemplate({
+        namaMenu,
+        detailMenu: data.detailMenu,
+        tags: tagList,
+      }),
+    };
+  }
 }
 
 export async function deleteMenu(id: number) {

@@ -121,7 +121,7 @@ export default function DetailPesananPage() {
   }, [pesanan]);
 
   const handleKembali = () => {
-    if (pesanan && (pesanan.status === "menunggu" || pesanan.status === "diproses")) {
+    if (pesanan && (pesanan.status === "menunggu" || pesanan.status === "diproses") && pesanan.statusPembayaran !== "berhasil") {
       setShowKembaliDialog(true);
     } else {
       router.push(`/${tokenMeja}`);
@@ -190,10 +190,10 @@ export default function DetailPesananPage() {
 
   return (
     <div className="bg-background">
-      <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur">
+      <header className="sticky top-0 z-50 w-full border-b bg-background/95">
         <div className="max-w-2xl md:max-w-3xl mx-auto flex h-14 items-center px-4">
           <button onClick={handleKembali} className="text-muted-foreground hover:text-foreground">
-            Pesan Lagi
+            Kembali
           </button>
           <h1 className="flex-1 text-center font-bold">Status Pesanan</h1>
           <div className="w-12" />
@@ -379,8 +379,7 @@ export default function DetailPesananPage() {
               <div>
                 <DialogTitle>Tinggalkan Halaman?</DialogTitle>
                 <DialogDescription>
-                  Pesanan tidak bisa dilacak jika halaman ini ditutup. 
-                  Simpan nomor pesanan #{orderIdParam.slice(0, 8).toUpperCase()} sebelum kembali ke menu.
+                Pesanan belum selesai / pembayaran belum dikonfirmasi. Simpan nomor pesanan #{orderIdParam.slice(0, 8).toUpperCase()} untuk melacaknya lagi, atau tunggu sampai kasir selesai mengonfirmasi.
                 </DialogDescription>
               </div>
             </div>

@@ -1,12 +1,10 @@
+import { DashboardPage } from "@/components/ui/dashboard-page"
 import { TableSkeleton } from "@/components/ui/page-skeleton"
 
 export default function Loading() {
   return (
-    <TableSkeleton
-      columns={8}
-      rows={6}
-      titleText="Kelola Menu"
-      titleClassName="text-lg"
-    />
+    <DashboardPage>
+      <TableSkeleton columns={9} rows={6} titleText="Kelola Menu" />
+    </DashboardPage>
   )
 }

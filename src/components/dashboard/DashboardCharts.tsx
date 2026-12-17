@@ -64,8 +64,8 @@ interface TooltipItem {
 function ChartTooltip({ active, payload, label }: { active?: boolean; payload?: TooltipItem[]; label?: string }) {
   if (!active || !payload?.length) return null
   return (
-    <div className="bg-white shadow-lg border rounded-lg px-3 py-2 text-xs">
-      <p className="font-semibold text-gray-800 mb-1">{label}</p>
+    <div className="bg-popover shadow-lg border rounded-lg px-3 py-2 text-xs">
+      <p className="font-semibold text-foreground mb-1">{label}</p>
       {payload.map((d, i) => (
         <p key={i} style={{ color: d.color }} className="font-medium">
           {d.name}: {typeof d.value === 'number' && d.value > 1000 ? formatRupiah(d.value) : d.value}
@@ -103,7 +103,7 @@ export function DashboardCharts({ charts: raw }: { charts: Record<string, unknow
           <CardContent className="pt-4">
             <div className="flex items-center gap-2 mb-3">
               <TrendingUp className="w-4 h-4 text-emerald-500" />
-              <h3 className="text-sm font-semibold text-gray-700">Pendapatan 7 Hari</h3>
+              <h3 className="text-sm font-semibold text-foreground">Pendapatan 7 Hari</h3>
             </div>
             <div className="h-48" style={{ minWidth: 0, minHeight: 0 }}>
               <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
@@ -112,7 +112,7 @@ export function DashboardCharts({ charts: raw }: { charts: Record<string, unknow
                   <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#888" }} axisLine={{ stroke: "#e5e7eb" }} tickLine={false} />
                   <YAxis tick={{ fontSize: 10, fill: "#888" }} axisLine={false} tickLine={false} tickFormatter={formatRupiah} width={50} />
                   <Tooltip content={<ChartTooltip />} />
-                  <Line type="monotone" dataKey="value" stroke="#10b981" strokeWidth={2} dot={{ r: 3, fill: "#10b981" }} name="Pendapatan" />
+                  <Line type="monotone" dataKey="value" stroke="#10b981" strokeWidth={2} dot={{ r: 3, fill: "#10b981" }} name="Pendapatan" isAnimationActive={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -125,16 +125,16 @@ export function DashboardCharts({ charts: raw }: { charts: Record<string, unknow
           <CardContent className="pt-4">
             <div className="flex items-center gap-2 mb-3">
               <Sofa className="w-4 h-4 text-blue-500" />
-              <h3 className="text-sm font-semibold text-gray-700">Status Meja</h3>
+              <h3 className="text-sm font-semibold text-foreground">Status Meja</h3>
             </div>
             {mejaTotal === 0 ? (
-              <p className="text-xs text-gray-400 italic">Belum ada data meja</p>
+              <p className="text-xs text-muted-foreground italic">Belum ada data meja</p>
             ) : (
               <div className="flex items-center gap-6">
                 <div className="w-24 h-24 shrink-0">
                   <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
                     <PieChart>
-                      <Pie data={mejaPie} dataKey="value" nameKey="label" innerRadius={22} outerRadius={40} paddingAngle={2}>
+                      <Pie data={mejaPie} dataKey="value" nameKey="label" innerRadius={22} outerRadius={40} paddingAngle={2} isAnimationActive={false}>
                         {mejaPie.map((m) => (
                           <Cell key={m.label} fill={m.color} />
                         ))}
@@ -148,14 +148,14 @@ export function DashboardCharts({ charts: raw }: { charts: Record<string, unknow
                     return (
                       <div key={m.label} className="flex items-center gap-2 text-xs">
                         <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: m.color }} />
-                        <span className="text-gray-500 w-16">{m.label}</span>
-                        <span className="font-medium text-gray-800">{m.value} ({pct}%)</span>
+                        <span className="text-muted-foreground w-16">{m.label}</span>
+                        <span className="font-medium text-foreground">{m.value} ({pct}%)</span>
                       </div>
                     )
                   })}
                   <div className="flex items-center gap-2 text-xs border-t pt-1.5 mt-1.5">
-                    <span className="text-gray-400 w-16">Total</span>
-                    <span className="font-bold text-gray-800">{mejaTotal} meja</span>
+                    <span className="text-muted-foreground w-16">Total</span>
+                    <span className="font-bold text-foreground">{mejaTotal} meja</span>
                   </div>
                 </div>
               </div>
@@ -169,7 +169,7 @@ export function DashboardCharts({ charts: raw }: { charts: Record<string, unknow
           <CardContent className="pt-4">
             <div className="flex items-center gap-2 mb-3">
               <Utensils className="w-4 h-4 text-orange-500" />
-              <h3 className="text-sm font-semibold text-gray-700">Menu Terlaris Hari Ini</h3>
+              <h3 className="text-sm font-semibold text-foreground">Menu Terlaris Hari Ini</h3>
             </div>
             <div className="h-48" style={{ minWidth: 0, minHeight: 0 }}>
               <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
@@ -178,7 +178,7 @@ export function DashboardCharts({ charts: raw }: { charts: Record<string, unknow
                   <XAxis type="number" tick={{ fontSize: 10, fill: "#888" }} axisLine={{ stroke: "#e5e7eb" }} tickLine={false} />
                   <YAxis type="category" dataKey="nama" tick={{ fontSize: 10, fill: "#888" }} axisLine={false} tickLine={false} width={170} />
                   <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgba(0,0,0,0.04)" }} />
-                  <Bar dataKey="total" radius={[0, 4, 4, 0]} name="Terjual">
+                  <Bar dataKey="total" radius={[0, 4, 4, 0]} name="Terjual" isAnimationActive={false}>
                     {ensureData(charts.topMenu).map((_, i) => (
                       <Cell key={i} fill={i === 0 ? "#f97316" : i === 1 ? "#fb923c" : i === 2 ? "#fdba74" : "#fed7aa"} fillOpacity={0.8} />
                     ))}
@@ -195,16 +195,16 @@ export function DashboardCharts({ charts: raw }: { charts: Record<string, unknow
           <CardContent className="pt-4">
             <div className="flex items-center gap-2 mb-3">
               <CreditCard className="w-4 h-4 text-violet-500" />
-              <h3 className="text-sm font-semibold text-gray-700">Metode Pembayaran</h3>
+              <h3 className="text-sm font-semibold text-foreground">Metode Pembayaran</h3>
             </div>
             {charts.metodePembayaran.length === 0 ? (
-              <p className="text-xs text-gray-400 italic">Belum ada transaksi hari ini</p>
+              <p className="text-xs text-muted-foreground italic">Belum ada transaksi hari ini</p>
             ) : (
               <div className="flex items-center gap-6">
                 <div className="w-24 h-24 shrink-0">
                   <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
                     <PieChart>
-                      <Pie data={charts.metodePembayaran} dataKey="value" nameKey="label" innerRadius={22} outerRadius={40} paddingAngle={2}>
+                      <Pie data={charts.metodePembayaran} dataKey="value" nameKey="label" innerRadius={22} outerRadius={40} paddingAngle={2} isAnimationActive={false}>
                         {charts.metodePembayaran.map((m) => (
                           <Cell key={m.label} fill={METODE_COLORS[m.label] || "#888"} />
                         ))}
@@ -220,8 +220,8 @@ export function DashboardCharts({ charts: raw }: { charts: Record<string, unknow
                     return (
                       <div key={m.label} className="flex items-center gap-2 text-xs">
                         <Icon className="w-3 h-3" style={{ color: METODE_COLORS[m.label] }} />
-                        <span className="text-gray-500 w-12 capitalize">{m.label}</span>
-                        <span className="font-medium text-gray-800">{pct}%</span>
+                        <span className="text-muted-foreground w-12 capitalize">{m.label}</span>
+                        <span className="font-medium text-foreground">{pct}%</span>
                       </div>
                     )
                   })}
@@ -237,7 +237,7 @@ export function DashboardCharts({ charts: raw }: { charts: Record<string, unknow
           <CardContent className="pt-4">
             <div className="flex items-center gap-2 mb-3">
               <Clock className="w-4 h-4 text-blue-500" />
-              <h3 className="text-sm font-semibold text-gray-700">Pesanan Per Jam</h3>
+              <h3 className="text-sm font-semibold text-foreground">Pesanan Per Jam</h3>
             </div>
             <div className="h-48" style={{ minWidth: 0, minHeight: 0 }}>
               <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
@@ -246,7 +246,7 @@ export function DashboardCharts({ charts: raw }: { charts: Record<string, unknow
                   <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#888" }} axisLine={{ stroke: "#e5e7eb" }} tickLine={false} interval={2} />
                   <YAxis tick={{ fontSize: 10, fill: "#888" }} axisLine={false} tickLine={false} width={36} />
                   <Tooltip content={<ChartTooltip />} />
-                  <Line type="monotone" dataKey="value" stroke="#3b82f6" strokeWidth={2} dot={{ r: 3, fill: "#3b82f6" }} name="Pesanan" />
+                  <Line type="monotone" dataKey="value" stroke="#3b82f6" strokeWidth={2} dot={{ r: 3, fill: "#3b82f6" }} name="Pesanan" isAnimationActive={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -259,19 +259,19 @@ export function DashboardCharts({ charts: raw }: { charts: Record<string, unknow
           <CardContent className="pt-4">
             <div className="flex items-center gap-2 mb-3">
               <Clock className="w-4 h-4 text-amber-500" />
-              <h3 className="text-sm font-semibold text-gray-700">Status Pesanan</h3>
+              <h3 className="text-sm font-semibold text-foreground">Status Pesanan</h3>
             </div>
             <div className="space-y-2">
                 {charts.statusPesanan.length === 0 ? (
-                  <p className="text-xs text-gray-400 italic">Belum ada data pesanan hari ini</p>
+                  <p className="text-xs text-muted-foreground italic">Belum ada data pesanan hari ini</p>
                 ) : (
                   charts.statusPesanan.map((m) => {
                     const labelMap: Record<string, string> = { menunggu: "Menunggu", diproses: "Diproses", selesai: "Selesai", dibatalkan: "Batal" }
                     return (
                       <div key={m.label} className="flex items-center gap-2 text-xs">
                         <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: STATUS_COLORS[m.label] }} />
-                        <span className="text-gray-500 w-16">{labelMap[m.label] || m.label}</span>
-                        <span className="font-semibold text-gray-800">{m.value}</span>
+                        <span className="text-muted-foreground w-16">{labelMap[m.label] || m.label}</span>
+                        <span className="font-semibold text-foreground">{m.value}</span>
                       </div>
                     )
                   })
@@ -286,16 +286,16 @@ export function DashboardCharts({ charts: raw }: { charts: Record<string, unknow
           <CardContent className="pt-4">
             <div className="flex items-center gap-2 mb-3">
               <CreditCard className="w-4 h-4 text-emerald-500" />
-              <h3 className="text-sm font-semibold text-gray-700">Status Pembayaran</h3>
+              <h3 className="text-sm font-semibold text-foreground">Status Pembayaran</h3>
             </div>
             {charts.statusPembayaran.length === 0 ? (
-              <p className="text-xs text-gray-400 italic">Belum ada data pembayaran hari ini</p>
+              <p className="text-xs text-muted-foreground italic">Belum ada data pembayaran hari ini</p>
             ) : (
               <div className="flex items-center gap-6">
                 <div className="w-24 h-24 shrink-0">
                   <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
                     <PieChart>
-                      <Pie data={charts.statusPembayaran} dataKey="value" nameKey="label" innerRadius={22} outerRadius={40} paddingAngle={2}>
+                      <Pie data={charts.statusPembayaran} dataKey="value" nameKey="label" innerRadius={22} outerRadius={40} paddingAngle={2} isAnimationActive={false}>
                         {charts.statusPembayaran.map((m) => {
                           const colorMap: Record<string, string> = { berhasil: "#10b981", menunggu: "#f59e0b", dibatalkan: "#ef4444" }
                           return <Cell key={m.label} fill={colorMap[m.label] || "#888"} />
@@ -313,8 +313,8 @@ export function DashboardCharts({ charts: raw }: { charts: Record<string, unknow
                     return (
                       <div key={m.label} className="flex items-center gap-2 text-xs">
                         <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: colorMap[m.label] || "#888" }} />
-                        <span className="text-gray-500 w-16">{labelMap[m.label] || m.label}</span>
-                        <span className="font-semibold text-gray-800">{m.value} ({pct}%)</span>
+                        <span className="text-muted-foreground w-16">{labelMap[m.label] || m.label}</span>
+                        <span className="font-semibold text-foreground">{m.value} ({pct}%)</span>
                       </div>
                     )
                   })}
@@ -330,10 +330,10 @@ export function DashboardCharts({ charts: raw }: { charts: Record<string, unknow
           <CardContent className="pt-4">
             <div className="flex items-center gap-2 mb-3">
               <Banknote className="w-4 h-4 text-amber-500" />
-              <h3 className="text-sm font-semibold text-gray-700">Perbandingan Metode Pembayaran Per Jam</h3>
+              <h3 className="text-sm font-semibold text-foreground">Perbandingan Metode Pembayaran Per Jam</h3>
             </div>
             {charts.perbandinganMetode.length === 0 ? (
-              <p className="text-xs text-gray-400 italic py-8 text-center">Belum ada data transaksi hari ini</p>
+              <p className="text-xs text-muted-foreground italic py-8 text-center">Belum ada data transaksi hari ini</p>
             ) : (
             <div className="h-48" style={{ minWidth: 0, minHeight: 0 }}>
               <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
@@ -342,9 +342,9 @@ export function DashboardCharts({ charts: raw }: { charts: Record<string, unknow
                   <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#888" }} axisLine={{ stroke: "#e5e7eb" }} tickLine={false} interval={2} />
                   <YAxis tick={{ fontSize: 10, fill: "#888" }} axisLine={false} tickLine={false} tickFormatter={formatRupiah} width={50} />
                   <Tooltip cursor={{ fill: "rgba(0,0,0,0.04)" }} />
-                  <Bar dataKey="tunai" stackId="a" fill="#f59e0b" name="Tunai" radius={[0, 0, 0, 0]} />
-                  <Bar dataKey="qris" stackId="a" fill="#7c3aed" name="QRIS" />
-                  <Bar dataKey="transfer" stackId="a" fill="#3b82f6" name="Transfer" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="tunai" stackId="a" fill="#f59e0b" name="Tunai" radius={[0, 0, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="qris" stackId="a" fill="#7c3aed" name="QRIS" isAnimationActive={false} />
+                  <Bar dataKey="transfer" stackId="a" fill="#3b82f6" name="Transfer" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -358,16 +358,16 @@ export function DashboardCharts({ charts: raw }: { charts: Record<string, unknow
           <CardContent className="pt-4">
             <div className="flex items-center gap-2 mb-3">
               <Clock className="w-4 h-4 text-sky-500" />
-              <h3 className="text-sm font-semibold text-gray-700">Status Antar Item</h3>
+              <h3 className="text-sm font-semibold text-foreground">Status Antar Item</h3>
             </div>
             {charts.statusAntarItem.length === 0 ? (
-              <p className="text-xs text-gray-400 italic">Belum ada item dipesan hari ini</p>
+              <p className="text-xs text-muted-foreground italic">Belum ada item dipesan hari ini</p>
             ) : (
               <div className="flex items-center gap-6">
                 <div className="w-24 h-24 shrink-0">
                   <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
                     <PieChart>
-                      <Pie data={charts.statusAntarItem} dataKey="value" nameKey="label" innerRadius={22} outerRadius={40} paddingAngle={2}>
+                      <Pie data={charts.statusAntarItem} dataKey="value" nameKey="label" innerRadius={22} outerRadius={40} paddingAngle={2} isAnimationActive={false}>
                         {charts.statusAntarItem.map((m) => {
                           const colorMap: Record<string, string> = { diantar: "#10b981", belum: "#f59e0b" }
                           return <Cell key={m.label} fill={colorMap[m.label] || "#888"} />
@@ -385,8 +385,8 @@ export function DashboardCharts({ charts: raw }: { charts: Record<string, unknow
                     return (
                       <div key={m.label} className="flex items-center gap-2 text-xs">
                         <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: colorMap[m.label] || "#888" }} />
-                        <span className="text-gray-500 w-28">{labelMap[m.label] || m.label}</span>
-                        <span className="font-semibold text-gray-800">{m.value} ({pct}%)</span>
+                        <span className="text-muted-foreground w-28">{labelMap[m.label] || m.label}</span>
+                        <span className="font-semibold text-foreground">{m.value} ({pct}%)</span>
                       </div>
                     )
                   })}

@@ -1,12 +1,10 @@
+import { DashboardPage } from "@/components/ui/dashboard-page"
 import { TableSkeleton } from "@/components/ui/page-skeleton"
 
 export default function Loading() {
   return (
-    <TableSkeleton
-      columns={8}
-      rows={6}
-      titleText="Stok Bahan"
-      titleClassName="text-xl sm:text-2xl"
-    />
+    <DashboardPage size="wide">
+      <TableSkeleton columns={8} rows={6} titleText="Stok Bahan" />
+    </DashboardPage>
   )
 }

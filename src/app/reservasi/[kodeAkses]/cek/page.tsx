@@ -205,7 +205,7 @@ export default function CekReservasiPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur">
+      <header className="sticky top-0 z-10 border-b bg-background/95">
         <div className="relative mx-auto flex h-16 max-w-2xl items-center justify-center gap-2 px-4">
           <Button
             type="button"

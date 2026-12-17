@@ -229,9 +229,9 @@ export function LaporanClient() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-4">
+    <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <div className="flex gap-1 bg-gray-100 p-1 rounded-lg w-fit">
+        <div className="flex gap-1 bg-muted p-1 rounded-lg w-fit">
           {tabs.map((tab) => (
             <button
               key={tab}
@@ -239,8 +239,8 @@ export function LaporanClient() {
               className={
                 "px-3 py-1.5 rounded-md text-xs font-medium transition-colors " +
                 (activeTab === tab
-                  ? "bg-white shadow-sm text-gray-900"
-                  : "text-gray-600 hover:text-gray-900")
+                  ? "bg-card shadow-sm text-foreground"
+                  : "text-muted-foreground hover:text-foreground")
               }
             >
               {tab === "bandingkan" ? (
@@ -358,35 +358,35 @@ export function LaporanClient() {
 function TabSkeleton() {
   return (
     <div className="space-y-4 animate-pulse">
-      <div className="flex items-center gap-4 bg-white rounded-xl px-4 py-3 border shadow-sm">
-        <div className="w-4 h-5 bg-gray-200 rounded shrink-0" />
+      <div className="flex items-center gap-4 bg-card rounded-xl px-4 py-3 border shadow-sm">
+        <div className="w-4 h-5 bg-muted-foreground/20 rounded shrink-0" />
         <div className="grid gap-2 flex-1">
-          <div className="h-3 w-20 bg-gray-200 rounded" />
-          <div className="h-8 w-44 bg-gray-200 rounded" />
+          <div className="h-3 w-20 bg-muted-foreground/20 rounded" />
+          <div className="h-8 w-44 bg-muted-foreground/20 rounded" />
         </div>
-        <div className="h-10 w-px bg-gray-200 shrink-0 hidden sm:block" />
+        <div className="h-10 w-px bg-muted-foreground/20 shrink-0 hidden sm:block" />
         <div className="grid gap-1 shrink-0 hidden sm:block">
-          <div className="h-3 w-24 bg-gray-200 rounded" />
-          <div className="h-4 w-32 bg-gray-200 rounded" />
+          <div className="h-3 w-24 bg-muted-foreground/20 rounded" />
+          <div className="h-4 w-32 bg-muted-foreground/20 rounded" />
         </div>
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[...Array(4)].map((_, i) => (
-          <div key={i} className="bg-gray-100 rounded-xl p-4">
-            <div className="h-3 w-16 bg-gray-200 rounded mb-2" />
-            <div className="h-6 w-24 bg-gray-200 rounded" />
+          <div key={i} className="bg-muted rounded-xl p-4">
+            <div className="h-3 w-16 bg-muted-foreground/20 rounded mb-2" />
+            <div className="h-6 w-24 bg-muted-foreground/20 rounded" />
           </div>
         ))}
       </div>
-      <div className="bg-gray-100 rounded-xl p-4">
-        <div className="h-4 w-32 bg-gray-200 rounded mb-4" />
-        <div className="h-48 bg-gray-200 rounded" />
+      <div className="bg-muted rounded-xl p-4">
+        <div className="h-4 w-32 bg-muted-foreground/20 rounded mb-4" />
+        <div className="h-48 bg-muted-foreground/20 rounded" />
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         {[...Array(6)].map((_, i) => (
-          <div key={i} className="bg-gray-100 rounded-xl p-3">
-            <div className="h-3 w-20 bg-gray-200 rounded mb-1" />
-            <div className="h-4 w-24 bg-gray-200 rounded" />
+          <div key={i} className="bg-muted rounded-xl p-3">
+            <div className="h-3 w-20 bg-muted-foreground/20 rounded mb-1" />
+            <div className="h-4 w-24 bg-muted-foreground/20 rounded" />
           </div>
         ))}
       </div>
@@ -643,7 +643,7 @@ function TabMenu({
           <Card className="h-full">
             <CardContent className="pt-4">
               {menuTerlaris.length === 0 ? (
-                <p className="text-center text-gray-500 py-8">Belum ada data.</p>
+                <p className="text-center text-muted-foreground py-8">Belum ada data.</p>
               ) : (
                 <>
                   <h3 className="text-sm font-semibold mb-3">Menu Paling Sepi</h3>
@@ -652,17 +652,17 @@ function TabMenu({
                     const bottomMenus = menuTerlaris.slice(-6)
                     const rank = menuTerlaris.length - bottomMenus.length + (bottomMenus.length - 1 - i) + 1
                     return (
-                      <div key={menu.namaMenu} className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-red-50 transition-colors">
+                      <div key={menu.namaMenu} className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-muted transition-colors">
                         <div className="flex items-center gap-3 min-w-0">
-                          <span className="text-[10px] font-bold text-gray-300 w-5 shrink-0">#{rank}</span>
-                          <span className="text-xs text-gray-700 truncate">{menu.namaMenu}</span>
+                          <span className="text-[10px] font-bold text-muted-foreground/40 w-5 shrink-0">#{rank}</span>
+                          <span className="text-xs text-foreground/80 truncate">{menu.namaMenu}</span>
                         </div>
                         <span className="text-xs font-semibold text-red-500 shrink-0 ml-2">{menu.totalTerjual} terjual</span>
                       </div>
                     )
                   })}
-                  <div className="mt-3 pt-2 border-t border-gray-100 text-center">
-                    <p className="text-[10px] text-gray-400">
+                  <div className="mt-3 pt-2 border-t border-border text-center">
+                    <p className="text-[10px] text-muted-foreground">
                       Dari {menuTerlaris.length} menu yang terjual
                     </p>
                   </div>
@@ -717,24 +717,24 @@ function TabKasir({
         }
       />
       {daftarKasir.length === 0 ? (
-        <p className="text-center text-gray-500 py-8">Belum ada data kasir.</p>
+        <p className="text-center text-muted-foreground py-8">Belum ada data kasir.</p>
       ) : (
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="bg-blue-50 rounded-xl p-4 border border-white/60 shadow-sm">
-              <span className="text-[11px] font-medium text-gray-500 uppercase tracking-wider">Total Kasir</span>
+            <div className="bg-blue-50 rounded-xl p-4 border border-border shadow-sm">
+              <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">Total Kasir</span>
               <p className="text-2xl font-bold text-blue-700 mt-1">{daftarKasir.length}</p>
             </div>
-            <div className="bg-emerald-50 rounded-xl p-4 border border-white/60 shadow-sm">
-              <span className="text-[11px] font-medium text-gray-500 uppercase tracking-wider">Total Transaksi</span>
+            <div className="bg-emerald-50 rounded-xl p-4 border border-border shadow-sm">
+              <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">Total Transaksi</span>
               <p className="text-2xl font-bold text-emerald-700 mt-1">{totalTransaksi}</p>
             </div>
-            <div className="bg-violet-50 rounded-xl p-4 border border-white/60 shadow-sm">
-              <span className="text-[11px] font-medium text-gray-500 uppercase tracking-wider">Total Pendapatan</span>
+            <div className="bg-violet-50 rounded-xl p-4 border border-border shadow-sm">
+              <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">Total Pendapatan</span>
               <p className="text-2xl font-bold text-violet-700 mt-1">Rp {totalPendapatan.toLocaleString("id-ID")}</p>
             </div>
-            <div className="bg-amber-50 rounded-xl p-4 border border-white/60 shadow-sm">
-              <span className="text-[11px] font-medium text-gray-500 uppercase tracking-wider">Rata-rata</span>
+            <div className="bg-amber-50 rounded-xl p-4 border border-border shadow-sm">
+              <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">Rata-rata</span>
               <p className="text-2xl font-bold text-amber-700 mt-1">Rp {rataRata.toLocaleString("id-ID")}</p>
             </div>
           </div>
@@ -759,11 +759,11 @@ function TabKasir({
                       <TableRow key={k.username}>
                         <TableCell className="text-xs">
                           <div className="flex items-center gap-1">
-                            <span className={`text-[10px] font-bold ${i === 0 ? "text-yellow-500" : i === 1 ? "text-gray-400" : i === 2 ? "text-amber-600" : "text-gray-300"}`}>#{i + 1}</span>
+                            <span className={`text-[10px] font-bold ${i === 0 ? "text-yellow-500" : i === 1 ? "text-muted-foreground" : i === 2 ? "text-amber-600" : "text-muted-foreground/40"}`}>#{i + 1}</span>
                             {i === 0 ? (
                               <Trophy className="w-4 h-4 text-yellow-500" />
                             ) : i === 1 ? (
-                              <Award className="w-4 h-4 text-gray-400" />
+                              <Award className="w-4 h-4 text-muted-foreground" />
                             ) : i === 2 ? (
                               <Star className="w-4 h-4 text-amber-600" />
                             ) : null}
@@ -774,7 +774,7 @@ function TabKasir({
                           <div className="flex items-center gap-2">
                             <span>{k.totalTransaksi}</span>
                             {totalTransaksi > 0 && (
-                              <div className="w-16 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                              <div className="w-16 h-1.5 bg-muted rounded-full overflow-hidden">
                                 <div
                                   className="h-full bg-blue-500 rounded-full"
                                   style={{ width: `${(k.totalTransaksi / totalTransaksi) * 100}%` }}
@@ -820,10 +820,10 @@ function TabBanding({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-4 bg-white rounded-xl px-4 py-3 border shadow-sm">
-        <GitCompareArrows className="w-4 h-5 text-gray-400 shrink-0" />
+      <div className="flex items-center gap-4 bg-card rounded-xl px-4 py-3 border shadow-sm">
+        <GitCompareArrows className="w-4 h-5 text-muted-foreground shrink-0" />
         <div className="grid gap-1.5 flex-1">
-          <span className="text-[11px] font-medium text-gray-500 uppercase tracking-wider">Periode 1</span>
+          <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">Periode 1</span>
           <input
             type="month"
             value={banding1}
@@ -832,11 +832,11 @@ function TabBanding({
             className="text-sm border rounded-md px-2 py-1 w-40"
           />
         </div>
-        <div className="bg-gray-200 text-gray-600 text-xs font-bold px-3 py-1.5 rounded-full shrink-0">
+        <div className="bg-muted text-muted-foreground text-xs font-bold px-3 py-1.5 rounded-full shrink-0">
           VS
         </div>
         <div className="grid gap-1.5 flex-1">
-          <span className="text-[11px] font-medium text-gray-500 uppercase tracking-wider text-right">Periode 2</span>
+          <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider text-right">Periode 2</span>
           <input
             type="month"
             value={banding2}
@@ -848,7 +848,7 @@ function TabBanding({
       </div>
 
       {!data ? (
-        <p className="text-center text-gray-500 py-8">Pilih dua bulan untuk membandingkan.</p>
+        <p className="text-center text-muted-foreground py-8">Pilih dua bulan untuk membandingkan.</p>
       ) : (
         <>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -859,42 +859,42 @@ function TabBanding({
                 </div>
                 <CardContent className="pt-4 space-y-1.5">
                   <div className="flex items-center justify-between py-1">
-                    <span className="text-xs text-gray-500">Pendapatan</span>
-                    <span className="text-sm font-bold text-gray-900">Rp {p.pendapatan.toLocaleString("id-ID")}</span>
+                    <span className="text-xs text-muted-foreground">Pendapatan</span>
+                    <span className="text-sm font-bold text-foreground">Rp {p.pendapatan.toLocaleString("id-ID")}</span>
                   </div>
-                  <div className="border-t border-gray-100" />
+                  <div className="border-t border-border" />
                   <div className="flex items-center justify-between py-1">
-                    <span className="text-xs text-gray-500">Pesanan</span>
-                    <span className="text-sm font-bold text-gray-900">{p.pesanan}</span>
+                    <span className="text-xs text-muted-foreground">Pesanan</span>
+                    <span className="text-sm font-bold text-foreground">{p.pesanan}</span>
                   </div>
-                  <div className="border-t border-gray-100" />
+                  <div className="border-t border-border" />
                   <div className="flex items-center justify-between py-1">
-                    <span className="text-xs text-gray-500">Item Terjual</span>
-                    <span className="text-sm font-bold text-gray-900">{p.itemTerjual}</span>
+                    <span className="text-xs text-muted-foreground">Item Terjual</span>
+                    <span className="text-sm font-bold text-foreground">{p.itemTerjual}</span>
                   </div>
-                  <div className="border-t border-gray-100" />
+                  <div className="border-t border-border" />
                   <div className="flex items-center justify-between py-1">
-                    <span className="text-xs text-gray-500">Rata-rata / Pesanan</span>
-                    <span className="text-sm font-bold text-gray-900">Rp {p.rataRata.toLocaleString("id-ID")}</span>
+                    <span className="text-xs text-muted-foreground">Rata-rata / Pesanan</span>
+                    <span className="text-sm font-bold text-foreground">Rp {p.rataRata.toLocaleString("id-ID")}</span>
                   </div>
-                  <div className="border-t border-gray-100" />
+                  <div className="border-t border-border" />
                   <div className="flex items-center justify-between py-1">
-                    <span className="text-xs text-gray-500">Cancel Rate</span>
-                    <span className={`text-sm font-bold ${p.cancelRate > 10 ? "text-red-600" : "text-green-600"}`}>{p.cancelRate}%</span>
+                    <span className="text-xs text-muted-foreground">Cancel Rate</span>
+                    <span className={`text-sm font-bold ${p.cancelRate > 10 ? "text-destructive" : "text-emerald-600"}`}>{p.cancelRate}%</span>
                   </div>
-                  <div className="border-t border-gray-200 my-2" />
-                  <p className="text-[10px] font-medium text-gray-500 uppercase tracking-wider">Metode Pembayaran</p>
+                  <div className="border-t border-border my-2" />
+                  <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Metode Pembayaran</p>
                   <div className="flex items-center justify-between py-0.5">
-                    <span className="text-xs text-gray-400">Tunai</span>
-                    <span className="text-xs font-semibold text-gray-700">Rp {p.tunai.toLocaleString("id-ID")}</span>
-                  </div>
-                  <div className="flex items-center justify-between py-0.5">
-                    <span className="text-xs text-gray-400">QRIS</span>
-                    <span className="text-xs font-semibold text-gray-700">Rp {p.qris.toLocaleString("id-ID")}</span>
+                    <span className="text-xs text-muted-foreground">Tunai</span>
+                    <span className="text-xs font-semibold text-foreground/80">Rp {p.tunai.toLocaleString("id-ID")}</span>
                   </div>
                   <div className="flex items-center justify-between py-0.5">
-                    <span className="text-xs text-gray-400">Transfer</span>
-                    <span className="text-xs font-semibold text-gray-700">Rp {p.transfer.toLocaleString("id-ID")}</span>
+                    <span className="text-xs text-muted-foreground">QRIS</span>
+                    <span className="text-xs font-semibold text-foreground/80">Rp {p.qris.toLocaleString("id-ID")}</span>
+                  </div>
+                  <div className="flex items-center justify-between py-0.5">
+                    <span className="text-xs text-muted-foreground">Transfer</span>
+                    <span className="text-xs font-semibold text-foreground/80">Rp {p.transfer.toLocaleString("id-ID")}</span>
                   </div>
                 </CardContent>
               </Card>
@@ -903,8 +903,8 @@ function TabBanding({
 
 
           <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
-            <div className="bg-gradient-to-r from-amber-50 to-orange-50 px-4 py-2.5 border-b">
-              <h3 className="text-xs font-semibold text-gray-700 flex items-center gap-2">
+            <div className="bg-muted/40 px-4 py-2.5 border-b">
+              <h3 className="text-xs font-semibold text-foreground/80 flex items-center gap-2">
                 <Trophy className="w-4 h-4 text-amber-500" />
                 Menu Terlaris
               </h3>
@@ -913,9 +913,9 @@ function TabBanding({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 {[data.periode1, data.periode2].map((p, idx) => (
                   <div key={idx}>
-                    <p className="text-xs font-semibold text-gray-600 mb-3 border-b pb-2">{p.label}</p>
+                    <p className="text-xs font-semibold text-muted-foreground mb-3 border-b pb-2">{p.label}</p>
                     {p.topMenu.length === 0 ? (
-                      <p className="text-xs text-gray-400 py-4">Tidak ada data menu</p>
+                      <p className="text-xs text-muted-foreground py-4">Tidak ada data menu</p>
                     ) : (
                       <div className="space-y-3">
                         {p.topMenu.slice(0, 5).map((menu, mi) => {
@@ -924,20 +924,20 @@ function TabBanding({
                             <div key={menu.namaMenu} className="flex items-center gap-3">
                               <span className={`text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
                                 mi === 0 ? "bg-yellow-100 text-yellow-700 ring-1 ring-yellow-300" :
-                                mi === 1 ? "bg-gray-100 text-gray-500 ring-1 ring-gray-300" :
+                                mi === 1 ? "bg-muted text-muted-foreground ring-1 ring-border" :
                                 mi === 2 ? "bg-orange-100 text-orange-600 ring-1 ring-orange-300" :
-                                "bg-gray-50 text-gray-400"
+                                "bg-muted/30 text-muted-foreground"
                               }`}>
                                 {mi + 1}
                               </span>
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center justify-between mb-1">
-                                  <span className="text-sm text-gray-700 font-medium truncate">{menu.namaMenu}</span>
-                                  <span className="text-xs font-semibold text-gray-500 ml-2">{menu.totalTerjual} terjual</span>
+                                  <span className="text-sm text-foreground/80 font-medium truncate">{menu.namaMenu}</span>
+                                  <span className="text-xs font-semibold text-muted-foreground ml-2">{menu.totalTerjual} terjual</span>
                                 </div>
-                                <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+                                <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
                                   <div className={`h-full rounded-full ${
-                                    mi === 0 ? "bg-yellow-400" : mi === 1 ? "bg-gray-400" : mi === 2 ? "bg-orange-400" : "bg-blue-300"
+                                    mi === 0 ? "bg-yellow-400" : mi === 1 ? "bg-muted-foreground/60" : mi === 2 ? "bg-orange-400" : "bg-blue-300"
                                   }`} style={{ width: `${(menu.totalTerjual / maxTerjual) * 100}%` }} />
                                 </div>
                               </div>
@@ -975,10 +975,10 @@ function AnalisisCard({
   if (loading) {
     return (
       <div className="rounded-xl border bg-card p-5">
-        <div className="h-5 w-32 bg-gray-200 rounded animate-pulse mb-4" />
+        <div className="h-5 w-32 bg-muted-foreground/20 rounded animate-pulse mb-4" />
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
           {[...Array(6)].map((_, i) => (
-            <div key={i} className="h-16 bg-gray-100 rounded-lg animate-pulse" />
+            <div key={i} className="h-16 bg-muted rounded-lg animate-pulse" />
           ))}
         </div>
       </div>
@@ -1053,7 +1053,7 @@ function AnalisisCard({
 
   return (
     <div className="rounded-xl border bg-card p-5">
-      <h3 className="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
+      <h3 className="text-sm font-semibold text-foreground/80 mb-3 flex items-center gap-2">
         <BarChart3 className="h-4 w-4" />
         Analisis Laporan
       </h3>
@@ -1061,12 +1061,12 @@ function AnalisisCard({
         {items.map((item) => {
           const Icon = item.icon
           return (
-            <div key={item.label} className={`${item.bg} rounded-xl p-3 border border-white/40`}>
+            <div key={item.label} className={`${item.bg} rounded-xl p-3 border border-border`}>
               <div className="flex items-center gap-2 mb-1.5">
                 <div className={`${item.iconBg} p-1.5 rounded-lg shrink-0`}>
                   <Icon className={`w-3.5 h-3.5 ${item.text}`} />
                 </div>
-                <span className="text-[10px] font-medium text-gray-500 uppercase tracking-wider leading-tight">{item.label}</span>
+                <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider leading-tight">{item.label}</span>
               </div>
               <p className={`text-sm font-bold ${item.text} break-words`}>{item.value}</p>
             </div>
@@ -1143,20 +1143,20 @@ function RingkasanCard({
           return (
             <div
               key={item.key}
-              className={`${item.bg} rounded-xl p-4 border border-white/60 shadow-sm hover:shadow-md transition-shadow`}
+              className={`${item.bg} rounded-xl p-4 border border-border shadow-sm hover:shadow-md transition-shadow`}
             >
               <div className="flex items-center justify-between mb-2 gap-1 overflow-hidden">
                 <div className="flex items-center gap-2 min-w-0 flex-shrink">
                   <div className={`${item.iconBg} p-1.5 rounded-lg shrink-0`}>
                     <Icon className={`w-3.5 h-3.5 ${item.text}`} />
                   </div>
-                  <span className="text-[11px] font-medium text-gray-500 uppercase tracking-wider truncate">{item.label}</span>
+                  <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider truncate">{item.label}</span>
                 </div>
                 <div className="shrink-0">{item.badge}</div>
               </div>
               <p className={`text-lg font-bold ${item.text} break-words`}>{item.value}</p>
               {item.sub && (
-                <div className="text-[11px] text-gray-500 mt-0.5 leading-tight">
+                <div className="text-[11px] text-muted-foreground mt-0.5 leading-tight">
                   {item.sub.split("\n").map((line, i) => <p key={i}>{line}</p>)}
                 </div>
               )}
@@ -1164,7 +1164,7 @@ function RingkasanCard({
           )
         })}
       </div>
-      <div className="flex items-center justify-center bg-gray-50 rounded-xl p-3 border border-white/60 shadow-sm shrink-0">
+      <div className="flex items-center justify-center bg-muted/30 rounded-xl p-3 border border-border shadow-sm shrink-0">
         <PieMetode tunai={pendapatan.tunai} qris={pendapatan.qris} transfer={pendapatan.transfer} />
       </div>
     </div>
@@ -1185,22 +1185,22 @@ function FilterPeriode({
   filter: React.ReactNode
 }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center gap-3 bg-white rounded-xl px-4 py-3 border shadow-sm">
+    <div className="flex flex-col sm:flex-row sm:items-center gap-3 bg-card rounded-xl px-4 py-3 border shadow-sm">
       <div className="flex items-center gap-3 flex-1 min-w-0">
         <div className="bg-blue-50 p-2 rounded-lg shrink-0">
           <Icon className="w-4 h-4 text-blue-600" />
         </div>
         <div className="grid gap-0.5 min-w-0">
-          <span className="text-[11px] font-medium text-gray-500 uppercase tracking-wider">{label}</span>
+          <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">{label}</span>
           <div className="flex items-center gap-2">
             {filter}
           </div>
         </div>
       </div>
-      <div className="hidden sm:block w-px h-10 bg-gray-200 shrink-0" />
+      <div className="hidden sm:block w-px h-10 bg-muted-foreground/20 shrink-0" />
       <div className="min-w-0">
-        <p className="text-[11px] font-medium text-gray-500 uppercase tracking-wider">{periodeLabel}</p>
-        <p className="text-sm font-semibold text-gray-800">{periodeValue}</p>
+        <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">{periodeLabel}</p>
+        <p className="text-sm font-semibold text-foreground">{periodeValue}</p>
       </div>
     </div>
   )

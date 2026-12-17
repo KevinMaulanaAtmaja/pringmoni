@@ -6,7 +6,7 @@ import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/auth';
 import { cachedJSON, bumpVersi } from '@/lib/cache';
 import { createLog } from '@/lib/log';
-import { hitungPotonganDiskon } from '@/lib/voucher';
+import { hitungPotonganDiskon, hitungSubtotalVoucher, type VoucherItem } from '@/lib/voucher';
 
 export type VoucherWithUsage = {
   id: number;
@@ -16,6 +16,7 @@ export type VoucherWithUsage = {
   diskonPersen: number;
   minimalBelanja: number;
   statusVoucher: StatusVoucher;
+  kategoriIds: number[];
   createdAt: Date | string;
   updatedAt: Date | string | null;
   jumlahDipakai: number;
@@ -29,6 +30,7 @@ export type VoucherPublik = {
   deskripsi: string | null;
   diskonPersen: number;
   minimalBelanja: number;
+  kategoriIds: number[];
 };
 
 export type VoucherInput = {
@@ -38,6 +40,7 @@ export type VoucherInput = {
   diskonPersen: number;
   minimalBelanja: number;
   statusVoucher?: StatusVoucher;
+  kategoriIds?: number[];
 };
 
 export type HasilValidasiVoucher = {
@@ -47,6 +50,7 @@ export type HasilValidasiVoucher = {
   namaVoucher?: string;
   diskonPersen?: number;
   minimalBelanja?: number;
+  kategoriIds?: number[];
   potongan?: number;
 };
 
@@ -94,6 +98,7 @@ export async function getVoucherList(): Promise<VoucherWithUsage[]> {
         diskonPersen: v.diskonPersen,
         minimalBelanja: Number(v.minimalBelanja),
         statusVoucher: v.statusVoucher,
+        kategoriIds: v.kategoriIds ?? [],
         createdAt: v.createdAt,
         updatedAt: v.updatedAt,
         jumlahDipakai: v._count.pesanan,
@@ -116,6 +121,7 @@ export async function getVoucherAktif(): Promise<VoucherPublik[]> {
           deskripsi: true,
           diskonPersen: true,
           minimalBelanja: true,
+          kategoriIds: true,
         },
         orderBy: { createdAt: 'desc' },
       });
@@ -132,7 +138,11 @@ export async function getVoucherAktif(): Promise<VoucherPublik[]> {
  * Validasi minimum belanja dan perhitungan diskon selalu diulang di server
  * ketika pesanan dibuat, nilai dari client tidak pernah dipercaya.
  */
-export async function validateVoucher(kode: string, subtotal: number): Promise<HasilValidasiVoucher> {
+export async function validateVoucher(
+  kode: string,
+  subtotal: number,
+  items: VoucherItem[] = [],
+): Promise<HasilValidasiVoucher> {
   const kodeNormal = normalisasiKode(kode || '');
   if (!kodeNormal) {
     return { valid: false, error: 'Kode voucher tidak boleh kosong' };
@@ -148,11 +158,21 @@ export async function validateVoucher(kode: string, subtotal: number): Promise<H
   if (voucher.statusVoucher !== 'aktif') {
     return { valid: false, error: 'Voucher sedang tidak aktif' };
   }
-  if (subtotal < Number(voucher.minimalBelanja)) {
+
+  const kategoriIds = voucher.kategoriIds ?? [];
+  const subtotalVoucher = items.length > 0
+    ? hitungSubtotalVoucher(items, kategoriIds)
+    : subtotal;
+  if (subtotalVoucher < Number(voucher.minimalBelanja)) {
     return {
       valid: false,
-      error: `Minimal belanja voucher ini Rp ${Number(voucher.minimalBelanja).toLocaleString('id-ID')}`,
+      error: kategoriIds.length > 0
+        ? `Minimal belanja kategori terpilih Rp ${Number(voucher.minimalBelanja).toLocaleString('id-ID')}`
+        : `Minimal belanja voucher ini Rp ${Number(voucher.minimalBelanja).toLocaleString('id-ID')}`,
     };
+  }
+  if (items.length > 0 && kategoriIds.length > 0 && subtotalVoucher === 0) {
+    return { valid: false, error: 'Voucher hanya berlaku untuk kategori tertentu' };
   }
 
   return {
@@ -161,7 +181,8 @@ export async function validateVoucher(kode: string, subtotal: number): Promise<H
     namaVoucher: voucher.namaVoucher,
     diskonPersen: voucher.diskonPersen,
     minimalBelanja: Number(voucher.minimalBelanja),
-    potongan: hitungPotonganDiskon(subtotal, voucher.diskonPersen),
+    kategoriIds,
+    potongan: hitungPotonganDiskon(subtotalVoucher, voucher.diskonPersen),
   };
 }
 
@@ -185,6 +206,7 @@ export async function createVoucher(data: VoucherInput) {
     diskonPersen: data.diskonPersen,
     minimalBelanja: data.minimalBelanja,
     statusVoucher: data.statusVoucher ?? ('aktif' as StatusVoucher),
+    kategoriIds: data.kategoriIds ?? [],
   };
 
   const voucher = existing
@@ -227,6 +249,7 @@ export async function updateVoucher(id: number, data: VoucherInput) {
       deskripsi: data.deskripsi?.trim() || null,
       diskonPersen: data.diskonPersen,
       minimalBelanja: data.minimalBelanja,
+      ...(data.kategoriIds ? { kategoriIds: data.kategoriIds } : {}),
       ...(data.statusVoucher ? { statusVoucher: data.statusVoucher } : {}),
     },
   });

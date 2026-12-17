@@ -78,8 +78,8 @@ const JENIS_OPSI: OpsiJenis[] = [
     label: 'Lainnya',
     deskripsi: 'Kata kunci khusus restoran',
     icon: Box,
-    ikonWarna: 'bg-slate-100 text-slate-700 dark:bg-slate-500/15 dark:text-slate-300',
-    chipWarna: 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-500/30 dark:bg-slate-500/10 dark:text-slate-300',
+    ikonWarna: 'bg-muted text-muted-foreground',
+    chipWarna: 'border-border bg-muted text-muted-foreground',
   },
 ];
 
@@ -150,10 +150,10 @@ export function TagMenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
   }
 
   return (
-    <div className="space-y-4 p-3 md:p-4">
+    <div className="space-y-4">
       {tabs}
 
-      <section className="overflow-hidden rounded-2xl border bg-gradient-to-br from-primary/10 via-emerald-50/60 to-card p-4 shadow-sm dark:via-primary/5">
+      <section className="overflow-hidden rounded-2xl border bg-card p-4 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
@@ -245,7 +245,7 @@ export function TagMenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                         <button
                           type="button"
                           aria-label={`Edit ${tag.namaTag}`}
-                          className="rounded-full p-0.5 hover:bg-black/5"
+                          className="rounded-full p-0.5 hover:bg-foreground/5"
                           onClick={() => bukaDialog(tag)}
                         >
                           <Pencil className="size-3" />
@@ -253,7 +253,7 @@ export function TagMenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                         <button
                           type="button"
                           aria-label={`Nonaktifkan ${tag.namaTag}`}
-                          className="rounded-full p-0.5 text-destructive hover:bg-black/5"
+                          className="rounded-full p-0.5 text-destructive hover:bg-foreground/5"
                           onClick={() => void hapus(tag)}
                         >
                           <Trash2 className="size-3" />

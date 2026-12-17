@@ -1,5 +1,6 @@
 import { StatCard } from "./StatCard"
-import { ClipboardList, DollarSign, Sofa, Clock, Loader2, ShoppingCart } from "lucide-react"
+import { StaggerGroup } from "@/components/motion/stagger-group"
+import { ClipboardList, DollarSign, Clock, Loader2, ShoppingCart } from "lucide-react"
 import type { RoleUser } from "@/types"
 
 interface StatGridProps {
@@ -73,8 +74,12 @@ export function StatGrid({ stats, role }: StatGridProps) {
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-      {cards}
-    </div>
+    <StaggerGroup className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+      {cards.map((card) => (
+        <div key={card.key ?? undefined} data-stagger-item>
+          {card}
+        </div>
+      ))}
+    </StaggerGroup>
   )
 }
