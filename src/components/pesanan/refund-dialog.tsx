@@ -11,7 +11,6 @@ import {
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
-import { Badge } from "@/components/ui/badge"
 import { ImageIcon, Loader2, Trash2, Upload, AlertTriangle } from "lucide-react"
 import { useUploadThing } from "@/lib/uploadthing-client"
 import { ajukanRefund } from "@/app/actions/refund"
@@ -80,14 +79,12 @@ export function RefundDialog({
     const files = e.target.files
     if (!files || files.length === 0) return
     setError(null)
-
     const sisa = MAX_BUKTI - bukti.length
     if (sisa <= 0) {
       setError(`Maksimal ${MAX_BUKTI} bukti foto`)
       e.target.value = ""
       return
     }
-
     const selected = Array.from(files).slice(0, sisa)
     setUploading(true)
     try {
@@ -106,7 +103,6 @@ export function RefundDialog({
   const handleSubmit = async () => {
     if (!pesanan) return
     setError(null)
-
     if (catatan.trim().length < 3) {
       setError("Catatan refund wajib diisi (minimal 3 karakter)")
       return
@@ -115,7 +111,6 @@ export function RefundDialog({
       setError("Bukti foto refund wajib diunggah minimal 1 foto")
       return
     }
-
     setSubmitting(true)
     const result = await ajukanRefund(
       pesanan.id,
@@ -123,12 +118,10 @@ export function RefundDialog({
       bukti.map((b) => ({ url: b.url, fileKey: b.key }))
     )
     setSubmitting(false)
-
     if ("error" in result && result.error) {
       setError(result.error)
       return
     }
-
     reset()
     onOpenChange(false)
     onSuccess?.()
@@ -138,10 +131,10 @@ export function RefundDialog({
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Refund Pesanan #{pesanan?.id}</DialogTitle>
+          <DialogTitle>Ajukan Refund Pesanan #{pesanan?.id}</DialogTitle>
           <DialogDescription>
             Meja {pesanan?.nomorMeja}
-            {pesanan?.namaPelanggan ? ` · ${pesanan.namaPelanggan}` : ""} · Total Rp{" "}
+            {pesanan?.namaPelanggan ? ` — ${pesanan.namaPelanggan}` : ""} — Total Rp{" "}
             {Number(pesanan?.totalHarga || 0).toLocaleString("id-ID")}
           </DialogDescription>
         </DialogHeader>
@@ -150,9 +143,9 @@ export function RefundDialog({
           <div className="flex items-start gap-2 rounded-md bg-amber-50 border border-amber-200 p-3">
             <AlertTriangle className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
             <p className="text-xs text-amber-700">
-              Refund akan mengubah status pembayaran & pesanan menjadi{" "}
-              <strong>Refund</strong> dan hanya bisa dilakukan <strong>satu kali</strong>.
-              Wajib menyertakan bukti foto.
+              Pengajuan refund akan dikirim ke <strong>owner</strong> untuk disetujui.
+              Jika disetujui, status menjadi <strong>Refund</strong> dan dana dianggap dikembalikan.
+              Wajib menyertakan bukti foto. Refund hanya bisa diajukan maksimal 3 hari sejak pesanan dibuat.
             </p>
           </div>
 
@@ -173,11 +166,8 @@ export function RefundDialog({
           <div className="grid gap-1">
             <Label className="text-xs">
               Bukti Foto <span className="text-red-500">*</span>{" "}
-              <span className="text-gray-400">
-                ({bukti.length}/{MAX_BUKTI})
-              </span>
+              <span className="text-muted-foreground">({bukti.length}/{MAX_BUKTI})</span>
             </Label>
-
             {bukti.length > 0 && (
               <div className="grid grid-cols-3 gap-2">
                 {bukti.map((b, i) => (
@@ -196,9 +186,8 @@ export function RefundDialog({
                 ))}
               </div>
             )}
-
             {bukti.length < MAX_BUKTI && (
-              <label className="flex items-center justify-center gap-2 rounded-md border border-dashed border-input py-4 text-sm text-gray-500 cursor-pointer hover:bg-gray-50">
+              <label className="flex items-center justify-center gap-2 rounded-md border border-dashed border-input py-4 text-sm text-muted-foreground cursor-pointer hover:bg-muted/50">
                 {uploading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -235,17 +224,16 @@ export function RefundDialog({
             Batal
           </Button>
           <Button
-            variant="destructive"
             onClick={handleSubmit}
             disabled={submitting || uploading || bukti.length === 0 || catatan.trim().length < 3}
           >
             {submitting ? (
               <>
                 <Loader2 className="w-4 h-4 mr-1 animate-spin" />
-                Memproses...
+                Mengirim...
               </>
             ) : (
-              "Proses Refund"
+              "Ajukan ke Owner"
             )}
           </Button>
         </DialogFooter>
@@ -256,9 +244,5 @@ export function RefundDialog({
 
 export function RefundStatusBadge({ statusBayar }: { statusBayar: string }) {
   if (statusBayar !== "refund") return null
-  return (
-    <Badge variant="outline" className="bg-purple-100 text-purple-800 border-purple-300 text-xs">
-      Refund
-    </Badge>
-  )
+  return null
 }

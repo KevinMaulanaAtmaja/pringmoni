@@ -18,6 +18,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Eye, EyeOff, ShieldAlert } from "lucide-react"
+import { useOptionalGlobalLoading } from "@/components/layout/loading-context"
 
 const initialState = {
   error: "",
@@ -35,14 +36,22 @@ export default function LoginPage() {
   const [sesiDiambilAlih, setSesiDiambilAlih] = useState(false)
   const [batalAlih, setBatalAlih] = useState(false)
   const konfirmasiAlih = state.perluKonfirmasi && !batalAlih
+  const loading = useOptionalGlobalLoading()
   const router = useRouter()
 
   useEffect(() => {
     if (state.success) {
+      loading?.show("Memasuki dashboard...")
       router.push("/dashboard")
       router.refresh()
     }
-  }, [state.success, router])
+  }, [state.success, router, loading])
+
+  useEffect(() => {
+    if (!isPending && state.error) {
+      loading?.hide()
+    }
+  }, [isPending, state.error, loading])
 
   function ambilAlihSekarang() {
     const data = new FormData()
@@ -50,6 +59,7 @@ export default function LoginPage() {
     data.set("password", password)
     data.set("takeover", "1")
     setBatalAlih(true)
+    loading?.show("Mengambil alih sesi...")
     startTransition(() => formAction(data))
   }
 
@@ -107,7 +117,10 @@ export default function LoginPage() {
 
               <form
                 action={formAction}
-                onSubmit={() => setBatalAlih(false)}
+                onSubmit={() => {
+                  setBatalAlih(false)
+                  loading?.show("Memeriksa akun...")
+                }}
                 className="space-y-3"
               >
                 {state?.error && !state.success && (

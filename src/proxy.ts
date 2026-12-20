@@ -124,14 +124,26 @@ export async function proxy(request: NextRequest) {
 
   // Sesi ini sudah digantikan login dari perangkat lain -> hapus cookie sesi
   // lalu arahkan ke login. Dikecualikan untuk halaman login itu sendiri supaya
-  // tidak terjadi redirect loop.
+  // tidak terjadi redirect loop. Route publik (termasuk halaman customer/token meja)
+  // tetap boleh diakses; cookie sesi saja yang dibersihkan.
   if (takenOver && pathname !== "/login") {
-    const url = new URL("/login?takenOver=1", request.url)
-    const res = NextResponse.redirect(url)
+    const res = isPublicRoute(pathname)
+      ? NextResponse.next()
+      : NextResponse.redirect(new URL("/login?takenOver=1", request.url))
     for (const cookie of request.cookies.getAll()) {
       if (cookie.name.startsWith("authjs.") || cookie.name.startsWith("__Secure-authjs.")) {
         res.cookies.delete(cookie.name)
       }
+    }
+    if (!isPublicRoute(pathname)) return res
+    // public route: lanjut dengan cookie perangkat di bawah
+    if (!request.cookies.get(COOKIE_PERANGKAT)) {
+      res.cookies.set(COOKIE_PERANGKAT, crypto.randomUUID(), {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 365,
+      })
     }
     return res
   }

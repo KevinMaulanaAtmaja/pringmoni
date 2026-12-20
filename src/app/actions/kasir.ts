@@ -85,6 +85,8 @@ async function ambilPesananBelumBayar() {
     nomorMeja: p.meja.nomorMeja,
     statusPesanan: p.statusPesanan,
     statusPembayaran: p.statusPembayaran,
+    refundCatatan: p.refundCatatan,
+    refundedAt: p.refundedAt?.toISOString() ?? null,
     totalHarga: Number(p.totalHarga),
     diskonVoucher: Number(p.diskonVoucher),
     dpNominal: Number(p.dpNominal),

@@ -91,7 +91,8 @@ export default function CustomerMenuPage() {
                     return;
                 }
                 setPesananAktifId(statusAktif?.pesananId ?? null);
-                if (statusAktif?.sudahPilihMetode) {
+                const modeBebas = Boolean((statusAktif as { modeBebas?: boolean } | null)?.modeBebas);
+                if (statusAktif?.sudahPilihMetode && !modeBebas) {
                     setError("Masih ada pesanan yang menunggu pembayaran. Selesaikan pembayaran terlebih dahulu sebelum memesan lagi.");
                     setLoading(false);
                     return;
@@ -99,7 +100,7 @@ export default function CustomerMenuPage() {
                 setAdaPesananAktif(statusAktif?.adaPesananAktif ?? false);
                 // Peringatan hanya muncul jika meja benar-benar punya pesanan aktif.
                 setMejaTerpakaiWarning(
-                    data.meja.statusMeja === 'terpakai' && Boolean(statusAktif?.adaPesananAktif),
+                    data.meja.statusMeja === 'terpakai' && Boolean(statusAktif?.adaPesananAktif) && !modeBebas,
                 );
                 setMejaData(data.meja);
 

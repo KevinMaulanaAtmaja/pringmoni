@@ -14,6 +14,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { DashboardPage } from "@/components/ui/dashboard-page"
 import { getStatusBadge } from "@/lib/status-badge"
+import { isRefundPending } from "@/lib/refund"
 import { getPesananById, updateStatusPesanan, cancelPesanan } from "@/app/actions/pesanan"
 import type { DetailPesananItem } from "@/types"
 import { StatusPesanan } from "@prisma/client"
@@ -55,6 +56,8 @@ export default function PesananDetailPage() {
       statusMeja: "kosong"
     }
     catatan: string | null
+    refundCatatan: string | null
+    refundedAt: string | null
     detailPesanan: DetailPesananItem[]
     waiterUsername?: string | null
     kasirUsername?: string | null
@@ -111,6 +114,8 @@ export default function PesananDetailPage() {
           kasirUsername: result.kasir_username || null,
           namaPelanggan: result.nama_pelanggan || null,
           catatan: result.catatan || null,
+          refundCatatan: result.refund_catatan || null,
+          refundedAt: result.refunded_at || null,
           detailPesanan: items,
         }
         setPesanan(mappedResult)
@@ -208,7 +213,8 @@ export default function PesananDetailPage() {
             <div className="flex justify-between">
               <span className="text-muted-foreground">Status Bayar</span>
               {(() => {
-                const badge = getStatusBadge('pembayaran', pesanan.statusPembayaran)
+                const pending = isRefundPending(pesanan.refundCatatan, pesanan.refundedAt)
+                const badge = getStatusBadge('pembayaran', pending ? 'refund_pending' : pesanan.statusPembayaran)
                 return <Badge variant={badge.variant} className={badge.className}>{badge.label}</Badge>
               })()}
             </div>
@@ -240,6 +246,14 @@ export default function PesananDetailPage() {
               <div>
                 <span className="text-muted-foreground">Catatan</span>
                 <p className="mt-1 p-3 bg-muted rounded-lg">{pesanan.catatan}</p>
+              </div>
+            )}
+            {isRefundPending(pesanan.refundCatatan, pesanan.refundedAt) && (
+              <div>
+                <span className="text-muted-foreground">Alasan Refund</span>
+                <p className="mt-1 p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-800">
+                  {pesanan.refundCatatan?.replace("[PENDING] ", "") || "-"}
+                </p>
               </div>
             )}
           </CardContent>

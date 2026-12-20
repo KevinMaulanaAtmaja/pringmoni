@@ -18,7 +18,7 @@ import { RefundDetailDialog } from "@/components/pesanan/refund-detail-dialog"
 import { useSession } from "next-auth/react"
 import { printStruk } from "@/lib/print-struk"
 import { pisahCatatanItem } from "@/lib/catatan-item"
-import { isRefundWithinLimit } from "@/lib/refund"
+import { isRefundPending, isRefundWithinLimit } from "@/lib/refund"
 import { VarianBadge } from "@/components/ui/varian-badge"
 import { ShiftKasirPanel, useShiftAktif } from "@/components/kasir/ShiftKasirPanel"
 import { useOrdersRealtime } from "@/hooks/use-orders-realtime"
@@ -73,6 +73,8 @@ interface Pesanan {
   nomorMeja: string
   statusPesanan: string
   statusPembayaran: string
+  refundCatatan?: string | null
+  refundedAt?: string | null
   totalHarga: number
   diskonVoucher: number
   dpNominal?: number
@@ -97,11 +99,13 @@ export default function KasirPage() {
   const role = rawRole === 'kasir' ? 'cashier' : rawRole
   const isOwner = role === 'owner'
 
+  const refundPending = (p: Pesanan) => isRefundPending(p.refundCatatan, p.refundedAt)
   const canRefund = (p: Pesanan) =>
     role === 'cashier' &&
     p.statusPembayaran === 'berhasil' &&
     p.statusPesanan !== 'dibatalkan' &&
     p.statusPesanan !== 'refund' &&
+    !refundPending(p) &&
     isRefundWithinLimit(p.createdAt)
 
   const [activeTab, setActiveTab] = useState<"belum" | "riwayat">(isOwner ? "riwayat" : "belum")
@@ -857,8 +861,8 @@ export default function KasirPage() {
                       <TableCell className="hidden lg:table-cell text-sm">{p.kasirUsername || "-"}</TableCell>
                       <TableCell className="font-bold text-sm whitespace-nowrap">{formatRupiah(p.totalHarga + (p.biayaAdmin || 0) + (p.ppn || 0))}</TableCell>
                         <TableCell>
-                          <Badge className={`${statusBayarColors[p.statusPembayaran as StatusBayar]} text-xs px-2 py-0.5 whitespace-nowrap`}>
-                            {statusBayarLabels[p.statusPembayaran as StatusBayar] || p.statusPembayaran}
+                          <Badge className={`${refundPending(p) ? 'bg-amber-100 text-amber-800 border-amber-300' : statusBayarColors[p.statusPembayaran as StatusBayar]} text-xs px-2 py-0.5 whitespace-nowrap`}>
+                            {refundPending(p) ? 'Refund Menunggu' : statusBayarLabels[p.statusPembayaran as StatusBayar] || p.statusPembayaran}
                           </Badge>
                         </TableCell>
                         <TableCell className="hidden lg:table-cell text-sm whitespace-nowrap">

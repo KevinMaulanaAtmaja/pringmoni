@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { Providers } from "./providers";
 import Footer from "@/components/layout/Footer";
 import { ConnectionGuard } from "@/components/layout/ConnectionGuard";
+import { GlobalLoadingProvider } from "@/components/layout/GlobalLoadingProvider";
 import AgentationToolbar from "@/components/agentation-toolbar";
 
 const geistMonoHeading = Geist_Mono({subsets:['latin'],variable:'--font-heading'});
@@ -79,8 +80,10 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: stripExtensionAttrs }}
         />
         <Providers>
-          <ConnectionGuard />
-          {children}
+          <GlobalLoadingProvider>
+            <ConnectionGuard />
+            {children}
+          </GlobalLoadingProvider>
         </Providers>
         <Footer />
         {process.env.AGENTATION_ENABLED === "true" && <AgentationToolbar />}

@@ -6,7 +6,13 @@ import { bumpVersi, cachedJSON } from "@/lib/cache"
 import { auth } from "@/lib/auth"
 import { createLog } from "@/lib/log"
 import { triggerPusher, ORDERS_CHANNEL, PESANAN_EVENTS } from "@/lib/pusher"
-import { REFUND_LIMIT_DAYS, isRefundWithinLimit } from "@/lib/refund"
+import {
+  REFUND_LIMIT_DAYS,
+  REFUND_PENDING_PREFIX,
+  REFUND_REJECTED_PREFIX,
+  isRefundPending,
+  isRefundWithinLimit,
+} from "@/lib/refund"
 import { StatusPesanan } from "@prisma/client"
 
 export interface RefundBuktiInput {
@@ -25,12 +31,28 @@ export interface RefundInfo {
   refundCatatan: string | null
   refundedAt: Date | string | null
   refundedByUsername: string | null
+  statusRefund: "pending" | "approved" | "rejected" | "none"
   bukti: Array<{ id: number; fotoUrl: string; fileKey: string | null }>
+}
+
+function parseRefundStatus(catatan: string | null | undefined, refundedAt?: Date | string | null) {
+  if (isRefundPending(catatan, refundedAt)) return "pending" as const
+  if (catatan?.startsWith(REFUND_REJECTED_PREFIX)) return "rejected" as const
+  if (refundedAt) return "approved" as const
+  return "none" as const
 }
 
 async function requireKasir() {
   const session = await auth()
   if (!session?.user || session.user.role !== 'cashier') {
+    return null
+  }
+  return session
+}
+
+async function requireOwner() {
+  const session = await auth()
+  if (!session?.user || session.user.role !== 'owner') {
     return null
   }
   return session
@@ -74,6 +96,7 @@ async function ambilRefundInfo(pesananId: number) {
     refundCatatan: pesanan.refundCatatan,
     refundedAt: pesanan.refundedAt,
     refundedByUsername: pesanan.refundedBy?.username || null,
+    statusRefund: parseRefundStatus(pesanan.refundCatatan, pesanan.refundedAt),
     bukti: pesanan.refundBukti.map(b => ({
       id: b.id,
       fotoUrl: b.fotoUrl,
@@ -84,7 +107,8 @@ async function ambilRefundInfo(pesananId: number) {
 
 /**
  * Kasir mengajukan refund. Wajib disertai minimal 1 bukti foto.
- * Status pesanan & pembayaran menjadi 'refund'. Hanya sekali per pesanan.
+ * Status pesanan & pembayaran tetap berfungsi sampai owner menyetujui.
+ * Hanya sekali per pesanan (dan tidak bisa diajukan lagi saat pending/rejected).
  */
 export async function ajukanRefund(
   pesananId: number,
@@ -115,6 +139,10 @@ export async function ajukanRefund(
       return { error: "Pesanan ini sudah di-refund" }
     }
 
+    if (isRefundPending(pesanan.refundCatatan, pesanan.refundedAt)) {
+      return { error: "Pengajuan refund sedang menunggu persetujuan owner" }
+    }
+
     if (pesanan.statusPembayaran !== 'berhasil') {
       return { error: "Hanya pesanan yang sudah dibayar yang dapat di-refund" }
     }
@@ -128,6 +156,7 @@ export async function ajukanRefund(
     }
 
     await prisma.$transaction(async (tx) => {
+      await tx.refundBukti.deleteMany({ where: { pesananId } })
       await tx.refundBukti.createMany({
         data: buktiValid.map(b => ({
           pesananId,
@@ -139,11 +168,9 @@ export async function ajukanRefund(
       await tx.pesanan.update({
         where: { id: pesananId },
         data: {
-          statusPembayaran: 'refund',
-          statusPesanan: 'refund' as StatusPesanan,
-          refundCatatan: trimmedCatatan,
-          refundedAt: new Date(),
-          refundedById: parseInt(session.user.id),
+          refundCatatan: `${REFUND_PENDING_PREFIX}${trimmedCatatan}`,
+          refundedAt: null,
+          refundedById: null,
           updatedAt: new Date(),
         },
       })
@@ -151,7 +178,7 @@ export async function ajukanRefund(
 
     await createLog(
       'REFUND_ORDER',
-      `Refund pesanan #${pesananId} (meja ${pesanan.mejaId}) sebesar Rp${Number(pesanan.totalHarga).toLocaleString('id-ID')} dengan ${buktiValid.length} bukti foto — ${trimmedCatatan}`
+      `Pengajuan refund pesanan #${pesananId} (meja ${pesanan.mejaId}) sebesar Rp${Number(pesanan.totalHarga).toLocaleString('id-ID')} menunggu persetujuan owner — ${trimmedCatatan}`
     )
 
     await triggerPusher(ORDERS_CHANNEL, PESANAN_EVENTS.orderUpdated, {})
@@ -160,10 +187,115 @@ export async function ajukanRefund(
     revalidatePath("/dashboard/pesanan")
     await bumpVersi('pesanan', 'dashboard')
 
-    return { success: true }
+    return { success: true, pending: true }
   } catch (error) {
     console.error("ajukanRefund error:", error)
     return { error: "Terjadi kesalahan saat memproses refund" }
+  }
+}
+
+/**
+ * Daftar pengajuan refund yang menunggu persetujuan owner (hanya owner).
+ */
+export async function getRefundPendingForOwner() {
+  const session = await requireOwner()
+  if (!session) return { error: "Unauthorized" as const, items: [] as const }
+
+  const rows = await prisma.pesanan.findMany({
+    where: {
+      deletedAt: null,
+      statusPembayaran: 'berhasil',
+      refundedAt: null,
+      refundCatatan: { startsWith: REFUND_PENDING_PREFIX },
+    },
+    include: {
+      meja: { select: { nomorMeja: true } },
+      refundBukti: { select: { id: true, fotoUrl: true } },
+    },
+    orderBy: { updatedAt: 'desc' },
+    take: 20,
+  })
+
+  return {
+    items: rows.map(p => ({
+      id: p.id,
+      nomorMeja: p.meja.nomorMeja,
+      namaPelanggan: p.namaPelanggan,
+      totalHarga: Number(p.totalHarga),
+      createdAt: p.createdAt,
+      catatan: p.refundCatatan?.slice(REFUND_PENDING_PREFIX.length) || '',
+      bukti: p.refundBukti,
+    })),
+  }
+}
+
+/**
+ * Keputusan owner untuk pengajuan refund.
+ */
+export async function putuskanRefund(
+  pesananId: number,
+  keputusan: 'approve' | 'reject',
+  catatanOwner?: string
+) {
+  try {
+    const session = await requireOwner()
+    if (!session) return { error: "Unauthorized" }
+
+    const pesanan = await prisma.pesanan.findFirst({
+      where: { id: pesananId, deletedAt: null },
+      include: { refundBukti: true },
+    })
+    if (!pesanan) return { error: "Pesanan tidak ditemukan" }
+    if (!isRefundPending(pesanan.refundCatatan, pesanan.refundedAt)) {
+      return { error: "Tidak ada pengajuan refund yang menunggu persetujuan" }
+    }
+
+    const alasan = (catatanOwner || '').trim()
+    const catatanKasir = pesanan.refundCatatan?.slice(REFUND_PENDING_PREFIX.length) || '-'
+
+    const disetujui = keputusan === 'approve'
+    const hasilUpdate = await prisma.pesanan.updateMany({
+      where: {
+        id: pesananId,
+        deletedAt: null,
+        refundedAt: null,
+        refundCatatan: { startsWith: REFUND_PENDING_PREFIX },
+      },
+      data: disetujui
+        ? {
+            statusPembayaran: 'refund',
+            statusPesanan: 'refund' as StatusPesanan,
+            refundCatatan: `Disetujui owner: ${alasan || "refund disetujui"}. Alasan kasir: ${catatanKasir}`,
+            refundedAt: new Date(),
+            refundedById: parseInt(session.user.id),
+            updatedAt: new Date(),
+          }
+        : {
+            refundCatatan: `${REFUND_REJECTED_PREFIX}${alasan || "Pengajuan refund ditolak owner"}. Alasan kasir: ${catatanKasir}`,
+            refundedAt: null,
+            refundedById: null,
+            updatedAt: new Date(),
+          },
+    })
+    if (hasilUpdate.count === 0) {
+      return { error: "Pengajuan refund sudah diproses" }
+    }
+
+    await createLog(
+      'REFUND_ORDER',
+      disetujui
+        ? `Refund pesanan #${pesananId} DISETUJUI owner ${session.user.username || ""}. Dana Rp${Number(pesanan.totalHarga).toLocaleString('id-ID')} dikembalikan. Alasan kasir: ${catatanKasir}`
+        : `Refund pesanan #${pesananId} DITOLAK owner ${session.user.username || ""}. Alasan: ${alasan || "-"}`
+    )
+
+    await triggerPusher(ORDERS_CHANNEL, PESANAN_EVENTS.orderUpdated, {})
+    revalidatePath("/dashboard/kasir")
+    revalidatePath("/dashboard/pesanan")
+    await bumpVersi('pesanan', 'dashboard')
+    return { success: true }
+  } catch (error) {
+    console.error("putuskanRefund error:", error)
+    return { error: "Gagal memproses keputusan refund" }
   }
 }
 

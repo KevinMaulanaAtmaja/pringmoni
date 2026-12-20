@@ -193,7 +193,10 @@ export async function createPesanan(data: CreatePesananData) {
   const session = await auth()
   const kasirId = session?.user?.id ? Number(session.user.id) : null
 
-  const meja = await getMejaByToken(tokenMeja)
+  const meja = await prisma.meja.findFirst({
+    where: { tokenMeja, deletedAt: null },
+    include: { tipeMeja: { select: { modeBebas: true, khususSatuCustomer: true, namaTipe: true } } },
+  })
   if (!meja) {
     return { error: "Token meja tidak valid" }
   }
@@ -201,6 +204,7 @@ export async function createPesanan(data: CreatePesananData) {
     return { error: "Meja ini sedang direservasi. Silakan pilih meja lain." }
   }
 
+  const mejaBebas = meja.tipeMeja?.modeBebas === true
   const pesananMenungguBayar = await prisma.pesanan.findFirst({
     where: {
       mejaId: meja.id,
@@ -208,11 +212,18 @@ export async function createPesanan(data: CreatePesananData) {
       metodePembayaran: { not: null },
       deletedAt: null,
     },
-    select: { id: true },
+    select: { id: true, namaPelanggan: true },
   })
 
-  if (pesananMenungguBayar) {
+  // Meja bebas (QR/kasir universal) boleh dipakai beberapa customer bersamaan,
+  // dibedakan dengan nama. Meja biasa (1 QR 1 meja) tetap diblokir sampai
+  // pesanan sebelumnya selesai dibayar.
+  if (pesananMenungguBayar && !mejaBebas) {
     return { error: "Pesanan Anda masih menunggu pembayaran. Selesaikan pembayaran terlebih dahulu sebelum memesan lagi." }
+  }
+
+  if (mejaBebas && !namaPelanggan?.trim()) {
+    return { error: "Nama wajib diisi untuk meja bebas agar pesanan bisa dibedakan." }
   }
 
   if (!items || items.length === 0) {
@@ -425,6 +436,8 @@ async function ambilPesananDashboard(whereClause: Prisma.PesananWhereInput) {
     tipeMeja: (p.meja as { tipeMeja?: { namaTipe: string } | null }).tipeMeja?.namaTipe || 'Umum',
     status: p.statusPesanan,
     statusBayar: p.statusPembayaran,
+    refundCatatan: p.refundCatatan,
+    refundedAt: p.refundedAt?.toISOString() ?? null,
     metodePembayaran: p.metodePembayaran,
     total: Number(p.totalHarga),
     dpNominal: Number(p.dpNominal || 0),
@@ -543,6 +556,8 @@ async function ambilPesananById(id: number) {
     kasir_username: pesanan.kasir?.username || null,
     nama_pelanggan: pesanan.namaPelanggan || null,
     catatan: pesanan.catatan || null,
+    refund_catatan: pesanan.refundCatatan || null,
+    refunded_at: pesanan.refundedAt?.toISOString() ?? null,
     items: pesanan.detailPesanan.map(item => ({
       id: item.id,
       menu_id: item.menuId,
@@ -937,7 +952,10 @@ export async function getStatusPesananAktifMeja(tokenMeja: string) {
 }
 
 async function ambilStatusPesananAktifMeja(tokenMeja: string) {
-  const meja = await getMejaByToken(tokenMeja)
+  const meja = await prisma.meja.findFirst({
+    where: { tokenMeja, deletedAt: null },
+    include: { tipeMeja: { select: { modeBebas: true } } },
+  })
   if (!meja) return null
 
   const pesanan = await prisma.pesanan.findFirst({
@@ -954,6 +972,7 @@ async function ambilStatusPesananAktifMeja(tokenMeja: string) {
     pesananId: pesanan?.midtransOrderId ?? null,
     adaPesananAktif: Boolean(pesanan),
     sudahPilihMetode: Boolean(pesanan?.metodePembayaran),
+    modeBebas: meja.tipeMeja?.modeBebas === true,
   }
 }
 
