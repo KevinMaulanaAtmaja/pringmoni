@@ -942,3 +942,9 @@ pm run graph:update: dijalankan setelah perubahan kode.
 - Verifikasi: `npm run graph:update` OK; `npx tsc --noEmit` bersih; `npm run lint -- --quiet` 0 error (46 warning lama); `npm run build` sukses saat dev server mati; `.next` dibersihkan.
 - Merge ke `develop`: konflik diselesaikan dengan mempertahankan alur refund approval/loading/meja dari `common` dan struk/room dari `develop`; verifikasi ulang `npx tsc --noEmit` bersih, `npm run lint -- --quiet` 0 error, `npm run graph:update` OK.
 - Belum: smoke visual manual (butuh dev server user) untuk flow refund pending->approve/reject, notifikasi owner, loading overlay, dan custom token meja.
+
+## 2026-12-20 - Mega perbaikan Stage 2 (database)
+- `prisma/schema.prisma`: `KategoriBahan` ditambah `kondimen`; `KategoriMenu.cetakCopyMinuman` untuk flag copy bar/minuman (internal OWNER); model `HasilSpeech` menyimpan transkrip tanpa audio.
+- Migration `20261220000000_tambah_kondimen_struk_speech`: enum + kolom + tabel hasil speech. Migration `20261220000001_seed_bahan_menu`: seed additive Nasi, Ayam, Daging Sapi, Bumbu Nasgor, Bumbu Sate, Timun, Bawang Goreng, Daun Kemangi dengan `ON CONFLICT DO NOTHING`.
+- `src/types/index.ts`: `KategoriMenu.cetakCopyMinuman`, `KategoriBahan` kondimen, tipe `HasilSpeech`; `.env.example` menambah `DEVELOPER_EMAILS`.
+- Verifikasi Stage 2: `npx prisma validate` sukses, `npx prisma generate` sukses saat dev server mati.

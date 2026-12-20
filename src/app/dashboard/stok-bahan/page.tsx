@@ -93,6 +93,7 @@ import { KategoriBahan, SatuanStok, StatusStok, LokasiStok } from '@prisma/clien
 const kategoriLabels: Record<KategoriBahan, string> = {
   bahan_utama: 'Bahan Utama',
   bumbu: 'Bumbu',
+  kondimen: 'Kondimen',
 }
 
 const tipeLabels: Record<LokasiStok, string> = {

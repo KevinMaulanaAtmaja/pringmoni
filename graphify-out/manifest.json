@@ -636,9 +636,9 @@
     "semantic_hash": ""
   },
   "src/types/index.ts": {
-    "mtime": 1797519529.5974872,
-    "seen": 1797565145.5154407,
-    "ast_hash": "bbaa3f7dc6be689e881f962ee5302168",
+    "mtime": 1797781584.61288,
+    "seen": 1797782385.351754,
+    "ast_hash": "b14c8abd65b01d357d285de5b0b44158",
     "semantic_hash": ""
   },
   "tsconfig.json": {
@@ -1044,9 +1044,9 @@
     "semantic_hash": ""
   },
   ".opencode/PROGRESS.md": {
-    "mtime": 1797770741.6889217,
-    "seen": 1797779463.152036,
-    "ast_hash": "a8c5bf4dac57049bb520c4f4205de034",
+    "mtime": 1797781864.863675,
+    "seen": 1797782385.351754,
+    "ast_hash": "0f4ab9664143eafb4d4df339fb7c85d2",
     "semantic_hash": ""
   },
   "src/app/actions/stok-bahan.ts": {
@@ -1062,9 +1062,9 @@
     "semantic_hash": ""
   },
   "src/app/dashboard/stok-bahan/page.tsx": {
-    "mtime": 1797519529.5283544,
-    "seen": 1797565145.51344,
-    "ast_hash": "c780012da102b14d764c6dfb20036b47",
+    "mtime": 1797782193.1724224,
+    "seen": 1797782385.351754,
+    "ast_hash": "f57677aae9fa9207acf45ccfd620b232",
     "semantic_hash": ""
   },
   "src/components/dashboard/KasirOrderNotifications.tsx": {
@@ -2871,6 +2871,18 @@
     "mtime": 1797778571.9548295,
     "seen": 1797779463.152036,
     "ast_hash": "a420422dd90308c16dc534cc8307085f",
+    "semantic_hash": ""
+  },
+  "prisma/migrations/20261220000000_tambah_kondimen_struk_speech/migration.sql": {
+    "mtime": 1797780291.1235993,
+    "seen": 1797780886.6971247,
+    "ast_hash": "188b8279682c2b164696471076d5f5f6",
+    "semantic_hash": ""
+  },
+  "prisma/migrations/20261220000001_seed_bahan_menu/migration.sql": {
+    "mtime": 1797780361.6691196,
+    "seen": 1797780886.6971247,
+    "ast_hash": "ba7787c4c129faf9371de1a3fb77a430",
     "semantic_hash": ""
   }
 }

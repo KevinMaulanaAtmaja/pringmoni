@@ -146,6 +146,7 @@ export interface KategoriMenu {
   namaKategori: string
   lokasi: LokasiMenu
   pilihanSuhu?: boolean
+  cetakCopyMinuman?: boolean
 }
 
 export interface Menu {
@@ -370,7 +371,7 @@ export interface BandingData {
 }
 
 // Stok Bahan types
-export type KategoriBahan = 'bahan_utama' | 'bumbu'
+export type KategoriBahan = 'bahan_utama' | 'bumbu' | 'kondimen'
 export type SatuanStok = 'kg' | 'pcs' | 'pack' | 'bungkus'
 export type StatusStok = 'tersedia' | 'menipis' | 'habis'
 export type JenisPerubahanStok = 'restock' | 'penggunaan' | 'koreksi' | 'limbah'
@@ -455,4 +456,14 @@ export interface VoiceRecommendation {
   rekomendasi: RekomendasiMenu[]
   statistik?: StatistikRekomendasi
   tagDipakai?: TagRekomendasi[]
+}
+
+export interface HasilSpeech {
+  id: number
+  transkrip: string
+  sumber: string
+  fitur: string
+  tokenMeja?: string | null
+  panjangKata: number
+  createdAt: Date | string
 }
