@@ -33,7 +33,7 @@ Yang **belum** dilakukan (menunggu persetujuan):
 
 ## 2. Metode Riset
 
-- Membaca dokumen startup: `AGENTS.md`, `.opencode/DESIGN.md`, `.opencode/CONVENTIONS.md`, `.opencode/plan/SKELETON_PLAN.md`.
+- Membaca dokumen startup: `AGENTS.md`, `.opencode/DESIGN.md`, `.opencode/CONVENTIONS.md`.
 - Membaca langsung: `src/components/layout/Sidebar.tsx`, `DashboardClient.tsx`, `Header.tsx`; `src/components/ui/page-skeleton.tsx`, `card.tsx`; `src/components/dashboard/StatGrid.tsx`, `StatCard.tsx`, `menu-tabs.tsx`, `menu-management.tsx` (potongan); page wrapper + client halaman dashboard; seluruh `src/app/dashboard/**/loading.tsx`.
 - Query peran & akses: `src/proxy.ts` (`roleRouteAccess`).
 - Menghitung kolom tabel asli vs skeleton (`<TableHead` count).
@@ -234,7 +234,7 @@ Ditandai dengan lokasi agar mudah dieksekusi.
 2. Tambah `DashboardPageSkeleton` yang meniru header + container standar (setelah Bagian B punya `DashboardPage`), supaya `loading.tsx` semua memakai shell identik.
 3. Samakan `titleClassName` default ke judul halaman (hapus override `text-lg`/`text-xl`). `PageTitle` skeleton memakai `text-2xl font-heading font-bold`.
 4. Perbaiki jumlah kolom tiap `TableSkeleton` sesuai tabel utama asli (menu, meja, users, logging, stok-bahan).
-5. Samakan perilaku skeleton untuk judul dinamis: judul tetap teks (bukan bar) sesuai keputusan `SKELETON_PLAN.md`.
+5. Samakan perilaku skeleton untuk judul dinamis: judul tetap teks (bukan bar) sesuai konvensi skeleton yang sudah diterapkan.
 6. Hapus skeleton inline di `pesanan/page.tsx`, `kasir/page.tsx`, `kasir/pesanan-baru/page.tsx` bila `loading.tsx` sudah menutup; atau ekstrak ke komponen bersama.
 
 ### 6.3 Acceptance criteria (Bagian C)
@@ -398,7 +398,7 @@ Untuk semua perbaikan UI/UX (Bagian B & C) **wajib memakai komponen shadcn yang 
 - **Bukan** redesign total; tidak mengubah alur bisnis, server action, atau schema.
 - Tidak mengubah customer flow di luar ikon kategori.
 - Perubahan warna/layout bisa memengaruhi snapshot visual — lakukan per role & verifikasi bertahap.
-- `SKELETON_PLAN.md` masih mencatat `npm run graph:update` gagal karena executable `graphify`; jika masih terjadi, catat di handoff.
+- `npm run graph:update` wajib dijalankan setelah perubahan; bila gagal, catat di handoff.
 
 ---
 
