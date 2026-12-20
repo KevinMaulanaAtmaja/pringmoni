@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import { useState } from "react"
 import { LogOut } from "lucide-react"
@@ -14,9 +14,11 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
+import { useOptionalGlobalLoading } from "@/components/layout/loading-context"
 
 export function LogoutButton() {
   const [open, setOpen] = useState(false)
+  const loading = useOptionalGlobalLoading()
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -41,7 +43,11 @@ export function LogoutButton() {
           <DialogClose asChild>
             <Button variant="outline">Batal</Button>
           </DialogClose>
-          <form action={logoutAction} className="inline">
+          <form
+            action={logoutAction}
+            className="inline"
+            onSubmit={() => loading?.show("Keluar dari sistem...")}
+          >
             <Button type="submit" variant="destructive">
               Logout
             </Button>

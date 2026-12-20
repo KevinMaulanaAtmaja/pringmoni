@@ -10,6 +10,7 @@ import { createPesanan } from "@/app/actions/pesanan";
 import { validateVoucher } from "@/app/actions/voucher";
 import { ambilKeranjangCheckout, hapusKeranjangCheckout, ambilKodeVoucher } from "@/lib/checkout-storage";
 import { hitungPotonganVoucher } from "@/lib/voucher";
+import { useOptionalGlobalLoading } from "@/components/layout/loading-context";
 
 interface CheckoutData {
   items: { id: number; namaMenu: string; harga: number; jumlah: number; catatan: string | null; varian?: string | null; kategoriId?: number }[];
@@ -36,6 +37,7 @@ export default function CheckoutPage() {
   const router = useRouter();
   const params = useParams();
   const tokenMeja = params.tokenMeja as string;
+  const gLoading = useOptionalGlobalLoading();
 
   const [data, setData] = useState<CheckoutData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -109,6 +111,7 @@ export default function CheckoutPage() {
 
     setSubmitting(true);
     setSubmitError(null);
+    gLoading?.show("Membuat pesanan...");
 
     const items = data.items.map((item) => ({
       menuId: item.id,
@@ -129,12 +132,14 @@ export default function CheckoutPage() {
       if (result && 'error' in result) {
         setSubmitError(result.error ?? "Gagal membuat pesanan. Silakan coba lagi.");
         setSubmitting(false);
+        gLoading?.hide();
         return;
       }
 
       if (!result?.orderId) {
         setSubmitError("Gagal membuat pesanan. Silakan coba lagi.");
         setSubmitting(false);
+        gLoading?.hide();
         return;
       }
 
@@ -149,6 +154,7 @@ export default function CheckoutPage() {
     } catch {
       setSubmitError("Terjadi kesalahan. Silakan coba lagi.");
       setSubmitting(false);
+      gLoading?.hide();
     }
   };
 

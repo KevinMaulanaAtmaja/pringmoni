@@ -105,6 +105,7 @@ function labelStatus(statusPesanan: string) {
   if (statusPesanan === "menunggu") return "Menunggu diproses"
   if (statusPesanan === "selesai") return "Selesai"
   if (statusPesanan === "dibatalkan") return "Dibatalkan"
+  if (statusPesanan === "refund_pending") return "Menunggu persetujuan refund"
   if (statusPesanan === "refund") return "Refund"
   return statusPesanan
 }

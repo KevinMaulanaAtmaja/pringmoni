@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { ExternalLink, ImageIcon, Loader2 } from "lucide-react"
 import { getRefundInfo, type RefundInfo } from "@/app/actions/refund"
+import { REFUND_PENDING_PREFIX, REFUND_REJECTED_PREFIX } from "@/lib/refund"
 
 function formatRupiah(value: number) {
   return new Intl.NumberFormat("id-ID", {
@@ -30,6 +31,20 @@ function formatTanggal(value: Date | string | null) {
   })
 }
 
+function labelStatusRefund(status: RefundInfo["statusRefund"]) {
+  if (status === "pending") return "Menunggu persetujuan owner"
+  if (status === "approved") return "Refund disetujui"
+  if (status === "rejected") return "Refund ditolak"
+  return "-"
+}
+
+function bersihkanCatatan(catatan: string | null, status: RefundInfo["statusRefund"]) {
+  if (!catatan) return "-"
+  if (status === "pending") return catatan.slice(REFUND_PENDING_PREFIX.length) || catatan
+  if (status === "rejected") return catatan.slice(REFUND_REJECTED_PREFIX.length) || catatan
+  return catatan
+}
+
 export function RefundDetailDialog({
   open,
   onOpenChange,
@@ -43,21 +58,26 @@ export function RefundDetailDialog({
 }) {
   const [error, setError] = useState<string | null>(null)
   const [info, setInfo] = useState<RefundInfo | null>(null)
-  const loading = !info && !error
+  const [loading, setLoading] = useState(false)
 
   const handleOpenChange = (next: boolean) => {
     if (!next) {
       setInfo(null)
       setError(null)
+      setLoading(false)
     }
     onOpenChange(next)
   }
 
   useEffect(() => {
     if (!open || !pesananId) return
-
     let cancelled = false
-
+    Promise.resolve().then(() => {
+      if (cancelled) return
+      setLoading(true)
+      setError(null)
+      setInfo(null)
+    })
     getRefundInfo(pesananId)
       .then((res) => {
         if (cancelled) return
@@ -70,6 +90,9 @@ export function RefundDetailDialog({
       .catch(() => {
         if (cancelled) return
         setError("Gagal memuat data refund")
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
       })
 
     return () => {
@@ -89,60 +112,64 @@ export function RefundDetailDialog({
         </DialogHeader>
 
         {loading ? (
-          <div className="flex items-center justify-center gap-2 py-10 text-sm text-gray-500">
+          <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
             <Loader2 className="w-4 h-4 animate-spin" />
             Memuat data refund...
           </div>
         ) : error ? (
-          <div className="flex items-start gap-2 rounded-md bg-red-50 border border-red-200 p-3 text-sm text-red-700">
+          <div className="flex items-start gap-2 rounded-md bg-destructive/10 border border-destructive/20 p-3 text-sm text-destructive">
             <ImageIcon className="w-4 h-4 mt-0.5 shrink-0" />
             {error}
           </div>
         ) : info ? (
           <div className="space-y-4 py-1">
-            <div className="rounded-md border bg-gray-50 p-3 space-y-2 text-sm">
+            <div className="rounded-md border bg-muted/40 p-3 space-y-2 text-sm">
               <div className="flex items-center justify-between">
-                <span className="text-gray-500">Total Refund</span>
+                <span className="text-muted-foreground">Total Refund</span>
                 <span className="font-bold">{formatRupiah(info.totalHarga)}</span>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-gray-500">Status</span>
-                <div className="flex items-center gap-1.5">
-                  <Badge variant="outline" className="bg-purple-100 text-purple-800 border-purple-300 text-xs">
-                    {info.statusPembayaran}
-                  </Badge>
-                  <Badge variant="outline" className="text-xs">
-                    {info.statusPesanan}
-                  </Badge>
-                </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">Status Refund</span>
+                <Badge
+                  variant="outline"
+                  className={
+                    info.statusRefund === "approved"
+                      ? "border-amber-600/30 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                      : info.statusRefund === "pending"
+                        ? "border-amber-600/30 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                        : "border-destructive/30 bg-destructive/10 text-destructive"
+                  }
+                >
+                  {labelStatusRefund(info.statusRefund)}
+                </Badge>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-gray-500">Metode</span>
+                <span className="text-muted-foreground">Metode</span>
                 <span className="font-medium">{info.metodePembayaran || "-"}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-gray-500">Diproses oleh</span>
+                <span className="text-muted-foreground">Diproses oleh</span>
                 <span className="font-medium">{info.refundedByUsername || "-"}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-gray-500">Waktu Refund</span>
+                <span className="text-muted-foreground">Waktu keputusan</span>
                 <span className="font-medium">{formatTanggal(info.refundedAt)}</span>
               </div>
             </div>
 
             <div>
-              <p className="text-xs font-medium text-gray-500 mb-1">Catatan Refund</p>
+              <p className="text-xs font-medium text-muted-foreground mb-1">Catatan Refund</p>
               <p className="text-sm rounded-md border p-3 whitespace-pre-wrap">
-                {info.refundCatatan || "-"}
+                {bersihkanCatatan(info.refundCatatan, info.statusRefund)}
               </p>
             </div>
 
             <div>
-              <p className="text-xs font-medium text-gray-500 mb-1">
+              <p className="text-xs font-medium text-muted-foreground mb-1">
                 Bukti Foto ({info.bukti.length})
               </p>
               {info.bukti.length === 0 ? (
-                <p className="text-sm text-gray-400 rounded-md border border-dashed p-4 text-center">
+                <p className="text-sm text-muted-foreground rounded-md border border-dashed p-4 text-center">
                   Tidak ada bukti foto
                 </p>
               ) : (

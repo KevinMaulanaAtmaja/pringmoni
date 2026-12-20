@@ -40,7 +40,8 @@ import { useNotification } from "@/hooks/use-notification"
 import { useOrdersRealtime } from "@/hooks/use-orders-realtime"
 import { StaggerGroup } from "@/components/motion/stagger-group"
 import { RefundDialog } from "@/components/pesanan/refund-dialog"
-import { REFUND_LIMIT_DAYS, isRefundWithinLimit } from "@/lib/refund"
+import { RefundApprovalCard } from "@/components/pesanan/refund-approval-card"
+import { isRefundPending, isRefundWithinLimit } from "@/lib/refund"
 import { useSession } from "next-auth/react"
 import { DashboardPage, DashboardPageHeader } from "@/components/ui/dashboard-page"
 
@@ -68,6 +69,8 @@ interface PesananItem {
   tipeMeja: string
   status: string
   statusBayar: string
+  refundCatatan?: string | null
+  refundedAt?: string | null
   metodePembayaran?: string | null
   total: number
   items: number
@@ -115,11 +118,13 @@ export default function PesananPage() {
   const { data: session } = useSession()
   const rawRole = ((session?.user?.role as string) || userRole || 'kasir').toLowerCase()
   const role = rawRole === 'kasir' ? 'cashier' : rawRole
+  const refundPending = (p: PesananItem) => isRefundPending(p.refundCatatan, p.refundedAt)
   const refundEligible = (p: PesananItem) =>
     role === 'cashier' &&
     p.statusBayar === 'berhasil' &&
     p.status !== 'dibatalkan' &&
-    p.status !== 'refund'
+    p.status !== 'refund' &&
+    !refundPending(p)
   const canRefund = (p: PesananItem) =>
     refundEligible(p) && isRefundWithinLimit(p.waktu)
   const router = useRouter()
@@ -443,6 +448,9 @@ export default function PesananPage() {
   return (
     <DashboardPage>
       <DashboardPageHeader title="Kelola Pesanan" description="Pantau dan proses pesanan masuk." />
+      {role === "owner" && (
+        <RefundApprovalCard onChanged={() => { void (async () => { const r = await getPesananForDashboard(); if (Array.isArray(r)) setPesanan(r as PesananItem[]) })() }} />
+      )}
       {/* Tabs & Filter */}
       <div className="flex flex-wrap gap-3 items-center justify-between">
         <div className="flex gap-3">
@@ -571,8 +579,8 @@ export default function PesananPage() {
                     {Date.now() - new Date(p.updatedAt).getTime() < 60000 && p.statusBayar === 'berhasil' && (
                       <Badge className="bg-primary text-primary-foreground text-[10px] px-1.5 py-0">Baru Dibayar</Badge>
                     )}
-                    <Badge className={`${p.statusBayar === 'berhasil' && p.status === 'menunggu' ? 'bg-orange-100 text-orange-800 border-orange-300' : statusBayarColors[p.statusBayar]} text-[11px] px-2 py-0.5`}>
-                      {p.statusBayar === 'menunggu' ? 'Belum Bayar' : p.statusBayar === 'berhasil' && p.status === 'menunggu' ? 'Menunggu Konfirmasi' : p.statusBayar === 'berhasil' ? 'Lunas' : p.statusBayar === 'refund' ? 'Refund' : 'Dibatalkan'}
+                    <Badge className={`${refundPending(p) ? 'bg-amber-100 text-amber-800 border-amber-300' : p.statusBayar === 'berhasil' && p.status === 'menunggu' ? 'bg-orange-100 text-orange-800 border-orange-300' : statusBayarColors[p.statusBayar]} text-[11px] px-2 py-0.5`}>
+                      {refundPending(p) ? 'Refund Menunggu' : p.statusBayar === 'menunggu' ? 'Belum Bayar' : p.statusBayar === 'berhasil' && p.status === 'menunggu' ? 'Menunggu Konfirmasi' : p.statusBayar === 'berhasil' ? 'Lunas' : p.statusBayar === 'refund' ? 'Refund' : 'Dibatalkan'}
                     </Badge>
                   </div>
                 </div>
@@ -626,13 +634,11 @@ export default function PesananPage() {
                   <Button variant="outline" size="sm" onClick={() => openDetailModal(p.id)} className="h-8 flex-1 text-xs">
                     <Eye className="w-3.5 h-3.5 mr-1" /> Detail
                   </Button>
-                  {refundEligible(p) && (
+                  {canRefund(p) && (
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => setRefundTarget(p)}
-                      disabled={!canRefund(p)}
-                      title={!canRefund(p) ? `Refund hanya dapat dilakukan maksimal ${REFUND_LIMIT_DAYS} hari setelah pemesanan` : undefined}
                       className="h-8 flex-1 text-xs"
                     >
                       <Undo2 className="w-3.5 h-3.5 mr-1" /> Refund
@@ -740,10 +746,12 @@ export default function PesananPage() {
                       <TableCell className="font-medium text-xs">#{p.id}</TableCell>
                       <TableCell className="text-xs">{p.meja}</TableCell>
                       <TableCell>
-                        <Badge className={`${statusColors[p.status]} text-xs`}>
-                          {p.status === 'menunggu' ? 'Menunggu' : 
+                        <Badge className={`${refundPending(p) ? 'bg-amber-100 text-amber-800 border-amber-300' : statusColors[p.status]} text-xs`}>
+                          {refundPending(p) ? 'Refund Menunggu' :
+                           p.status === 'menunggu' ? 'Menunggu' : 
                            p.status === 'diproses' ? 'Diproses' :
-                           p.status === 'selesai' ? 'Selesai' : 'Dibatalkan'}
+                           p.status === 'selesai' ? 'Selesai' :
+                           p.status === 'refund' ? 'Refund' : 'Dibatalkan'}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-sm hidden md:table-cell">{p.namaPelanggan || '-'}</TableCell>
@@ -766,13 +774,12 @@ export default function PesananPage() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center gap-1 justify-end">
-                          {refundEligible(p) && (
+                          {canRefund(p) && (
                             <Button
                               variant="outline"
                               size="sm"
                               onClick={() => setRefundTarget(p)}
-                              disabled={!canRefund(p)}
-                              title={!canRefund(p) ? `Refund hanya dapat dilakukan maksimal ${REFUND_LIMIT_DAYS} hari setelah pemesanan` : undefined}
+                              title="Ajukan refund ke owner"
                             >
                               <Undo2 className="w-3.5 h-3.5" />
                               <span className="hidden lg:inline">Refund</span>

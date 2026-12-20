@@ -934,3 +934,14 @@ pm run graph:update: dijalankan setelah perubahan kode.
 
 
 
+
+## 2026-12-20 - WIP common: refund approval owner + loading/meja
+- Restore stash WIP common (refund pending owner, notif refund, global loading, custom token meja, pindah-meja/customer flow, proxy). Tambah RefundApprovalCard + context/loading provider yang sebelumnya untracked.
+- Fix blocking: GlobalLoadingProvider tidak lagi pakai useSearchParams (hindari kebutuhan Suspense/prerender issue); keputusan refund owner dibuat atomik (updateMany guard pending) agar tidak double-process; card refund menampilkan error load.
+- Auth/akses dicek: aksi refund owner/kasir pakai guard role; notif refund tetap untuk role owner/cashier sesuai KIND_PER_ROLE.
+- Verifikasi: 
+pm run graph:update OK; 
+px tsc --noEmit bersih; 
+pm run lint -- --quiet 0 error (46 warning lama); 
+pm run build sukses saat dev server mati; .next dibersihkan.
+- Belum: smoke visual manual (butuh dev server user) untuk flow refund pending->approve/reject, notifikasi owner, loading overlay, dan custom token meja.

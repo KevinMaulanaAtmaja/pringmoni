@@ -24,6 +24,11 @@ const PESANAN: Record<string, StatusBadge> = {
     variant: "outline",
     className: "border-amber-600/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
   },
+  refund_pending: {
+    label: "Refund Menunggu",
+    variant: "outline",
+    className: "border-amber-600/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
+  },
 }
 
 const PEMBAYARAN: Record<string, StatusBadge> = {
@@ -36,6 +41,11 @@ const PEMBAYARAN: Record<string, StatusBadge> = {
   dibatalkan: { label: "Dibatalkan", variant: "destructive" },
   refund: {
     label: "Refund",
+    variant: "outline",
+    className: "border-amber-600/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
+  },
+  refund_pending: {
+    label: "Refund Menunggu",
     variant: "outline",
     className: "border-amber-600/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
   },

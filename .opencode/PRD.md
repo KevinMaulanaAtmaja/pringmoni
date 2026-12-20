@@ -130,7 +130,7 @@
 | PBI | Deskripsi | Status |
 |-----|----------|--------|
 | PBI-7.1 | Reservasi pesanan (offline) | Done |
-| PBI-7.2 | Ganti meja (pindah pesanan antar meja) | Todo |
+| PBI-7.2 | Ganti meja (pindah pesanan antar meja) | Done |
 | PBI-7.3 | Pergantian shift kasir | Done |
 | PBI-7.4 | Auto-kosongkan meja + pesanan (pesanan selesai / pesanan lama dibayar) | Done |
 | PBI-7.5 | Refund + bukti foto | Done |
@@ -157,7 +157,7 @@
 >
 > Halaman reservasi customer juga menyediakan: tombol **Unduh QRIS** pada langkah bayar DP (menyimpan gambar QRIS statis ke perangkat), opsi **Meja Bebas** yang bisa dipilih (sistem otomatis memilih meja kosong paling pas, termasuk meja Tanpa QR; grup yang lebih besar dari kapasitas satu meja tetap bisa — resto menggabungkan meja, dan server melewati cek kapasitas untuk mode ini), serta pratinjau keranjang pre-order berupa **panel melayang di kanan** pada desktop (maks 5 item + tombol lihat menu lain, tiap item bisa ditambah/dikurangi langsung) dan sheet bawah pada mobile (maks 5 item + tombol lihat menu lain).
 >
-> Catatan PBI-7.5: Refund hanya untuk CASHIER, wajib minimal 1 bukti foto, dan dibatasi maksimal **3 hari sejak pesanan dibuat** (`createdAt`). Tombol refund tersedia di halaman Pesanan (Pesanan Aktif & Riwayat); untuk pesanan yang lewat 3 hari tombol tetap tampil tetapi disabled. Di halaman Kasir, refund hanya dapat diakses dari detail pesanan aktif, bukan dari tabel Riwayat. Tab Pesanan Aktif hanya menampilkan pesanan 24 jam terakhir.
+> Catatan PBI-7.5: Kasir mengajukan refund (wajib minimal 1 bukti foto, batas **3 hari sejak `createdAt`**). Pengajuan ditandai `pending` (`[PENDING]` pada `pesanan.refundCatatan`, `refundedAt = null`) dan **menunggu persetujuan owner**. Setelah disetujui, status menjadi `refund` & dana dianggap dikembalikan; jika ditolak, catatan disimpan `[DITOLAK]` dan status pembayaran tetap lunas. Di halaman Pesanan (Pesanan Aktif & Riwayat), tombol refund hanya muncul untuk pesanan `berhasil`, bukan pending, dan dibatasi 3 hari; di halaman Kasir, refund hanya dapat diakses dari detail pesanan aktif, bukan dari tabel Riwayat. Tab Pesanan Aktif hanya menampilkan pesanan 24 jam terakhir. Sumber: `src/app/actions/refund.ts`, `src/lib/refund.ts`, `src/components/pesanan/refund-approval-card.tsx`.
 >
 > Catatan PBI-7.4: Meja otomatis dikosongkan saat pesanan selesai, dibatalkan, atau pesanan kedaluwarsa (tidak dibayar 60 menit). Selain itu tersedia tombol "Kosongkan Meja" manual untuk OWNER, CASHIER, dan WAITER (pesanan yang belum dibayar ikut dibatalkan). Ditambah lagi, saat lewat tengah malam (00:00) sisa pesanan aktif yang belum dibayar ikut dibatalkan otomatis oleh `getNotifikasiTerlambat()` — lihat PBI-8.4.
 >

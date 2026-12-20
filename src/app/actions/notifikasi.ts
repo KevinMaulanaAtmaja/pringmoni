@@ -218,7 +218,11 @@ export async function getNotifikasiDashboard(): Promise<{
         where: {
           deletedAt: null,
           createdAt: { gte: hariIni },
-          OR: [{ statusPesanan: "refund" }, { statusPembayaran: "refund" }],
+          OR: [
+            { statusPesanan: "refund" },
+            { statusPembayaran: "refund" },
+            { refundCatatan: { startsWith: "[PENDING] " }, refundedAt: null },
+          ],
         },
         select: {
           id: true,
@@ -228,6 +232,8 @@ export async function getNotifikasiDashboard(): Promise<{
           statusPesanan: true,
           statusPembayaran: true,
           totalHarga: true,
+          refundCatatan: true,
+          refundedAt: true,
           detailPesanan: { select: { jumlah: true } },
         },
         orderBy: { createdAt: "asc" },
@@ -290,7 +296,7 @@ export async function getNotifikasiDashboard(): Promise<{
     if (kinds.includes("refund")) {
       for (const p of refund) {
         if (p.createdAt < hariIni) continue
-
+        const pending = Boolean(p.refundCatatan?.startsWith("[PENDING] ")) && !p.refundedAt
         items.push({
           id: `refund-${p.id}`,
           kind: "refund",
@@ -302,7 +308,7 @@ export async function getNotifikasiDashboard(): Promise<{
           pesananId: p.id,
           nomorMeja: mejaMap.get(p.mejaId) ?? `#${p.mejaId}`,
           namaPelanggan: p.namaPelanggan,
-          statusPesanan: p.statusPesanan,
+          statusPesanan: pending ? "refund_pending" : p.statusPesanan,
           statusPembayaran: p.statusPembayaran,
           totalHarga: Number(p.totalHarga),
           jumlahItem: p.detailPesanan.reduce((s, d) => s + d.jumlah, 0),

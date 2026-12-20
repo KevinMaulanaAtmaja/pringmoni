@@ -61,6 +61,7 @@ export default function MejaPage() {
   const [nextNomorMeja, setNextNomorMeja] = useState<string>("")
   const [kapasitas, setKapasitas] = useState<string>("")
   const [tipeMejaId, setTipeMejaId] = useState<string>("")
+  const [tokenMejaInput, setTokenMejaInput] = useState<string>("")
   const [tipeMejas, setTipes] = useState<TipeMeja[]>([])
   const [error, setError] = useState<string | null>(null)
 
@@ -165,11 +166,13 @@ export default function MejaPage() {
       setNextNomorMeja(meja.nomorMeja)
       setKapasitas(meja.kapasitas.toString())
       setTipeMejaId(meja.tipeMejaId ? String(meja.tipeMejaId) : "")
+      setTokenMejaInput(meja.tokenMeja || "")
     } else {
       setEditingMeja(null)
       setNextNomorMeja("")
       setKapasitas("")
       setTipeMejaId("")
+      setTokenMejaInput("")
     }
     setIsOpen(true)
   }
@@ -238,6 +241,8 @@ export default function MejaPage() {
         formData.set("kapasitas", kapasitas)
         formData.set("tipeMejaId", tipeMejaId)
 
+        if (tokenMejaInput.trim()) formData.set("tokenMeja", tokenMejaInput.trim().toUpperCase())
+
         if (editingMeja) {
           const result = await updateMeja(editingMeja.id, formData)
           if ('error' in result && result.error) {
@@ -245,7 +250,7 @@ export default function MejaPage() {
             return
           }
         } else {
-          const result = await createMeja(null, formData)
+          const result = await createMeja(formData)
           if ('error' in result && result.error) {
             alert(result.error)
             return
@@ -255,6 +260,7 @@ export default function MejaPage() {
         setNextNomorMeja("")
         setKapasitas("")
         setTipeMejaId("")
+        setTokenMejaInput("")
         setEditingMeja(null)
         setIsOpen(false)
         loadData()
@@ -328,23 +334,65 @@ export default function MejaPage() {
 
     const img = new Image()
     img.onload = () => {
-      canvas.width = img.width
-      canvas.height = img.height + 30
+      const W = 900
+      const H = 1260
+      canvas.width = W
+      canvas.height = H
       ctx.fillStyle = '#ffffff'
-      ctx.fillRect(0, 0, canvas.width, canvas.height)
-      ctx.drawImage(img, 0, 0)
+      ctx.fillRect(0, 0, W, H)
 
-      ctx.fillStyle = '#000000'
-      ctx.font = 'bold 14px Arial'
+      ctx.fillStyle = '#047857'
+      ctx.font = '700 34px Arial'
       ctx.textAlign = 'center'
-      ctx.fillText(meja.nomorMeja, canvas.width / 2, canvas.height - 10)
+      ctx.fillText('PRINGMONI', W / 2, 110)
+      ctx.fillStyle = '#6b7280'
+      ctx.font = '400 24px Arial'
+      ctx.fillText('Restoran Pringsewu', W / 2, 148)
+
+      ctx.strokeStyle = '#d1d5db'
+      ctx.setLineDash([8, 8])
+      ctx.beginPath(); ctx.moveTo(90, 185); ctx.lineTo(W - 90, 185); ctx.stroke()
+      ctx.setLineDash([])
+
+      ctx.fillStyle = '#6b7280'
+      ctx.font = '600 24px Arial'
+      ctx.fillText('MEJA', W / 2, 250)
+      ctx.fillStyle = '#111827'
+      ctx.font = '700 96px Arial'
+      ctx.fillText(meja.nomorMeja, W / 2, 350)
+
+      const qrSize = 560
+      const qrX = (W - qrSize) / 2
+      const qrY = 410
+      ctx.fillStyle = '#ffffff'
+      ctx.strokeStyle = '#e5e7eb'
+      ctx.lineWidth = 3
+      ctx.strokeRect(qrX - 18, qrY - 18, qrSize + 36, qrSize + 36)
+      ctx.drawImage(img, qrX, qrY, qrSize, qrSize)
+
+      ctx.fillStyle = '#111827'
+      ctx.font = '700 36px Arial'
+      ctx.fillText('Scan untuk lihat menu & pesan', W / 2, 1065)
+      ctx.fillStyle = '#6b7280'
+      ctx.font = '400 24px Arial'
+      ctx.fillText('Tanpa login - pesanan langsung ke meja ini', W / 2, 1110)
+
+      ctx.strokeStyle = '#d1d5db'
+      ctx.setLineDash([8, 8])
+      ctx.beginPath(); ctx.moveTo(90, 1145); ctx.lineTo(W - 90, 1145); ctx.stroke()
+      ctx.setLineDash([])
+
+      const info = `${meja.namaTipe || meja.tipeMeja || '-'}  |  ${meja.kapasitas} orang`
+      ctx.fillStyle = '#6b7280'
+      ctx.font = '400 24px Arial'
+      ctx.fillText(info, W / 2, 1195)
 
       const link = document.createElement('a')
-      link.download = `QR-${meja.nomorMeja}.png`
+      link.download = `QR-Meja-${meja.nomorMeja}.png`
       link.href = canvas.toDataURL('image/png')
       link.click()
     }
-    img.src = 'data:image/svg+xml;base64,' + btoa(svgData)
+    img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)))
   }
 
   if (error) return <div className="p-8 text-center text-red-500">{error}</div>
@@ -573,27 +621,28 @@ export default function MejaPage() {
 
             <p className="mt-4 font-heading text-sm font-semibold">Scan untuk lihat menu & pesan</p>
             <p className="mt-1 text-[11px] text-muted-foreground">
-              Tidak perlu login — pesanan langsung dikirim ke meja ini.
+              Tidak perlu login. Pesanan langsung masuk ke meja ini.
             </p>
 
             <div className="mt-4 flex items-center justify-center gap-2 border-t border-dashed border-border pt-3 text-[11px] text-muted-foreground">
               <span>{selectedMeja?.namaTipe || selectedMeja?.tipeMeja || "-"}</span>
-              <span aria-hidden="true">·</span>
+              <span aria-hidden="true">•</span>
               <span>{selectedMeja?.kapasitas} orang</span>
             </div>
           </div>
 
           {selectedMeja?.tokenMeja && (
-            <p className="qr-no-print -mt-2 text-center text-[10px] text-muted-foreground">
-              Token: <span className="font-mono">{selectedMeja.tokenMeja}</span>
-            </p>
+            <div className="qr-no-print -mt-1 rounded-lg bg-muted/60 px-3 py-2 text-[10px] text-muted-foreground space-y-1">
+              <p className="text-center">Token: <span className="font-mono">{selectedMeja.tokenMeja}</span></p>
+              <p className="text-center">Cetak A6, laminating, lalu tempel dengan double tape removable/selotip sudut (atau holder akrilik) agar meja tidak rusak.</p>
+            </div>
           )}
 
           {selectedMeja?.reservasiAktif ? (
             <div className="qr-no-print text-xs bg-amber-50 border border-amber-200 rounded px-3 py-2 text-amber-800 text-left">
               <p className="font-semibold">Reservasi aktif: {selectedMeja.reservasiAktif.kodeReservasi}</p>
               <p>
-                {selectedMeja.reservasiAktif.namaPelanggan} — {selectedMeja.reservasiAktif.jumlahOrang} orang
+                {selectedMeja.reservasiAktif.namaPelanggan} - {selectedMeja.reservasiAktif.jumlahOrang} orang
               </p>
               <p>Kedatangan: {new Date(selectedMeja.reservasiAktif.waktuKedatangan).toLocaleString("id-ID")}</p>
             </div>
@@ -662,16 +711,34 @@ export default function MejaPage() {
                 />
               </div>
 
+              <div className="grid gap-1">
+                <Label htmlFor="tokenMeja" className="text-xs">Token URL (opsional)</Label>
+                <Input
+                  id="tokenMeja"
+                  value={tokenMejaInput}
+                  onChange={(e) => setTokenMejaInput(e.target.value.toUpperCase())}
+                  placeholder="Contoh: MEJABEBAS"
+                  className="h-7 text-xs font-mono"
+                  maxLength={24}
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  {editingMeja
+                    ? "Bisa diganti, misal 4E72328 -> MEJABEBAS. QR lama berhenti berfungsi. Pakai huruf/angka/tanda hubung (4-24)."
+                    : "Kosongkan untuk token otomatis. Pakai huruf/angka/tanda hubung (4-24)."}
+                </p>
+              </div>
+
               {editingMeja && (
-                <div className="bg-amber-50 border border-amber-200 rounded-lg p-2.5 text-xs text-amber-700">
-                  Nomor meja tidak berubah saat tipe diubah. Tipe hanya menentukan prefix nomor untuk meja baru.
+                <div className="bg-amber-50 border border-amber-200 rounded-lg p-2.5 text-xs text-amber-700 space-y-1">
+                  <p>Nomor meja tidak berubah saat tipe diubah. Tipe hanya menentukan prefix nomor untuk meja baru.</p>
+                  <p>Token saat ini: <span className="font-mono font-medium">{editingMeja.tokenMeja || "-"}</span>.</p>
                 </div>
               )}
 
               {!editingMeja && (
                 <div className="bg-blue-50 border border-blue-200 rounded-lg p-2.5 text-xs text-blue-700">
                   <p className="font-medium">Info</p>
-                  <p>Token & QR Code akan dibuat otomatis saat meja disimpan.</p>
+                  <p>QR Code dibuat dari token. Token custom berguna untuk link meja bebas yang mudah diingat.</p>
                 </div>
               )}
             </div>
@@ -684,6 +751,7 @@ export default function MejaPage() {
                   setNextNomorMeja("")
                   setKapasitas("")
                   setTipeMejaId("")
+                  setTokenMejaInput("")
                   setEditingMeja(null)
                 }}
               >
@@ -790,7 +858,7 @@ export default function MejaPage() {
                       }))
                     }}
                   />
-                  Meja QR — 1 meja 1 rombongan
+                  Meja QR - 1 meja 1 rombongan
                 </label>
                 <label className="flex items-center gap-2 text-xs">
                   <Checkbox
@@ -800,7 +868,7 @@ export default function MejaPage() {
                       setTipeForm((prev) => ({ ...prev, modeBebas: true, khususSatuCustomer: false }))
                     }}
                   />
-                  Meja Bebas — meja tanpa QR
+                  Meja Bebas - meja tanpa QR (multi-customer)
                 </label>
                 <p className="text-[11px] text-muted-foreground">
                   Sistem yang memilihkan meja kosong. Cukup 1 tipe Bebas.
@@ -921,3 +989,4 @@ export default function MejaPage() {
     </DashboardPage>
   )
 }
+

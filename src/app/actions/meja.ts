@@ -147,7 +147,11 @@ async function validasiTipeMeja(
   return tipe.id
 }
 
-export async function createMeja(prevState: { error?: string; success?: boolean } | null, formData: FormData) {
+export async function createMeja(
+  prevStateOrFormData: { error?: string; success?: boolean } | null | FormData,
+  formDataMaybe?: FormData
+) {
+  const formData = formDataMaybe ?? (prevStateOrFormData as FormData)
   const session = await auth()
   if (!session?.user || session.user.role !== 'owner') {
     return { error: "Unauthorized" }
@@ -173,16 +177,29 @@ export async function createMeja(prevState: { error?: string; success?: boolean 
     return { error: "Nomor meja sudah ada" }
   }
 
-  // Generate unique token
+  const customTokenRaw = formData.get("tokenMeja")
+  const customToken = typeof customTokenRaw === "string" ? customTokenRaw.trim().toUpperCase() : ""
+  if (customToken && !/^[A-Z0-9-]{4,24}$/.test(customToken)) {
+    return { error: "Token meja harus 4-24 karakter (huruf/angka/tanda hubung)" }
+  }
+
   let token: string
-  let tokenExists: boolean
-  do {
-    token = crypto.randomUUID().substring(0, 8).toUpperCase()
+  if (customToken) {
     const existing = await prisma.$queryRaw<Array<{ id: number }>>`
-      SELECT id FROM meja WHERE token_meja = ${token}
+      SELECT id FROM meja WHERE token_meja = ${customToken}
     `
-    tokenExists = existing.length > 0
-  } while (tokenExists)
+    if (existing.length > 0) return { error: "Token meja sudah dipakai, gunakan token lain" }
+    token = customToken
+  } else {
+    let tokenExists: boolean
+    do {
+      token = crypto.randomUUID().substring(0, 8).toUpperCase()
+      const existing = await prisma.$queryRaw<Array<{ id: number }>>`
+        SELECT id FROM meja WHERE token_meja = ${token}
+      `
+      tokenExists = existing.length > 0
+    } while (tokenExists)
+  }
 
   await prisma.$executeRaw`
     INSERT INTO meja (nomor_meja, kapasitas, token_meja, status_meja, tipe_meja_id)
@@ -211,9 +228,29 @@ export async function updateMeja(id: number, formData: FormData) {
     return { error: tipeMejaId.error }
   }
 
+  const customTokenRaw = formData.get("tokenMeja")
+  const customToken = typeof customTokenRaw === "string" ? customTokenRaw.trim().toUpperCase() : ""
+  if (customToken && !/^[A-Z0-9-]{4,24}$/.test(customToken)) {
+    return { error: "Token meja harus 4-24 karakter (huruf/angka/tanda hubung)" }
+  }
+
+  const mejaSaatIni = await prisma.$queryRaw<Array<{ token_meja: string }>>`
+    SELECT token_meja FROM meja WHERE id = ${id} AND deleted_at IS NULL
+  `
+  if (mejaSaatIni.length === 0) return { error: "Meja tidak ditemukan" }
+
+  let token = mejaSaatIni[0].token_meja
+  if (customToken && customToken !== token) {
+    const duplikat = await prisma.$queryRaw<Array<{ id: number }>>`
+      SELECT id FROM meja WHERE token_meja = ${customToken} AND id <> ${id}
+    `
+    if (duplikat.length > 0) return { error: "Token meja sudah dipakai, gunakan token lain" }
+    token = customToken
+  }
+
   await prisma.$executeRaw`
     UPDATE meja 
-    SET kapasitas = ${kapasitas}, tipe_meja_id = ${tipeMejaId}
+    SET kapasitas = ${kapasitas}, tipe_meja_id = ${tipeMejaId}, token_meja = ${token}
     WHERE id = ${id}
   `
 
