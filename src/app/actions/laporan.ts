@@ -107,6 +107,13 @@ export async function getLaporanPendapatan(
       },
     }
   }
+  return queryLaporanPendapatan(periode, dateStr)
+}
+
+async function queryLaporanPendapatan(
+  periode: string,
+  dateStr: string
+) {
 
   const { startDate, endDate, label } = getDateRange(periode, dateStr)
 
@@ -171,6 +178,13 @@ export async function getLaporanMenuTerlaris(
   if (!session?.user || session.user.role !== "owner") {
     return { menus: [] }
   }
+  return queryLaporanMenuTerlaris(periode, dateStr)
+}
+
+async function queryLaporanMenuTerlaris(
+  periode: string,
+  dateStr: string
+): Promise<{ menus: MenuTerlaris[] }> {
 
   const { startDate, endDate } = getDateRange(periode, dateStr)
 
@@ -233,6 +247,13 @@ export async function getLaporanKasir(
       laporanKasir: { periode, label: "", daftarKasir: [] },
     }
   }
+  return queryLaporanKasir(periode, dateStr)
+}
+
+async function queryLaporanKasir(
+  periode: string,
+  dateStr: string
+) {
 
   const { startDate, endDate, label } = getDateRange(periode, dateStr)
 
@@ -353,6 +374,13 @@ export async function getGrafikPendapatan(
   if (!session?.user || session.user.role !== "owner") {
     return { grafik: [] }
   }
+  return queryGrafikPendapatan(periode, dateStr)
+}
+
+async function queryGrafikPendapatan(
+  periode: string,
+  dateStr: string
+): Promise<{ grafik: GrafikPoint[] }> {
 
   const { startDate, endDate } = getDateRange(periode, dateStr)
 
@@ -412,6 +440,13 @@ export async function getPerbandingan(
   if (!session?.user || session.user.role !== "owner") {
     return { perbandingan: null }
   }
+  return queryPerbandingan(periode, dateStr)
+}
+
+async function queryPerbandingan(
+  periode: string,
+  dateStr: string
+): Promise<{ perbandingan: PerbandinganData | null }> {
 
   const { startDate, endDate, label } = getDateRange(periode, dateStr)
   const prev = getPreviousDateRange(periode, dateStr)
@@ -491,6 +526,13 @@ export async function getLaporanKategori(
   if (!session?.user || session.user.role !== "owner") {
     return { kategori: [] }
   }
+  return queryLaporanKategori(periode, dateStr)
+}
+
+async function queryLaporanKategori(
+  periode: string,
+  dateStr: string
+): Promise<{ kategori: KategoriAnalisis[] }> {
 
   const { startDate, endDate } = getDateRange(periode, dateStr)
 
@@ -539,6 +581,13 @@ export async function getAnalisisTambahan(
   if (!session?.user || session.user.role !== "owner") {
     return { analisis: { cancelRate: 0, totalBatal: 0, totalPesanan: 0, rataItemPerPesanan: 0 } }
   }
+  return queryAnalisisTambahan(periode, dateStr)
+}
+
+async function queryAnalisisTambahan(
+  periode: string,
+  dateStr: string
+): Promise<{ analisis: AnalisisTambahan }> {
 
   const { startDate, endDate } = getDateRange(periode, dateStr)
 
@@ -603,13 +652,13 @@ export async function getLaporanAll(
 
 async function ambilLaporanAll(periode: string, dateStr: string) {
   const [pendapatan, menus, kasir, grafik, perbandingan, kategori, analisis] = await Promise.all([
-    getLaporanPendapatan(periode, dateStr),
-    getLaporanMenuTerlaris(periode, dateStr),
-    getLaporanKasir(periode, dateStr),
-    getGrafikPendapatan(periode, dateStr),
-    getPerbandingan(periode, dateStr),
-    getLaporanKategori(periode, dateStr),
-    getAnalisisTambahan(periode, dateStr),
+    queryLaporanPendapatan(periode, dateStr),
+    queryLaporanMenuTerlaris(periode, dateStr),
+    queryLaporanKasir(periode, dateStr),
+    queryGrafikPendapatan(periode, dateStr),
+    queryPerbandingan(periode, dateStr),
+    queryLaporanKategori(periode, dateStr),
+    queryAnalisisTambahan(periode, dateStr),
   ])
 
   return {

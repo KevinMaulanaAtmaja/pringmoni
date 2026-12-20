@@ -222,6 +222,7 @@ async function upsertMenu(seed: MenuSeed, kategoriId: number, lokasiKategori: Lo
       deskripsi: seed.deskripsi,
       kategoriId,
       statusMenu: "tersedia",
+      stokManual: 20,
       deletedAt: null,
     },
     create: {
@@ -230,6 +231,7 @@ async function upsertMenu(seed: MenuSeed, kategoriId: number, lokasiKategori: Lo
       deskripsi: seed.deskripsi,
       kategoriId,
       statusMenu: "tersedia",
+      stokManual: 20,
     },
   })
 

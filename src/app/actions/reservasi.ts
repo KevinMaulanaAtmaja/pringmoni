@@ -45,7 +45,7 @@ async function requireReservasiRole() {
   const rawRole = String(session.user.role ?? "").toLowerCase()
   const role = rawRole === "kasir" ? "cashier" : rawRole
   if (!ALLOWED_ROLES.includes(role as typeof ALLOWED_ROLES[number])) {
-    return { error: "Hanya owner/kasir/waiter yang bisa mengelola reservasi" as const }
+    return { error: "Hanya kasir yang bisa mengelola reservasi" as const }
   }
   return { session }
 }
