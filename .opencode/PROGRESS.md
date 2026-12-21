@@ -963,3 +963,9 @@ pm run graph:update: dijalankan setelah perubahan kode.
 - `src/components/layout/GlobalLoadingProvider.tsx`: overlay loading tetap aktif sampai pathname berubah, menangkap klik link internal untuk navigasi, dan punya fallback timeout 15 detik.
 - Login/logout sudah memakai loading global (`src/app/(auth)/login/page.tsx`, `src/components/layout/LogoutButton.tsx`) untuk proses masuk/keluar.
 - Verifikasi: `npx tsc --noEmit --pretty false` bersih, eslint targeted bersih.
+
+## 2026-12-20 - Mega perbaikan Stage 6 (QR meja 1:1 + cetak A4)
+- `src/app/dashboard/meja/page.tsx`: kartu QR dibuat persegi 1:1 dengan logo kelompok + logo Pringmoni di atas; pilihan cetak 1/3/6/9 kartu; unduh PNG 1080x1080.
+- `src/app/globals.css`: print A4 3x3 kartu 60x90 mm (QR 50mm) dengan garis potong putus-putus, siap laminating.
+- `public/logo-kelompok.svg`: placeholder logo kelompok (bisa diganti file final tanpa ubah kode).
+- Verifikasi: `npx tsc --noEmit --pretty false` bersih, eslint targeted bersih.

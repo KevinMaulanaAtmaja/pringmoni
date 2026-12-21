@@ -25,6 +25,7 @@ import { Plus, Pencil, Trash2, QrCode, ChevronLeft, ChevronRight, RotateCcw, Ale
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Checkbox } from "@/components/ui/checkbox"
 import { QRCodeSVG } from "qrcode.react"
+import Image from "next/image"
 import { getMeja, getNextNomorMeja, createMeja, updateMeja, deleteMeja, kosongkanMeja } from "@/app/actions/meja"
 import { getTipeMejas, createTipeMeja, updateTipeMeja, deleteTipeMeja } from "@/app/actions/tipe-meja"
 import { useUserRole } from "@/lib/user-context"
@@ -316,8 +317,11 @@ export default function MejaPage() {
     setEmptyMeja(null)
   }
 
+  const [printCount, setPrintCount] = useState<number>(9)
+
   const openQR = (meja: Meja) => {
     setSelectedMeja(meja)
+    setPrintCount(9)
     setIsQROpen(true)
   }
 
@@ -332,67 +336,75 @@ export default function MejaPage() {
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    const img = new Image()
-    img.onload = () => {
-      const W = 900
-      const H = 1260
+    const qrImg = new window.Image()
+    const logoKelompok = new window.Image()
+    const logoResto = new window.Image()
+    let loaded = 0
+    const start = () => {
+      loaded += 1
+      if (loaded < 3) return
+
+      const W = 1080
+      const H = 1080
       canvas.width = W
       canvas.height = H
       ctx.fillStyle = '#ffffff'
       ctx.fillRect(0, 0, W, H)
-
-      ctx.fillStyle = '#047857'
-      ctx.font = '700 34px Arial'
-      ctx.textAlign = 'center'
-      ctx.fillText('PRINGMONI', W / 2, 110)
-      ctx.fillStyle = '#6b7280'
-      ctx.font = '400 24px Arial'
-      ctx.fillText('Restoran Pringsewu', W / 2, 148)
-
       ctx.strokeStyle = '#d1d5db'
-      ctx.setLineDash([8, 8])
-      ctx.beginPath(); ctx.moveTo(90, 185); ctx.lineTo(W - 90, 185); ctx.stroke()
-      ctx.setLineDash([])
+      ctx.lineWidth = 4
+      ctx.strokeRect(24, 24, W - 48, H - 48)
 
+      const logoY = 90
+      const logoH = 96
+      const kelompokW = 96
+      ctx.drawImage(logoKelompok, 360, logoY, kelompokW, logoH)
+      ctx.fillStyle = '#d1d5db'
+      ctx.fillRect(W / 2 - 1, logoY + 8, 2, 80)
+      const restoW = 220
+      ctx.drawImage(logoResto, W / 2 + 24, logoY + 10, restoW, 76)
+
+      ctx.textAlign = 'center'
       ctx.fillStyle = '#6b7280'
-      ctx.font = '600 24px Arial'
-      ctx.fillText('MEJA', W / 2, 250)
+      ctx.font = '600 30px Arial'
+      ctx.fillText('MEJA', W / 2, 290)
       ctx.fillStyle = '#111827'
-      ctx.font = '700 96px Arial'
-      ctx.fillText(meja.nomorMeja, W / 2, 350)
+      ctx.font = '700 120px Arial'
+      ctx.fillText(meja.nomorMeja, W / 2, 410)
 
-      const qrSize = 560
+      const qrSize = 420
       const qrX = (W - qrSize) / 2
-      const qrY = 410
+      const qrY = 470
       ctx.fillStyle = '#ffffff'
       ctx.strokeStyle = '#e5e7eb'
       ctx.lineWidth = 3
       ctx.strokeRect(qrX - 18, qrY - 18, qrSize + 36, qrSize + 36)
-      ctx.drawImage(img, qrX, qrY, qrSize, qrSize)
+      ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize)
 
       ctx.fillStyle = '#111827'
-      ctx.font = '700 36px Arial'
-      ctx.fillText('Scan untuk lihat menu & pesan', W / 2, 1065)
+      ctx.font = '700 42px Arial'
+      ctx.fillText('Scan untuk lihat menu & pesan', W / 2, 980)
       ctx.fillStyle = '#6b7280'
-      ctx.font = '400 24px Arial'
-      ctx.fillText('Tanpa login - pesanan langsung ke meja ini', W / 2, 1110)
-
-      ctx.strokeStyle = '#d1d5db'
-      ctx.setLineDash([8, 8])
-      ctx.beginPath(); ctx.moveTo(90, 1145); ctx.lineTo(W - 90, 1145); ctx.stroke()
-      ctx.setLineDash([])
+      ctx.font = '400 26px Arial'
+      ctx.fillText('Tanpa login. Pesanan langsung masuk ke meja ini.', W / 2, 1025)
 
       const info = `${meja.namaTipe || meja.tipeMeja || '-'}  |  ${meja.kapasitas} orang`
-      ctx.fillStyle = '#6b7280'
       ctx.font = '400 24px Arial'
-      ctx.fillText(info, W / 2, 1195)
+      ctx.fillText(info, W / 2, 1060)
 
       const link = document.createElement('a')
       link.download = `QR-Meja-${meja.nomorMeja}.png`
       link.href = canvas.toDataURL('image/png')
       link.click()
     }
-    img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)))
+
+    logoKelompok.onload = start
+    logoResto.onload = start
+    qrImg.onload = start
+    logoKelompok.onerror = start
+    logoResto.onerror = start
+    qrImg.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)))
+    logoKelompok.src = '/logo-kelompok.svg'
+    logoResto.src = '/logo-pringmoni.png'
   }
 
   if (error) return <div className="p-8 text-center text-red-500">{error}</div>
@@ -578,63 +590,81 @@ export default function MejaPage() {
       )}
 
       <Dialog open={isQROpen} onOpenChange={setIsQROpen}>
-        <DialogContent className="qr-print-dialog max-w-md gap-4 p-5">
+        <DialogContent className="qr-print-dialog max-w-xl gap-4 p-5">
           <DialogHeader className="qr-no-print">
             <DialogTitle>QR Meja {selectedMeja?.nomorMeja}</DialogTitle>
             <p className="text-xs text-muted-foreground">
-              Cetak kartu ini dan letakkan di meja agar tamu bisa memesan langsung.
+              Cetak kartu 60x90 mm (9 kartu/A4) lalu potong dan laminating.
             </p>
           </DialogHeader>
 
-          <div className="qr-print-card rounded-2xl border border-primary/20 bg-card p-5 text-center text-foreground shadow-sm">
-            <div className="qr-no-print mb-3 flex justify-center">
-              <Badge className={`${statusColors[selectedMeja?.statusMeja || "kosong"]} text-xs`}>
-                {statusLabels[selectedMeja?.statusMeja || "kosong"]}
-              </Badge>
-            </div>
+          <div className="qr-no-print flex items-center gap-2 text-xs">
+            <Label htmlFor="printCount" className="text-xs">Jumlah cetak</Label>
+            <Select value={String(printCount)} onValueChange={(v) => setPrintCount(Number(v))}>
+              <SelectTrigger id="printCount" className="h-8 w-28 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="1">1 kartu</SelectItem>
+                <SelectItem value="3">3 kartu</SelectItem>
+                <SelectItem value="6">6 kartu</SelectItem>
+                <SelectItem value="9">9 kartu (A4)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
 
-            <div className="border-b border-dashed border-border pb-3">
-              <p className="font-heading text-sm font-semibold tracking-[0.18em] text-emerald-700">
-                PRINGMONI
-              </p>
-              <p className="text-[10px] tracking-wide text-muted-foreground">Restoran Pringsewu</p>
-            </div>
+          <div className="qr-print-sheet flex justify-center">
+            {Array.from({ length: printCount }).map((_, idx) => (
+              <div key={idx} className="qr-print-card w-full max-w-[280px] rounded-2xl border border-border bg-card p-4 text-center text-foreground shadow-sm">
+                <div className="qr-no-print mb-2 flex justify-center">
+                  <Badge className={`${statusColors[selectedMeja?.statusMeja || "kosong"]} text-xs`}>
+                    {statusLabels[selectedMeja?.statusMeja || "kosong"]}
+                  </Badge>
+                </div>
 
-            <div className="py-3">
-              <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">Meja</p>
-              <p className="font-heading text-3xl font-bold tracking-tight">
-                {selectedMeja?.nomorMeja}
-              </p>
-            </div>
+                <div className="flex items-center justify-center gap-3 border-b border-dashed border-border pb-2">
+                  <Image src="/logo-kelompok.svg" alt="Logo kelompok" width={36} height={36} className="h-9 w-9 object-contain" />
+                  <div className="h-8 w-px bg-border" />
+                  <Image src="/logo-pringmoni.png" alt="Logo Pringmoni" width={90} height={26} className="h-7 w-auto object-contain" />
+                </div>
 
-            {selectedMeja?.tokenMeja && (
-              <div className="inline-flex rounded-xl border border-border bg-background p-3">
-                <QRCodeSVG
-                  id="qr-code-svg"
-                  value={`${window.location.origin}/${selectedMeja.tokenMeja}`}
-                  size={196}
-                  level="H"
-                  includeMargin
-                />
+                <div className="py-2">
+                  <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">Meja</p>
+                  <p className="font-heading text-3xl font-bold tracking-tight">
+                    {selectedMeja?.nomorMeja}
+                  </p>
+                </div>
+
+                {selectedMeja?.tokenMeja && (
+                  <div className="mx-auto inline-flex rounded-xl border border-border bg-white p-2">
+                    <QRCodeSVG
+                      id={idx === 0 ? "qr-code-svg" : undefined}
+                      value={`${window.location.origin}/${selectedMeja.tokenMeja}`}
+                      size={168}
+                      level="H"
+                      includeMargin={false}
+                    />
+                  </div>
+                )}
+
+                <p className="mt-3 font-heading text-[13px] font-semibold">Scan untuk lihat menu & pesan</p>
+                <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">
+                  Tanpa login. Pesanan langsung masuk ke meja ini.
+                </p>
+
+                <div className="mt-3 flex items-center justify-center gap-2 border-t border-dashed border-border pt-2 text-[10px] text-muted-foreground">
+                  <span>{selectedMeja?.namaTipe || selectedMeja?.tipeMeja || "-"}</span>
+                  <span aria-hidden="true">•</span>
+                  <span>{selectedMeja?.kapasitas} orang</span>
+                </div>
               </div>
-            )}
-
-            <p className="mt-4 font-heading text-sm font-semibold">Scan untuk lihat menu & pesan</p>
-            <p className="mt-1 text-[11px] text-muted-foreground">
-              Tidak perlu login. Pesanan langsung masuk ke meja ini.
-            </p>
-
-            <div className="mt-4 flex items-center justify-center gap-2 border-t border-dashed border-border pt-3 text-[11px] text-muted-foreground">
-              <span>{selectedMeja?.namaTipe || selectedMeja?.tipeMeja || "-"}</span>
-              <span aria-hidden="true">•</span>
-              <span>{selectedMeja?.kapasitas} orang</span>
-            </div>
+            ))}
           </div>
 
           {selectedMeja?.tokenMeja && (
             <div className="qr-no-print -mt-1 rounded-lg bg-muted/60 px-3 py-2 text-[10px] text-muted-foreground space-y-1">
               <p className="text-center">Token: <span className="font-mono">{selectedMeja.tokenMeja}</span></p>
-              <p className="text-center">Cetak A6, laminating, lalu tempel dengan double tape removable/selotip sudut (atau holder akrilik) agar meja tidak rusak.</p>
+              <p className="text-center">Cetak A4, potong sesuai garis, laminating, lalu tempel dengan double tape removable/selotip sudut.</p>
             </div>
           )}
 

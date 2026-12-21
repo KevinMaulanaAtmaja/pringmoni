@@ -300,9 +300,9 @@
     "semantic_hash": ""
   },
   "src/app/dashboard/meja/page.tsx": {
-    "mtime": 1797743839.86726,
-    "seen": 1797769181.4624715,
-    "ast_hash": "62dc6343c66dcce4686e19222fbd92ce",
+    "mtime": 1797836087.1683939,
+    "seen": 1797836903.4079592,
+    "ast_hash": "57d66ce6b8b8e3766e71988197587a4d",
     "semantic_hash": ""
   },
   "src/app/dashboard/menu/page.tsx": {
@@ -1044,9 +1044,9 @@
     "semantic_hash": ""
   },
   ".opencode/PROGRESS.md": {
-    "mtime": 1797822460.2254887,
-    "seen": 1797823320.1876016,
-    "ast_hash": "956c7b2859582fc3bc1277a8dc606786",
+    "mtime": 1797836840.1684177,
+    "seen": 1797836903.4089553,
+    "ast_hash": "54f2fc73338d76454335c18c14bde438",
     "semantic_hash": ""
   },
   "src/app/actions/stok-bahan.ts": {
@@ -2901,6 +2901,12 @@
     "mtime": 1797823146.0361233,
     "seen": 1797823320.186525,
     "ast_hash": "4ba012125eec04b4ec3513d96b64216f",
+    "semantic_hash": ""
+  },
+  "public/logo-kelompok.svg": {
+    "mtime": 1797835825.1590748,
+    "seen": 1797836903.4089553,
+    "ast_hash": "93604368b5a043a5608bf137d682c979",
     "semantic_hash": ""
   }
 }
