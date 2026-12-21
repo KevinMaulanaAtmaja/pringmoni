@@ -65,6 +65,7 @@ interface PesananItem {
   jumlah: number
   hargaSaatPesan: number
   catatanItem: string | null
+  cetakCopyMinuman?: boolean
 }
 
 interface Pesanan {
@@ -893,6 +894,7 @@ export default function KasirPage() {
                                   jumlah: i.jumlah,
                                   harga: Number(i.hargaSaatPesan),
                                   catatan: i.catatanItem,
+                                  cetakCopyMinuman: i.cetakCopyMinuman ?? false,
                                 })),
                                 totalHarga: Number(p.totalHarga),
                                 dpNominal: p.dpNominal ? Number(p.dpNominal) : undefined,
@@ -998,6 +1000,7 @@ export default function KasirPage() {
                           jumlah: i.jumlah,
                           harga: Number(i.hargaSaatPesan),
                           catatan: i.catatanItem,
+                          cetakCopyMinuman: i.cetakCopyMinuman ?? false,
                         })),
                         totalHarga: Number(selectedPesanan.totalHarga),
                         dpNominal: selectedPesanan.dpNominal ? Number(selectedPesanan.dpNominal) : undefined,
@@ -1396,6 +1399,7 @@ export default function KasirPage() {
                     jumlah: i.jumlah,
                     harga: Number(i.hargaSaatPesan),
                     catatan: i.catatanItem,
+                    cetakCopyMinuman: i.cetakCopyMinuman ?? false,
                   })),
                   totalHarga: Number(selectedPesanan.totalHarga),
                   dpNominal: selectedPesanan.dpNominal ? Number(selectedPesanan.dpNominal) : undefined,

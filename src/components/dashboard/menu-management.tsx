@@ -108,6 +108,7 @@ type KategoriMenu = {
   lokasi: LokasiMenu;
   icon?: string | null;
   pilihanSuhu?: boolean;
+  cetakCopyMinuman?: boolean;
   createdAt: Date | string;
   updatedAt?: Date | string | null;
   deletedAt: Date | string | null;
@@ -186,6 +187,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
     icon: null as string | null,
     /** Menu di kategori ini bisa dipesan panas atau dingin (opsional) */
     pilihanSuhu: false,
+    cetakCopyMinuman: false,
   });
 
   const [deleteKategoriId, setDeleteKategoriId] = useState<number | null>(
@@ -687,6 +689,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
         lokasi: kategori.lokasi ?? 'resto',
         icon: kategori.icon ?? null,
         pilihanSuhu: kategori.pilihanSuhu ?? false,
+        cetakCopyMinuman: kategori.cetakCopyMinuman ?? false,
       });
     } else {
       setEditingKategori(null);
@@ -696,6 +699,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
         lokasi: 'resto',
         icon: null,
         pilihanSuhu: false,
+        cetakCopyMinuman: false,
       });
     }
 
@@ -2269,6 +2273,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
         lokasi: 'resto',
         icon: null,
         pilihanSuhu: false,
+        cetakCopyMinuman: false,
       });
       setError(null);
     }
@@ -2314,6 +2319,14 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                     >
                       {kat.lokasi === 'cafe' ? 'Cafe' : 'Resto'}
                     </Badge>
+                    {bisaKelolaTag && kat.cetakCopyMinuman && (
+                      <Badge
+                        variant="outline"
+                        className="text-[10px] shrink-0 text-sky-700 border-sky-300 bg-sky-50"
+                      >
+                        Copy Bar
+                      </Badge>
+                    )}
                   </div>
 
                   <div className="flex gap-1">
@@ -2497,6 +2510,33 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                   </span>
                 </span>
               </label>
+
+              {bisaKelolaTag && (
+                <label
+                  htmlFor="cetakCopyMinuman"
+                  className="flex items-start gap-2 rounded-lg border bg-muted px-3 py-2 cursor-pointer"
+                >
+                  <Checkbox
+                    id="cetakCopyMinuman"
+                    checked={kategoriForm.cetakCopyMinuman}
+                    onCheckedChange={(checked) =>
+                      setKategoriForm((prev) => ({
+                        ...prev,
+                        cetakCopyMinuman: checked === true,
+                      }))
+                    }
+                    className="mt-0.5"
+                  />
+                  <span className="grid gap-0.5">
+                    <span className="text-xs font-medium">
+                      Cetak copy bar untuk kategori ini
+                    </span>
+                    <span className="text-[10px] text-muted-foreground">
+                      Item dari kategori ini ikut tercetak di copy bar saat struk dicetak. Hanya OWNER yang melihat pengaturan ini.
+                    </span>
+                  </span>
+                </label>
+              )}
 
               {error && (
                 <p className="text-xs text-destructive">

@@ -974,3 +974,9 @@ pm run graph:update: dijalankan setelah perubahan kode.
 - `src/app/(customer)/[tokenMeja]/pembayaran/[metode]/page.tsx`: tambah tombol `Pindah Meja` (sheet existing) saat pembayaran belum lunas/batal, supaya customer tetap bisa pindah setelah memilih QRIS/tunai.
 - Route customer tetap publik via token/meja; tidak ada redirect login ditambah. Validasi pindah meja tetap di server action token-based.
 - Verifikasi: `npx tsc --noEmit --pretty false` bersih, eslint targeted bersih.
+
+## 2026-12-20 - Mega perbaikan Stage 8 (struk 3 copy)
+- `src/lib/print-struk.ts`: satu cetak menghasilkan copy pelanggan, dapur, dan bar hanya jika ada item kategori ber-flag `cetakCopyMinuman`; copy bar hanya berisi item ber-flag tanpa harga; `Printed at` hanya di copy pelanggan; spasi bawah dipangkas.
+- Flag kategori diatur OWNER di `src/components/dashboard/menu-management.tsx`; server actions `createKategori`/`updateKategori` menyimpan flag dan payload non-owner/customer disanitasi.
+- Flag diteruskan dari detail pesanan/kasir ke `printStruk` tanpa mengubah payload customer.
+- Verifikasi: `npx tsc --noEmit --pretty false` bersih, eslint targeted bersih.

@@ -162,9 +162,9 @@
     "semantic_hash": "759f5266b0ca410a821d5d91e5cd3499"
   },
   "src/app/actions/kasir.ts": {
-    "mtime": 1797743839.8552613,
-    "seen": 1797769181.4614701,
-    "ast_hash": "b0662f7382bbb0d364e4b538ca95916c",
+    "mtime": 1797854571.9220133,
+    "seen": 1797857108.5544257,
+    "ast_hash": "b0ad69a2a2e5c17ee08088aae2facfdc",
     "semantic_hash": ""
   },
   "src/app/actions/laporan.ts": {
@@ -204,15 +204,15 @@
     "semantic_hash": ""
   },
   "src/app/actions/menu.ts": {
-    "mtime": 1797519529.465363,
-    "seen": 1797565145.51344,
-    "ast_hash": "e9a8568aa437b1cf35b794c33893f7fa",
+    "mtime": 1797854874.6389053,
+    "seen": 1797857108.5544257,
+    "ast_hash": "28c148b4e806bf5736a6096d955886b0",
     "semantic_hash": ""
   },
   "src/app/actions/pesanan.ts": {
-    "mtime": 1797743839.8622606,
-    "seen": 1797769181.4614701,
-    "ast_hash": "139f47bad7f33f77496c6a17c0a65d7f",
+    "mtime": 1797854414.6486852,
+    "seen": 1797857108.5544257,
+    "ast_hash": "91f9926a0b4b43917189dceb703f4c44",
     "semantic_hash": ""
   },
   "src/app/actions/reset-password-confirm.ts": {
@@ -258,9 +258,9 @@
     "semantic_hash": "18f20267fb11009e3b0be709fa19bcbf"
   },
   "src/app/dashboard/kasir/page.tsx": {
-    "mtime": 1797743839.8652616,
-    "seen": 1797769181.4614701,
-    "ast_hash": "f0178fa88bcc8ec69d5ff0865a7b7083",
+    "mtime": 1797854635.2207751,
+    "seen": 1797857108.5544257,
+    "ast_hash": "8c78ce78b63456a7e44cbcbf6ff1b0e6",
     "semantic_hash": ""
   },
   "src/app/dashboard/kasir/pesanan-baru/[id]/page.tsx": {
@@ -276,9 +276,9 @@
     "semantic_hash": "fb71f7da15a1b54413572b1467242783"
   },
   "src/app/dashboard/kasir/pesanan-baru/page.tsx": {
-    "mtime": 1797519529.4903595,
-    "seen": 1797565145.51344,
-    "ast_hash": "02be12959fe7ff437a3b4e121b72fbc8",
+    "mtime": 1797854885.7495794,
+    "seen": 1797857108.5544257,
+    "ast_hash": "418aea01535d3be90d8e3ff202985f03",
     "semantic_hash": ""
   },
   "src/app/dashboard/laporan/page.tsx": {
@@ -318,15 +318,15 @@
     "semantic_hash": ""
   },
   "src/app/dashboard/pesanan/[id]/page.tsx": {
-    "mtime": 1797768391.5790858,
-    "seen": 1797769181.4624715,
-    "ast_hash": "dc844fc0dc2fc35b78a7afe4f881d5da",
+    "mtime": 1797854463.000694,
+    "seen": 1797857108.5544257,
+    "ast_hash": "dbc53e2c77454441189baf9eb330a23b",
     "semantic_hash": ""
   },
   "src/app/dashboard/pesanan/page.tsx": {
-    "mtime": 1797768401.2881112,
-    "seen": 1797769181.4624715,
-    "ast_hash": "912470e89d27e642d92efcf92c0a7351",
+    "mtime": 1797854499.6588643,
+    "seen": 1797857108.5544257,
+    "ast_hash": "92d9de48122105d5fc1698ac559d260b",
     "semantic_hash": ""
   },
   "src/app/dashboard/users/page.tsx": {
@@ -588,9 +588,9 @@
     "semantic_hash": ""
   },
   "src/lib/print-struk.ts": {
-    "mtime": 1797743533.3879585,
-    "seen": 1797769181.463473,
-    "ast_hash": "f0675b13b71857391c3655e93eb36c6d",
+    "mtime": 1797854164.2444499,
+    "seen": 1797857108.5554225,
+    "ast_hash": "0e023587d1e2874cba63eac24edd8eda",
     "semantic_hash": ""
   },
   "src/lib/prisma.ts": {
@@ -636,9 +636,9 @@
     "semantic_hash": ""
   },
   "src/types/index.ts": {
-    "mtime": 1797781584.61288,
-    "seen": 1797782385.351754,
-    "ast_hash": "b14c8abd65b01d357d285de5b0b44158",
+    "mtime": 1797854426.1337159,
+    "seen": 1797857108.5554225,
+    "ast_hash": "e5b23e0d8d0cfad40741cddc1a84710f",
     "semantic_hash": ""
   },
   "tsconfig.json": {
@@ -1044,9 +1044,9 @@
     "semantic_hash": ""
   },
   ".opencode/PROGRESS.md": {
-    "mtime": 1797836840.1684177,
-    "seen": 1797836903.4089553,
-    "ast_hash": "54f2fc73338d76454335c18c14bde438",
+    "mtime": 1797857024.7160106,
+    "seen": 1797857108.5554225,
+    "ast_hash": "7f42e761c3531d8708271524b026e5c3",
     "semantic_hash": ""
   },
   "src/app/actions/stok-bahan.ts": {
@@ -1290,9 +1290,9 @@
     "semantic_hash": ""
   },
   "src/components/dashboard/menu-management.tsx": {
-    "mtime": 1797519529.5563602,
-    "seen": 1797565145.5144374,
-    "ast_hash": "467df33efb4208165e3847dc6046541c",
+    "mtime": 1797854390.0973024,
+    "seen": 1797857108.5544257,
+    "ast_hash": "d34b312e992b794419b27df8c8cb21df",
     "semantic_hash": ""
   },
   "src/components/dashboard/menu-tabs.tsx": {

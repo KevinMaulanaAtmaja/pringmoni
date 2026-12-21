@@ -225,6 +225,7 @@ export interface DetailPesananItem {
   hargaSaatPesan: number
   catatanItem: string | null
   fotoUrls?: string[]
+  cetakCopyMinuman?: boolean
 }
 
 export interface Pesanan {

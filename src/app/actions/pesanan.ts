@@ -521,6 +521,7 @@ async function ambilPesananById(id: number) {
           menu: {
             include: {
               menuFoto: true,
+              kategori: { select: { cetakCopyMinuman: true } },
             },
           },
         },
@@ -566,6 +567,7 @@ async function ambilPesananById(id: number) {
       harga_saat_pesan: Number(item.hargaSaatPesan),
       catatan_item: item.catatanItem,
       foto_urls: item.menu.menuFoto.map(f => f.fotoUrl),
+      cetak_copy_minuman: item.menu.kategori?.cetakCopyMinuman ?? false,
       status_antar: item.statusAntar,
     })),
   }

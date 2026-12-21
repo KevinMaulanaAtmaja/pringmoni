@@ -19,10 +19,11 @@ export type TagMenuInfo = {
   aktif?: boolean;
 };
 
-type KategoriMenuCache = Omit<KategoriMenu, 'createdAt' | 'updatedAt' | 'deletedAt'> & {
+type KategoriMenuCache = Omit<KategoriMenu, 'createdAt' | 'updatedAt' | 'deletedAt' | 'cetakCopyMinuman'> & {
   createdAt: Date | string;
   updatedAt?: Date | string | null;
   deletedAt: Date | string | null;
+  cetakCopyMinuman?: boolean;
 };
 
 export type MenuWithKategori = {
@@ -66,13 +67,14 @@ export async function getMenus(): Promise<MenuWithKategori[]> {
   if (!session?.user) {
     throw new Error("Unauthorized")
   }
+  const bisaLihatFlag = session.user.role === 'owner'
   return cachedJSON(
-    { domain: 'menu', key: 'dashboard-list', ttl: 60 },
-    ambilMenus
+    { domain: 'menu', key: `dashboard-list:${bisaLihatFlag ? 'owner' : 'staff'}`, ttl: 60 },
+    () => ambilMenus(bisaLihatFlag)
   )
 }
 
-async function ambilMenus(): Promise<MenuWithKategori[]> {
+async function ambilMenus(bisaLihatFlag: boolean): Promise<MenuWithKategori[]> {
   const menus = await prisma.menu.findMany({
     where: { deletedAt: null },
     select: {
@@ -105,8 +107,11 @@ async function ambilMenus(): Promise<MenuWithKategori[]> {
     orderBy: { createdAt: 'desc' },
   });
   return menus.map((m) => {
+    const kategori: KategoriMenuCache = { ...m.kategori }
+    if (!bisaLihatFlag) delete kategori.cetakCopyMinuman
     return {
       ...m,
+      kategori,
       harga: Number(m.harga),
       detailMenu: m.detailMenu,
       tagIds: m.menuTags.map((item) => item.tag.id),
@@ -122,14 +127,22 @@ async function ambilMenus(): Promise<MenuWithKategori[]> {
 }
 
 export async function getKategoriMenus(): Promise<KategoriMenuCache[]> {
-  return cachedJSON(
-    { domain: 'kategori', key: 'list', ttl: 300 },
+  const session = await auth()
+  const bisaLihatFlag = session?.user?.role === 'owner'
+  const daftar = await cachedJSON(
+    { domain: 'kategori', key: `list:${bisaLihatFlag ? 'owner' : 'public'}`, ttl: 300 },
     () =>
       prisma.kategoriMenu.findMany({
         where: { deletedAt: null },
         orderBy: { namaKategori: 'asc' },
       })
-  );
+  )
+  if (bisaLihatFlag) return daftar
+  return daftar.map((k) => {
+    const salinan: KategoriMenuCache = { ...k }
+    delete salinan.cetakCopyMinuman
+    return salinan
+  })
 }
 
 async function requireOwner() {
@@ -452,11 +465,12 @@ export async function toggleStatusMenu(id: number, status: StatusMenu) {
   await bumpVersi('menu');
 }
 
-export async function createKategori(data: { namaKategori: string; lokasi?: LokasiMenu; icon?: string | null; pilihanSuhu?: boolean }) {
+export async function createKategori(data: { namaKategori: string; lokasi?: LokasiMenu; icon?: string | null; pilihanSuhu?: boolean; cetakCopyMinuman?: boolean }) {
   await requireOwner()
   const lokasi = data.lokasi ?? 'resto'
   const icon = data.icon?.trim() || null
   const pilihanSuhu = data.pilihanSuhu ?? false
+  const cetakCopyMinuman = data.cetakCopyMinuman ?? false
   // Check if kategori with same name exists (including soft-deleted)
   const existing = await prisma.kategoriMenu.findFirst({
     where: {
@@ -475,6 +489,7 @@ export async function createKategori(data: { namaKategori: string; lokasi?: Loka
           lokasi,
           icon,
           pilihanSuhu,
+          cetakCopyMinuman,
         },
       });
     } else {
@@ -483,7 +498,7 @@ export async function createKategori(data: { namaKategori: string; lokasi?: Loka
   } else {
     // Create new kategori
     await prisma.kategoriMenu.create({
-      data: { namaKategori: data.namaKategori, lokasi, icon, pilihanSuhu },
+      data: { namaKategori: data.namaKategori, lokasi, icon, pilihanSuhu, cetakCopyMinuman },
     });
   }
   
@@ -492,7 +507,7 @@ export async function createKategori(data: { namaKategori: string; lokasi?: Loka
   return { success: true };
 }
 
-export async function updateKategori(id: number, data: { namaKategori: string; lokasi?: LokasiMenu; icon?: string | null; pilihanSuhu?: boolean }) {
+export async function updateKategori(id: number, data: { namaKategori: string; lokasi?: LokasiMenu; icon?: string | null; pilihanSuhu?: boolean; cetakCopyMinuman?: boolean }) {
   await requireOwner()
   // Check if namaKategori already exists (excluding current id, ONLY active ones)
   const existing = await prisma.kategoriMenu.findFirst({
@@ -515,6 +530,7 @@ export async function updateKategori(id: number, data: { namaKategori: string; l
       lokasi: data.lokasi,
       icon,
       pilihanSuhu: data.pilihanSuhu ?? false,
+      cetakCopyMinuman: data.cetakCopyMinuman ?? false,
     },
   });
   revalidatePath('/dashboard/menu');
