@@ -1,4 +1,5 @@
 import { consumeRateLimit } from "@/lib/rate-limiter"
+import prisma from "@/lib/prisma"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -17,6 +18,27 @@ type HasilTranskrip = { ok: true; teks: string } | { ok: false; pesan: string }
 
 function responsError(pesan: string, status: number): Response {
   return Response.json({ error: pesan }, { status })
+}
+
+async function simpanHasilSpeech(data: {
+  transkrip: string
+  sumber: string
+  fitur: string
+  tokenMeja?: string | null
+}) {
+  try {
+    await prisma.hasilSpeech.create({
+      data: {
+        transkrip: data.transkrip,
+        sumber: data.sumber,
+        fitur: data.fitur,
+        tokenMeja: data.tokenMeja || null,
+        panjangKata: data.transkrip.trim().split(/\s+/).filter(Boolean).length,
+      },
+    })
+  } catch (error) {
+    console.error("Gagal menyimpan hasil speech:", error)
+  }
 }
 
 function bersihkanTeks(teks: string): string {
@@ -138,7 +160,10 @@ export async function POST(request: Request): Promise<Response> {
 
     if (groqKey) {
       const hasil = await transkripsiGroq(audio, groqKey)
-      if (hasil.ok) return Response.json({ transkrip: hasil.teks })
+      if (hasil.ok) {
+        await simpanHasilSpeech({ transkrip: hasil.teks, sumber: "groq", fitur: "transcribe", tokenMeja })
+        return Response.json({ transkrip: hasil.teks })
+      }
       if (!geminiKey) return responsError(hasil.pesan, 502)
     }
 
@@ -147,7 +172,10 @@ export async function POST(request: Request): Promise<Response> {
         return responsError("Audio terlalu besar untuk transkripsi Gemini (maksimal 14 MB). Silakan rekam lebih pendek.", 400)
       }
       const hasil = await transkripsiGemini(audio, geminiKey)
-      if (hasil.ok) return Response.json({ transkrip: hasil.teks })
+      if (hasil.ok) {
+        await simpanHasilSpeech({ transkrip: hasil.teks, sumber: "gemini", fitur: "transcribe", tokenMeja })
+        return Response.json({ transkrip: hasil.teks })
+      }
       return responsError(hasil.pesan, 502)
     }
 

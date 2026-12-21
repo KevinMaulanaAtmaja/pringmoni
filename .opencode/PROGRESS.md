@@ -953,3 +953,8 @@ pm run graph:update: dijalankan setelah perubahan kode.
 - `src/app/dashboard/stok-bahan/page.tsx`: tambah kategori `kondimen` pada label/icon/filter/tab; form dan daftar stok bahan kini mendukung kondimen.
 - `src/components/customer/menu-card.tsx`: kartu dan detail menu customer menampilkan `Sisa X` untuk menu tersedia; menu habis tetap memakai label/status habis.
 - Verifikasi: `npx tsc --noEmit --pretty false` bersih, `npm run lint -- --quiet` 0 error.
+
+## 2026-12-20 - Mega perbaikan Stage 4 (transkrip speech developer)
+- `src/app/api/transcribe/route.ts` dan `src/app/api/rekomendasi/route.ts`: simpan hasil transkrip ke `HasilSpeech` (teks + metadata, tanpa audio).
+- `src/app/actions/speech.ts` + `src/app/dashboard/developer/speech/page.tsx`: halaman internal `/dashboard/developer/speech` hanya untuk email di `DEVELOPER_EMAILS`, selain itu `notFound()`.
+- Verifikasi: `npx tsc --noEmit --pretty false` bersih, eslint targeted bersih.
