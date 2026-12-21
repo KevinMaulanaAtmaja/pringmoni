@@ -6,12 +6,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
-  CheckCircle, Banknote, CreditCard, Loader2, AlertCircle, Clock
+  CheckCircle, Banknote, CreditCard, Loader2, AlertCircle, Clock, ArrowRightLeft
 } from "lucide-react";
 import { getQrisStaticUrl } from "@/lib/qris-static";
 import {
-  getPesananForCheckout, konfirmasiPembayaranCustomer, getCustomerPaymentStatus
+  getPesananForCheckout, konfirmasiPembayaranCustomer, getCustomerPaymentStatus, getMejaByToken
 } from "@/app/actions/pesanan";
+import { PindahMejaSheet } from "@/components/customer/pindah-meja-sheet";
 
 export default function PembayaranMetodePage() {
   const router = useRouter();
@@ -25,6 +26,7 @@ export default function PembayaranMetodePage() {
   const BATAS_KONFIRMASI_MENIT = 60;
 
   const [nama, setNama] = useState("");
+  const [nomorMeja, setNomorMeja] = useState<string>("");
   const [total, setTotal] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -46,7 +48,10 @@ export default function PembayaranMetodePage() {
   useEffect(() => {
     const load = async () => {
       try {
-        const result = await getPesananForCheckout(orderId);
+        const [result, meja] = await Promise.all([
+          getPesananForCheckout(orderId),
+          getMejaByToken(tokenMeja),
+        ]);
         if (!result) {
           setError("Pesanan tidak ditemukan");
           setLoading(false);
@@ -54,6 +59,7 @@ export default function PembayaranMetodePage() {
         }
 
         if (result.namaPelanggan) setNama(result.namaPelanggan);
+        if (meja?.nomorMeja) setNomorMeja(meja.nomorMeja);
         setTotal(result.total);
         setWaktuDibuat(result.waktu);
 
@@ -74,7 +80,7 @@ export default function PembayaranMetodePage() {
       }
     };
     load();
-  }, [orderId, metode, confirmed]);
+  }, [orderId, metode, confirmed, tokenMeja]);
 
   useEffect(() => {
     if (!waktuDibuat) return;
@@ -206,8 +212,25 @@ export default function PembayaranMetodePage() {
   return (
     <div className="bg-background">
       <header className="sticky top-0 z-50 w-full border-b bg-background/95">
-        <div className="max-w-2xl md:max-w-3xl mx-auto flex h-14 items-center px-4">
+        <div className="max-w-2xl md:max-w-3xl mx-auto flex h-14 items-center px-4 gap-2">
+          <div className="w-24" />
           <h1 className="flex-1 text-center font-bold">Pembayaran</h1>
+          <div className="w-24 flex justify-end">
+            {!paid && !expired && nomorMeja && (
+              <PindahMejaSheet
+                tokenMejaSaatIni={tokenMeja}
+                nomorMejaSaatIni={nomorMeja}
+                onPindah={(tokenBaru) => {
+                  window.location.href = `/${tokenBaru}/pembayaran/${metode}?orderId=${orderId}`;
+                }}
+              >
+                <Button variant="outline" size="sm" className="rounded-full h-8 px-2 text-xs">
+                  <ArrowRightLeft className="size-3.5 mr-1" />
+                  Pindah
+                </Button>
+              </PindahMejaSheet>
+            )}
+          </div>
         </div>
       </header>
 

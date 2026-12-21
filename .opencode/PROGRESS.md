@@ -969,3 +969,8 @@ pm run graph:update: dijalankan setelah perubahan kode.
 - `src/app/globals.css`: print A4 3x3 kartu 60x90 mm (QR 50mm) dengan garis potong putus-putus, siap laminating.
 - `public/logo-kelompok.svg`: placeholder logo kelompok (bisa diganti file final tanpa ubah kode).
 - Verifikasi: `npx tsc --noEmit --pretty false` bersih, eslint targeted bersih.
+
+## 2026-12-20 - Mega perbaikan Stage 7 (bug customer/pindah meja saat pembayaran)
+- `src/app/(customer)/[tokenMeja]/pembayaran/[metode]/page.tsx`: tambah tombol `Pindah Meja` (sheet existing) saat pembayaran belum lunas/batal, supaya customer tetap bisa pindah setelah memilih QRIS/tunai.
+- Route customer tetap publik via token/meja; tidak ada redirect login ditambah. Validasi pindah meja tetap di server action token-based.
+- Verifikasi: `npx tsc --noEmit --pretty false` bersih, eslint targeted bersih.
