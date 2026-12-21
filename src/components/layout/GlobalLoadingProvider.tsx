@@ -14,6 +14,7 @@ export function GlobalLoadingProvider({ children }: { children: React.ReactNode 
   const ringRef = React.useRef<HTMLDivElement>(null)
   const dotsRef = React.useRef<HTMLDivElement>(null)
   const pathname = usePathname()
+  const pathnameRef = React.useRef(pathname)
 
   const show = React.useCallback((msg?: string) => {
     setMessage(msg || "Memuat...")
@@ -30,8 +31,39 @@ export function GlobalLoadingProvider({ children }: { children: React.ReactNode 
   }, [show, hide])
 
   React.useEffect(() => {
+    pathnameRef.current = pathname
     setActive(false)
   }, [pathname])
+
+  React.useEffect(() => {
+    if (!active) return
+    const timeout = window.setTimeout(() => setActive(false), 15000)
+    return () => window.clearTimeout(timeout)
+  }, [active])
+
+  React.useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      if (event.defaultPrevented) return
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      const target = event.target as HTMLElement | null
+      const anchor = target?.closest?.("a[href]") as HTMLAnchorElement | null
+      if (!anchor) return
+      if (anchor.target && anchor.target !== "_self") return
+      if (anchor.hasAttribute("download") || anchor.getAttribute("aria-disabled") === "true") return
+      const href = anchor.getAttribute("href")
+      if (!href || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("tel:")) return
+      const url = new URL(href, window.location.href)
+      if (url.origin !== window.location.origin) return
+      const nextPath = `${url.pathname}${url.search}`
+      const currPath = `${window.location.pathname}${window.location.search}`
+      if (nextPath === currPath) return
+      if (nextPath === pathnameRef.current) return
+      show("Memuat halaman...")
+    }
+
+    document.addEventListener("click", onClick, true)
+    return () => document.removeEventListener("click", onClick, true)
+  }, [show])
 
   React.useEffect(() => {
     const overlay = overlayRef.current

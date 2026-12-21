@@ -958,3 +958,8 @@ pm run graph:update: dijalankan setelah perubahan kode.
 - `src/app/api/transcribe/route.ts` dan `src/app/api/rekomendasi/route.ts`: simpan hasil transkrip ke `HasilSpeech` (teks + metadata, tanpa audio).
 - `src/app/actions/speech.ts` + `src/app/dashboard/developer/speech/page.tsx`: halaman internal `/dashboard/developer/speech` hanya untuk email di `DEVELOPER_EMAILS`, selain itu `notFound()`.
 - Verifikasi: `npx tsc --noEmit --pretty false` bersih, eslint targeted bersih.
+
+## 2026-12-20 - Mega perbaikan Stage 5 (loading universal)
+- `src/components/layout/GlobalLoadingProvider.tsx`: overlay loading tetap aktif sampai pathname berubah, menangkap klik link internal untuk navigasi, dan punya fallback timeout 15 detik.
+- Login/logout sudah memakai loading global (`src/app/(auth)/login/page.tsx`, `src/components/layout/LogoutButton.tsx`) untuk proses masuk/keluar.
+- Verifikasi: `npx tsc --noEmit --pretty false` bersih, eslint targeted bersih.
