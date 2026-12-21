@@ -581,6 +581,14 @@ function getBahanLogoConfig(namaBahan: string, kategori?: KategoriBahan): BahanL
       borderColor: 'border-destructive/20',
     }
   }
+  if (kategori === 'kondimen') {
+    return {
+      icon: Salad,
+      bgColor: 'bg-lime-50',
+      textColor: 'text-lime-700',
+      borderColor: 'border-lime-200',
+    }
+  }
 
   return {
     icon: CookingPot,
@@ -645,7 +653,7 @@ const emptyForm = {
 
 export default function StokBahanPage() {
   const [activeTipe, setActiveTipe] = useState<LokasiStok>('gudang')
-  const [activeKategori, setActiveKategori] = useState<'bahan_utama' | 'bumbu'>('bahan_utama')
+  const [activeKategori, setActiveKategori] = useState<'bahan_utama' | 'bumbu' | 'kondimen'>('bahan_utama')
   const [items, setItems] = useState<StokBahanWithType[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -949,6 +957,7 @@ export default function StokBahanPage() {
       <div className="flex items-center gap-2">
         <Button variant={activeKategori === 'bahan_utama' ? 'default' : 'outline'} size="sm" onClick={() => setActiveKategori('bahan_utama')}>Bahan Utama</Button>
         <Button variant={activeKategori === 'bumbu' ? 'default' : 'outline'} size="sm" onClick={() => setActiveKategori('bumbu')}>Bumbu</Button>
+        <Button variant={activeKategori === 'kondimen' ? 'default' : 'outline'} size="sm" onClick={() => setActiveKategori('kondimen')}>Kondimen</Button>
       </div>
       <div className="flex items-center gap-2 mt-2">
         <Button variant={activeTipe === 'gudang' ? 'default' : 'outline'} size="sm" onClick={() => setActiveTipe('gudang')}>Gudang</Button>

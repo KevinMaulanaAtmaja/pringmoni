@@ -948,3 +948,8 @@ pm run graph:update: dijalankan setelah perubahan kode.
 - Migration `20261220000000_tambah_kondimen_struk_speech`: enum + kolom + tabel hasil speech. Migration `20261220000001_seed_bahan_menu`: seed additive Nasi, Ayam, Daging Sapi, Bumbu Nasgor, Bumbu Sate, Timun, Bawang Goreng, Daun Kemangi dengan `ON CONFLICT DO NOTHING`.
 - `src/types/index.ts`: `KategoriMenu.cetakCopyMinuman`, `KategoriBahan` kondimen, tipe `HasilSpeech`; `.env.example` menambah `DEVELOPER_EMAILS`.
 - Verifikasi Stage 2: `npx prisma validate` sukses, `npx prisma generate` sukses saat dev server mati.
+
+## 2026-12-20 - Mega perbaikan Stage 3 (stok kondimen + sisa stok customer)
+- `src/app/dashboard/stok-bahan/page.tsx`: tambah kategori `kondimen` pada label/icon/filter/tab; form dan daftar stok bahan kini mendukung kondimen.
+- `src/components/customer/menu-card.tsx`: kartu dan detail menu customer menampilkan `Sisa X` untuk menu tersedia; menu habis tetap memakai label/status habis.
+- Verifikasi: `npx tsc --noEmit --pretty false` bersih, `npm run lint -- --quiet` 0 error.

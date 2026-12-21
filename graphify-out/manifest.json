@@ -372,9 +372,9 @@
     "semantic_hash": "52506d0d741fa4daff03cfa38adbb617"
   },
   "src/components/customer/menu-card.tsx": {
-    "mtime": 1797519529.546357,
-    "seen": 1797565145.5144374,
-    "ast_hash": "af282b41e932cd114c7530d3d69708ba",
+    "mtime": 1797820042.824733,
+    "seen": 1797820820.8140755,
+    "ast_hash": "53e4f0cc5adcb946275aff674aed18a6",
     "semantic_hash": ""
   },
   "src/components/dashboard/DashboardCharts.tsx": {
@@ -1044,9 +1044,9 @@
     "semantic_hash": ""
   },
   ".opencode/PROGRESS.md": {
-    "mtime": 1797781864.863675,
-    "seen": 1797782385.351754,
-    "ast_hash": "0f4ab9664143eafb4d4df339fb7c85d2",
+    "mtime": 1797820287.6364381,
+    "seen": 1797820820.8150709,
+    "ast_hash": "25236c81dd22df0b58b48d21c377e7b0",
     "semantic_hash": ""
   },
   "src/app/actions/stok-bahan.ts": {
@@ -1062,9 +1062,9 @@
     "semantic_hash": ""
   },
   "src/app/dashboard/stok-bahan/page.tsx": {
-    "mtime": 1797782193.1724224,
-    "seen": 1797782385.351754,
-    "ast_hash": "f57677aae9fa9207acf45ccfd620b232",
+    "mtime": 1797819683.032051,
+    "seen": 1797820820.8140755,
+    "ast_hash": "09414af8a91eba6abb4edf3fcd74a1ac",
     "semantic_hash": ""
   },
   "src/components/dashboard/KasirOrderNotifications.tsx": {
