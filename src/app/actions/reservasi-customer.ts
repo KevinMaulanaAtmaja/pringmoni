@@ -21,9 +21,12 @@ import {
   generateKodeReservasi,
 } from "@/lib/reservasi"
 import {
+  batasKedatanganReservasi,
+  daftarSlotReservasi,
   hitungBatasKonfirmasi,
   validasiWaktuKedatangan,
 } from "@/lib/reservasi-jadwal"
+import { getJamOperasional } from "@/app/actions/pengaturan"
 import { kodeAksesValid } from "@/lib/reservasi-akses"
 import { getMenusForCustomer } from "@/app/actions/pesanan"
 import { getKategoriMenus } from "@/app/actions/menu"
@@ -121,6 +124,7 @@ export async function getReservasiCustomer(kodeAkses: string) {
 
   await expireReservasiLazy()
 
+  const jamOperasional = await getJamOperasional()
   const sekarang = new Date()
   const [menus, kategoris, mejas, tipeMejas, vouchers, totalMejaQr] = await Promise.all([
     getMenusForCustomer(),
@@ -204,6 +208,9 @@ export async function getReservasiCustomer(kodeAkses: string) {
     vouchers,
     totalMejaQr,
     expiryJam: await getExpiryJam(),
+    jamOperasional,
+    slotReservasi: daftarSlotReservasi(jamOperasional),
+    batasKedatangan: batasKedatanganReservasi(jamOperasional),
   }
 }
 

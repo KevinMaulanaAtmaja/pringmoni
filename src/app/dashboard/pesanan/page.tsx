@@ -110,6 +110,7 @@ interface PesananDetail {
     harga_saat_pesan: number
     catatan_item: string | null
     foto_urls: string[]
+    cetak_copy_minuman?: boolean
     status_antar: string
   }>
 }
@@ -802,6 +803,7 @@ export default function PesananPage() {
                                       jumlah: i.jumlah,
                                       harga: Number(i.harga_saat_pesan),
                                       catatan: i.catatan_item,
+                                      cetakCopyMinuman: i.cetak_copy_minuman ?? false,
                                     })),
                                     totalHarga: Number(d.total_harga),
                                     subtotal: Number(d.total_harga) + Number(d.diskon_voucher ?? 0),
@@ -1010,6 +1012,7 @@ export default function PesananPage() {
                     jumlah: i.jumlah,
                     harga: Number(i.harga_saat_pesan),
                     catatan: i.catatan_item,
+                    cetakCopyMinuman: i.cetak_copy_minuman ?? false,
                   })),
                   totalHarga: Number(selectedPesanan.total_harga),
                   dpNominal: Number(selectedPesanan.dp_nominal || 0),

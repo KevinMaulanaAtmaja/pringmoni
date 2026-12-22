@@ -1212,6 +1212,8 @@ describe('getStatusPesananAktifMeja', () => {
     expect(await getStatusPesananAktifMeja('TOKEN01')).toEqual({
       adaPesananAktif: false,
       sudahPilihMetode: false,
+      modeBebas: false,
+      pesananId: null,
     })
   })
 
@@ -1221,6 +1223,8 @@ describe('getStatusPesananAktifMeja', () => {
     expect(await getStatusPesananAktifMeja('TOKEN01')).toEqual({
       adaPesananAktif: true,
       sudahPilihMetode: true,
+      modeBebas: false,
+      pesananId: null,
     })
   })
 
@@ -1230,6 +1234,8 @@ describe('getStatusPesananAktifMeja', () => {
     expect(await getStatusPesananAktifMeja('TOKEN01')).toEqual({
       adaPesananAktif: true,
       sudahPilihMetode: false,
+      modeBebas: false,
+      pesananId: null,
     })
   })
 })

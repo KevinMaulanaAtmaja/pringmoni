@@ -191,6 +191,7 @@ describe('updateMeja', () => {
   })
 
   it('memperbarui kapasitas meja', async () => {
+    prismaMock.$queryRaw.mockResolvedValueOnce([{ token_meja: 'TOKEN01' }])
     const hasil = await updateMeja(1, formData({ kapasitas: '6' }))
 
     expect(hasil).toEqual({ success: true })

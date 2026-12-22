@@ -1,7 +1,7 @@
 # OFFLINE CACHE PLAN — Pringmoni
 
 > Status: **RENCANA**. Implementasi dilakukan bertahap hanya atas perintah user.
-> Dokumen ini melengkapi `.opencode/plan/CACHING_PLAN.md` (L2/L3 server cache) dengan strategi **akses data terakhir saat internet/client mati**.
+> Dokumen ini melengkapi implementasi cache server di `src/lib/cache.ts` dengan strategi **akses data terakhir saat internet/client mati**.
 
 ## 1. Tujuan
 

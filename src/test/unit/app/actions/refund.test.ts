@@ -224,7 +224,7 @@ describe('ajukanRefund', () => {
       { url: 'https://file/b.jpg' },
     ])
 
-    expect(hasil).toEqual({ success: true })
+    expect(hasil).toEqual({ success: true, pending: true })
     expect(prismaMock.refundBukti.createMany).toHaveBeenCalledWith({
       data: [
         { pesananId: 1, fotoUrl: 'https://file/a.jpg', fileKey: 'key-a' },
@@ -234,15 +234,13 @@ describe('ajukanRefund', () => {
     expect(prismaMock.pesanan.update).toHaveBeenCalledWith({
       where: { id: 1 },
       data: expect.objectContaining({
-        statusPembayaran: 'refund',
-        statusPesanan: 'refund',
-        refundCatatan: 'Makanan basi',
-        refundedById: 2,
+        refundCatatan: '[PENDING] Makanan basi',
+        refundedById: null,
       }),
     })
     expect(createLogMock).toHaveBeenCalledWith(
       'REFUND_ORDER',
-      expect.stringContaining('Refund pesanan #1')
+      expect.stringContaining('Pengajuan refund pesanan #1')
     )
     expect(triggerPusherMock).toHaveBeenCalledWith('orders', 'order-updated', {})
     expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard/kasir')

@@ -7,7 +7,10 @@ interface StrukItem {
   jumlah: number
   harga: number
   catatan?: string | null
+  cetakCopyMinuman?: boolean
 }
+
+type CopyType = "pelanggan" | "dapur" | "bar"
 
 interface StrukData {
   id: number
@@ -59,10 +62,12 @@ function nomorPesanan(id: number, date: Date | string) {
   return `ORD/${tgl}/${String(id).padStart(4, '0')}`
 }
 
-function renderStruk(doc: jsPDF, data: StrukData, startY: number, kitchen: boolean = false, showWifi: boolean = true, mg: number = 10): number {
+function renderStruk(doc: jsPDF, data: StrukData, startY: number, copyType: CopyType = "pelanggan", showWifi: boolean = true, mg: number = 10, printedAt: Date | string = new Date()): number {
   const pw = doc.internal.pageSize.getWidth()
   const is58 = pw < 65
   const sepLine = garisPemisah(doc)
+  const kitchen = copyType !== "pelanggan"
+  const items = copyType === "bar" ? data.items.filter((item) => item.cetakCopyMinuman) : data.items
   const maxNama = is58 ? (kitchen ? 18 : 12) : (kitchen ? 28 : 18)
   let y = startY
 
@@ -83,7 +88,7 @@ function renderStruk(doc: jsPDF, data: StrukData, startY: number, kitchen: boole
     y += JARAK_BARIS
   } else {
     doc.setFont("helvetica", "bold")
-    centerText(doc, "KITCHEN ORDER", y, 14)
+    centerText(doc, copyType === "bar" ? "BAR ORDER" : "KITCHEN ORDER", y, 14)
     y += 6.5
   }
 
@@ -118,7 +123,7 @@ function renderStruk(doc: jsPDF, data: StrukData, startY: number, kitchen: boole
   y += JARAK_BARIS
   doc.setFont("helvetica", "normal")
 
-  for (const item of data.items) {
+  for (const item of items) {
     const { varian, catatan } = pisahCatatanItem(item.catatan)
     const batasNama = varian ? Math.max(8, maxNama - 8) : maxNama
     const nama = item.nama.length > batasNama ? item.nama.slice(0, batasNama - 2) + ".." : item.nama
@@ -217,6 +222,8 @@ function renderStruk(doc: jsPDF, data: StrukData, startY: number, kitchen: boole
       y += JARAK_BARIS
     }
 
+    centerText(doc, `Printed at: ${new Date(printedAt).toLocaleString("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}`, y, 9)
+    y += JARAK_BARIS
     centerText(doc, "Terima kasih sudah memesan!", y, 11)
     y += JARAK_BARIS
     centerText(doc, "~ Selamat menikmati ~", y, 11)
@@ -228,6 +235,7 @@ function renderStruk(doc: jsPDF, data: StrukData, startY: number, kitchen: boole
 
 function renderAllPages(doc: jsPDF, data: StrukData, mg: number): number {
   const sepLine = garisPemisah(doc)
+  const printedAt = new Date()
 
   let y = 6
   centerText(doc, sepLine, y, 11)
@@ -236,7 +244,7 @@ function renderAllPages(doc: jsPDF, data: StrukData, mg: number): number {
   y += JARAK_BARIS
   centerText(doc, sepLine, y, 11)
   y += JARAK_BARIS
-  y = renderStruk(doc, data, y, false, true, mg)
+  y = renderStruk(doc, data, y, "pelanggan", true, mg, printedAt)
 
   y += JARAK_BARIS
   centerText(doc, sepLine, y, 11)
@@ -246,20 +254,27 @@ function renderAllPages(doc: jsPDF, data: StrukData, mg: number): number {
   centerText(doc, sepLine, y, 11)
   y += JARAK_BARIS
 
-  y = renderStruk(doc, data, y, true, false, mg)
+  y = renderStruk(doc, data, y, "dapur", false, mg, printedAt)
 
-  const footerY = y + JARAK_BARIS / 2
-  centerText(doc, sepLine, footerY, 9)
-  centerText(doc, `Printed: ${new Date().toLocaleString("id-ID")}`, footerY + JARAK_BARIS, 9)
+  if (data.items.some((item) => item.cetakCopyMinuman)) {
+    y += JARAK_BARIS
+    centerText(doc, sepLine, y, 11)
+    y += JARAK_BARIS
+    centerText(doc, "COPY BAR", y, 11)
+    y += JARAK_BARIS
+    centerText(doc, sepLine, y, 11)
+    y += JARAK_BARIS
+    y = renderStruk(doc, data, y, "bar", false, mg, printedAt)
+  }
 
-  return footerY + JARAK_BARIS + 2
+  return y
 }
 
 function renderDoc(width: number, data: StrukData) {
   const mg = width < 65 ? 5 : 10
   const tempDoc = new jsPDF({ unit: "mm", format: [width, 500] })
   const finalY = renderAllPages(tempDoc, data, mg)
-  const pageHeight = Math.ceil(finalY) + 20
+  const pageHeight = Math.ceil(finalY) + 8
 
   const doc = new jsPDF({ unit: "mm", format: [width, pageHeight] })
   renderAllPages(doc, data, mg)

@@ -21,10 +21,11 @@ import { getMeja, type MejaResult } from "@/app/actions/meja"
 import { createPesanan } from "@/app/actions/pesanan"
 import type { KategoriMenu } from "@prisma/client"
 
-type KategoriMenuState = Omit<KategoriMenu, 'createdAt' | 'updatedAt' | 'deletedAt'> & {
+type KategoriMenuState = Omit<KategoriMenu, 'createdAt' | 'updatedAt' | 'deletedAt' | 'cetakCopyMinuman'> & {
   createdAt: Date | string
   updatedAt?: Date | string | null
   deletedAt: Date | string | null
+  cetakCopyMinuman?: boolean
 }
 import type { MenuWithKategori } from "@/app/actions/menu"
 

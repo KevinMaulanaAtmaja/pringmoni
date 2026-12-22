@@ -39,6 +39,7 @@ export interface KasirPesananItem {
     jumlah: number
     hargaSaatPesan: number
     catatanItem: string | null
+    cetakCopyMinuman?: boolean
   }>
 }
 
@@ -71,7 +72,7 @@ async function ambilPesananBelumBayar() {
       kasir: true,
       detailPesanan: {
         include: {
-          menu: true,
+          menu: { include: { kategori: { select: { cetakCopyMinuman: true } } } },
         },
       },
     },
@@ -106,6 +107,7 @@ async function ambilPesananBelumBayar() {
       jumlah: item.jumlah,
       hargaSaatPesan: Number(item.hargaSaatPesan),
       catatanItem: item.catatanItem,
+      cetakCopyMinuman: item.menu.kategori?.cetakCopyMinuman ?? false,
     })),
   }))
 }
@@ -200,7 +202,7 @@ async function ambilPesananRiwayatKasir(whereClause: Prisma.PesananWhereInput) {
         kasir: true,
         detailPesanan: {
           include: {
-            menu: true,
+            menu: { include: { kategori: { select: { cetakCopyMinuman: true } } } },
           },
         },
       },
@@ -241,6 +243,7 @@ async function ambilPesananRiwayatKasir(whereClause: Prisma.PesananWhereInput) {
         jumlah: item.jumlah,
         hargaSaatPesan: Number(item.hargaSaatPesan),
         catatanItem: item.catatanItem,
+        cetakCopyMinuman: item.menu.kategori?.cetakCopyMinuman ?? false,
       })),
     })),
     daftarKasir: kasirUsers.map(u => u.username),

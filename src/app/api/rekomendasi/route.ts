@@ -7,6 +7,7 @@ import { bobotEfektif, rangkumanStatistik, rankingHybrid, type MenuPenilaian } f
 import { matriksTersedia } from "@/lib/spk/cf"
 import type { KriteriaSaran } from "@/lib/spk/cbf"
 import type { VoiceRecommendation } from "@/types"
+import prisma from "@/lib/prisma"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -114,6 +115,20 @@ export async function POST(request: Request): Promise<Response> {
       rekomendasi,
       statistik: rangkumanStatistik(rekomendasi, bobotEfektif(), matriksTersedia()),
       tagDipakai,
+    }
+
+    try {
+      await prisma.hasilSpeech.create({
+        data: {
+          transkrip: payload.transkrip,
+          sumber: "voice-input",
+          fitur: "rekomendasi",
+          tokenMeja: payload.tokenMeja,
+          panjangKata: payload.transkrip.trim().split(/\s+/).filter(Boolean).length,
+        },
+      })
+    } catch (error) {
+      console.error("Gagal menyimpan hasil speech rekomendasi:", error)
     }
 
     return Response.json(hasil)

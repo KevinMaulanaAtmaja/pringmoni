@@ -165,6 +165,7 @@ model KategoriMenu {
   icon         String?    @map("icon")
   /// Menu di kategori ini bisa dipesan panas ATAU dingin (opsional)
   pilihanSuhu  Boolean    @default(false) @map("pilihan_suhu")
+  cetakCopyMinuman Boolean @default(false) @map("cetak_copy_minuman")
   createdAt    DateTime   @default(now()) @map("created_at")
   deletedAt    DateTime?  @map("deleted_at")
   menus        Menu[]
@@ -493,6 +494,7 @@ enum LokasiStok {
 enum KategoriBahan {
   bahan_utama
   bumbu
+  kondimen
 }
 
 enum SatuanStok {
@@ -600,7 +602,20 @@ model Pengaturan {
   kunci     String   @unique @map("kunci")
   nilai     String   @map("nilai")
   createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @map("updated_at") @updatedAt
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("pengaturan")
+}
+
+model HasilSpeech {
+  id          Int      @id @default(autoincrement())
+  transkrip   String
+  sumber      String   @map("sumber")
+  fitur       String   @map("fitur")
+  tokenMeja   String?  @map("token_meja")
+  panjangKata Int      @map("panjang_kata")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("hasil_speech")
 }

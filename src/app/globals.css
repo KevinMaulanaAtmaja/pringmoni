@@ -275,6 +275,11 @@
 }
 
 @media print {
+  @page {
+    size: A4 portrait;
+    margin: 8mm;
+  }
+
   body:has(.qr-print-dialog) * {
     visibility: hidden !important;
   }
@@ -307,16 +312,35 @@
     outline: 0 !important;
   }
 
+  body:has(.qr-print-dialog) .qr-print-sheet {
+    display: grid !important;
+    grid-template-columns: repeat(3, 60mm) !important;
+    grid-auto-rows: 90mm !important;
+    gap: 4mm !important;
+    justify-content: start !important;
+    align-content: start !important;
+    width: 188mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
   body:has(.qr-print-dialog) .qr-print-card {
-    width: 100mm !important;
-    max-width: 100% !important;
-    margin: 10mm auto !important;
-    padding: 8mm !important;
-    border: 1pt solid #000 !important;
+    width: 60mm !important;
+    height: 90mm !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 4mm !important;
+    border: 0.5pt dashed #9ca3af !important;
     border-radius: 0 !important;
     background: #fff !important;
     box-shadow: none !important;
     break-inside: avoid;
+    overflow: hidden !important;
+  }
+
+  body:has(.qr-print-dialog) .qr-print-card svg {
+    width: 50mm !important;
+    height: 50mm !important;
   }
 
   body:has(.qr-print-dialog) .qr-print-card * {

@@ -147,8 +147,10 @@ export function MenuCard({ menu, onTambah, onSuccess, jumlahDipesan }: MenuCardP
             <p className={`font-bold text-sm mt-1 ${isDisabled ? "text-muted-foreground" : "text-primary"}`}>
               Rp {menu.harga.toLocaleString("id-ID")}
             </p>
-            {isDisabled && (
+            {isDisabled ? (
               <p className="text-[11px] text-muted-foreground mt-1">Stok habis</p>
+            ) : (
+              <p className="text-[11px] text-muted-foreground mt-1">Sisa {porsiTersedia}</p>
             )}
           </div>
         </div>
@@ -222,6 +224,9 @@ export function MenuCard({ menu, onTambah, onSuccess, jumlahDipesan }: MenuCardP
           <p className="text-primary font-bold text-xl mt-1">
             Rp {menu.harga.toLocaleString("id-ID")}
           </p>
+          {!isDisabled && (
+            <p className="text-xs text-muted-foreground mt-1">Sisa {porsiTersedia} porsi</p>
+          )}
           {menu.deskripsi && (
             <p className="text-sm text-muted-foreground mt-2">{menu.deskripsi}</p>
           )}

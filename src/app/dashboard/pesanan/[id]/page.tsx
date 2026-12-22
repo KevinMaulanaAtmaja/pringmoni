@@ -76,7 +76,7 @@ export default function PesananDetailPage() {
       if (!result || 'error' in result) {
         setError("Pesanan tidak ditemukan")
       } else {
-        const items = (result.items || []).map((item: { id: number; menu_id: number; nama_menu: string; jumlah: number; harga_saat_pesan: number; catatan_item: string | null; foto_urls?: string[] }) => ({
+        const items = (result.items || []).map((item: { id: number; menu_id: number; nama_menu: string; jumlah: number; harga_saat_pesan: number; catatan_item: string | null; foto_urls?: string[]; cetak_copy_minuman?: boolean }) => ({
           id: item.id,
           menuId: item.menu_id,
           menuName: item.nama_menu,
@@ -84,6 +84,7 @@ export default function PesananDetailPage() {
           hargaSaatPesan: Number(item.harga_saat_pesan),
           catatanItem: item.catatan_item,
           fotoUrls: item.foto_urls || [],
+          cetakCopyMinuman: item.cetak_copy_minuman ?? false,
         }))
 
         const mappedResult: PesananDetailView = {
@@ -451,10 +452,11 @@ export default function PesananDetailPage() {
                id: pesanan.id,
                nomorMeja: pesanan.meja.nomorMeja,
                items: pesanan.detailPesanan.map(i => ({
-                 nama: i.menuName,
-                 jumlah: i.jumlah,
-                 harga: Number(i.hargaSaatPesan),
-               })),
+                nama: i.menuName,
+                jumlah: i.jumlah,
+                harga: Number(i.hargaSaatPesan),
+                cetakCopyMinuman: i.cetakCopyMinuman ?? false,
+              })),
                totalHarga: Number(pesanan.totalHarga),
                dpNominal: pesanan.dpNominal,
                subtotal: Number(pesanan.totalHarga) + Number(pesanan.diskonVoucher ?? 0),

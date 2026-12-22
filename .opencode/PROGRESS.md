@@ -942,3 +942,41 @@ pm run graph:update: dijalankan setelah perubahan kode.
 - Verifikasi: `npm run graph:update` OK; `npx tsc --noEmit` bersih; `npm run lint -- --quiet` 0 error (46 warning lama); `npm run build` sukses saat dev server mati; `.next` dibersihkan.
 - Merge ke `develop`: konflik diselesaikan dengan mempertahankan alur refund approval/loading/meja dari `common` dan struk/room dari `develop`; verifikasi ulang `npx tsc --noEmit` bersih, `npm run lint -- --quiet` 0 error, `npm run graph:update` OK.
 - Belum: smoke visual manual (butuh dev server user) untuk flow refund pending->approve/reject, notifikasi owner, loading overlay, dan custom token meja.
+
+## 2026-12-20 - Mega perbaikan Stage 2 (database)
+- `prisma/schema.prisma`: `KategoriBahan` ditambah `kondimen`; `KategoriMenu.cetakCopyMinuman` untuk flag copy bar/minuman (internal OWNER); model `HasilSpeech` menyimpan transkrip tanpa audio.
+- Migration `20261220000000_tambah_kondimen_struk_speech`: enum + kolom + tabel hasil speech. Migration `20261220000001_seed_bahan_menu`: seed additive Nasi, Ayam, Daging Sapi, Bumbu Nasgor, Bumbu Sate, Timun, Bawang Goreng, Daun Kemangi dengan `ON CONFLICT DO NOTHING`.
+- `src/types/index.ts`: `KategoriMenu.cetakCopyMinuman`, `KategoriBahan` kondimen, tipe `HasilSpeech`; `.env.example` menambah `DEVELOPER_EMAILS`.
+- Verifikasi Stage 2: `npx prisma validate` sukses, `npx prisma generate` sukses saat dev server mati.
+
+## 2026-12-20 - Mega perbaikan Stage 3 (stok kondimen + sisa stok customer)
+- `src/app/dashboard/stok-bahan/page.tsx`: tambah kategori `kondimen` pada label/icon/filter/tab; form dan daftar stok bahan kini mendukung kondimen.
+- `src/components/customer/menu-card.tsx`: kartu dan detail menu customer menampilkan `Sisa X` untuk menu tersedia; menu habis tetap memakai label/status habis.
+- Verifikasi: `npx tsc --noEmit --pretty false` bersih, `npm run lint -- --quiet` 0 error.
+
+## 2026-12-20 - Mega perbaikan Stage 4 (transkrip speech developer)
+- `src/app/api/transcribe/route.ts` dan `src/app/api/rekomendasi/route.ts`: simpan hasil transkrip ke `HasilSpeech` (teks + metadata, tanpa audio).
+- `src/app/actions/speech.ts` + `src/app/dashboard/developer/speech/page.tsx`: halaman internal `/dashboard/developer/speech` hanya untuk email di `DEVELOPER_EMAILS`, selain itu `notFound()`.
+- Verifikasi: `npx tsc --noEmit --pretty false` bersih, eslint targeted bersih.
+
+## 2026-12-20 - Mega perbaikan Stage 5 (loading universal)
+- `src/components/layout/GlobalLoadingProvider.tsx`: overlay loading tetap aktif sampai pathname berubah, menangkap klik link internal untuk navigasi, dan punya fallback timeout 15 detik.
+- Login/logout sudah memakai loading global (`src/app/(auth)/login/page.tsx`, `src/components/layout/LogoutButton.tsx`) untuk proses masuk/keluar.
+- Verifikasi: `npx tsc --noEmit --pretty false` bersih, eslint targeted bersih.
+
+## 2026-12-20 - Mega perbaikan Stage 6 (QR meja 1:1 + cetak A4)
+- `src/app/dashboard/meja/page.tsx`: kartu QR dibuat persegi 1:1 dengan logo kelompok + logo Pringmoni di atas; pilihan cetak 1/3/6/9 kartu; unduh PNG 1080x1080.
+- `src/app/globals.css`: print A4 3x3 kartu 60x90 mm (QR 50mm) dengan garis potong putus-putus, siap laminating.
+- `public/logo-kelompok.svg`: placeholder logo kelompok (bisa diganti file final tanpa ubah kode).
+- Verifikasi: `npx tsc --noEmit --pretty false` bersih, eslint targeted bersih.
+
+## 2026-12-20 - Mega perbaikan Stage 7 (bug customer/pindah meja saat pembayaran)
+- `src/app/(customer)/[tokenMeja]/pembayaran/[metode]/page.tsx`: tambah tombol `Pindah Meja` (sheet existing) saat pembayaran belum lunas/batal, supaya customer tetap bisa pindah setelah memilih QRIS/tunai.
+- Route customer tetap publik via token/meja; tidak ada redirect login ditambah. Validasi pindah meja tetap di server action token-based.
+- Verifikasi: `npx tsc --noEmit --pretty false` bersih, eslint targeted bersih.
+
+## 2026-12-20 - Mega perbaikan Stage 8 (struk 3 copy)
+- `src/lib/print-struk.ts`: satu cetak menghasilkan copy pelanggan, dapur, dan bar hanya jika ada item kategori ber-flag `cetakCopyMinuman`; copy bar hanya berisi item ber-flag tanpa harga; `Printed at` hanya di copy pelanggan; spasi bawah dipangkas.
+- Flag kategori diatur OWNER di `src/components/dashboard/menu-management.tsx`; server actions `createKategori`/`updateKategori` menyimpan flag dan payload non-owner/customer disanitasi.
+- Flag diteruskan dari detail pesanan/kasir ke `printStruk` tanpa mengubah payload customer.
+- Verifikasi: `npx tsc --noEmit --pretty false` bersih, eslint targeted bersih.

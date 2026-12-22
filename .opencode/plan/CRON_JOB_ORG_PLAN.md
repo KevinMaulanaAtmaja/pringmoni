@@ -170,20 +170,9 @@ Kenapa dipisah 2 job: cron-job.org membatasi **timeout 30 detik** per panggilan.
 
 ## 9. Reorganisasi dokumen plan di `.opencode`
 
-Tujuan: semua dokumen rencana dipindah ke `.opencode/plan/` agar rapi.
+Tujuan: semua dokumen rencana aktif dipindah ke `.opencode/plan/` agar rapi. Rencana yang sudah selesai dihapus; ringkasannya tetap ada di `PRD.md`, `ARCHITECTURE.md`, dan `PROGRESS.md`.
 
-- **Dipindah ke `.opencode/plan/`:**
-  - `CACHING_PLAN.md`
-  - `DINE_IN_UX_PLAN.md`
-  - `INTEGRATION_TESTING_PLAN.md`
-  - `OFFLINE_CACHE_PLAN.md`
-  - `REKOMENDASI_TAG_PLAN.md`
-  - `RESERVASI_PLAN.md`
-  - `SHIFT_UX_PLAN.md`
-  - `SKELETON_PLAN.md`
-  - `VOICE_ORDER_PLAN.md`
-  - `WHITEBOX_TESTING_PLAN.md`
-  - `CRON_JOB_ORG_PLAN.md` (dokumen ini)
+- **Rencana aktif di `.opencode/plan/`:** `INTEGRATION_TESTING_PLAN.md`, `OFFLINE_CACHE_PLAN.md`, `RESERVASI_PLAN.md`, `WHITEBOX_TESTING_PLAN.md`, `UIUX_UNSLOP_PLAN.md`, `UIUX_MOTION_UNSLOP_PLAN.md`, `MEGA_PERBAIKAN_OPERASIONAL_PLAN.md`, `CRON_JOB_ORG_PLAN.md` (dokumen ini).
 - **Tetap di `.opencode/` (bukan plan):** `PRD.md`, `ARCHITECTURE.md`, `DESIGN.md`,
   `CONVENTIONS.md`, `SECURITY.md`, `PROGRESS.md`, `RESERVASI_IMPLEMENTATION.md`,
   `MEJA_OPERASI_TEST.md`, `opencode.json`, dll.
