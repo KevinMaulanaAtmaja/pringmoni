@@ -9,6 +9,20 @@ export const BATAS_KEDATANGAN_RESERVASI_MENIT = 20 * 60 + 30
 export const INTERVAL_SLOT_RESERVASI_MENIT = 30
 export const MAKS_HARI_KE_DEPAN = 7
 
+export interface JamOperasionalReservasi {
+  buka: number
+  tutup: number
+  istirahatMulai: number
+  istirahatSelesai: number
+}
+
+export const DEFAULT_JAM_OPERASIONAL: JamOperasionalReservasi = {
+  buka: JAM_BUKA_RESERVASI_MENIT,
+  tutup: JAM_TUTUP_RESERVASI_MENIT,
+  istirahatMulai: 12 * 60,
+  istirahatSelesai: JAM_BUKA_RESERVASI_MENIT,
+}
+
 export function formatMenit(menit: number): string {
   const jam = Math.floor(menit / 60) % 24
   const sisa = menit % 60
@@ -26,6 +40,35 @@ export const SLOT_RESERVASI: string[] = (() => {
   }
   return slots
 })()
+
+export function jamDalamIstirahat(
+  menit: number,
+  jam: JamOperasionalReservasi
+): boolean {
+  if (jam.istirahatMulai >= jam.istirahatSelesai) return false
+  return menit >= jam.istirahatMulai && menit < jam.istirahatSelesai
+}
+
+export function batasKedatanganReservasi(jam: JamOperasionalReservasi): number {
+  const batas = Math.min(
+    BATAS_KEDATANGAN_RESERVASI_MENIT,
+    jam.tutup - INTERVAL_SLOT_RESERVASI_MENIT
+  )
+  return Math.max(jam.buka, batas)
+}
+
+export function daftarSlotReservasi(jam: JamOperasionalReservasi): string[] {
+  const slots: string[] = []
+  const batas = batasKedatanganReservasi(jam)
+  for (
+    let menit = jam.buka;
+    menit <= batas;
+    menit += INTERVAL_SLOT_RESERVASI_MENIT
+  ) {
+    if (!jamDalamIstirahat(menit, jam)) slots.push(formatMenit(menit))
+  }
+  return slots
+}
 
 export type PeriodeJam = "Pagi" | "Siang" | "Sore" | "Malam"
 
@@ -66,7 +109,8 @@ export function batasAkhirReservasi(now: Date = new Date()): Date {
 
 export function validasiWaktuKedatangan(
   date: Date,
-  now: Date = new Date()
+  now: Date = new Date(),
+  jam: JamOperasionalReservasi = DEFAULT_JAM_OPERASIONAL
 ): string | null {
   if (Number.isNaN(date.getTime())) return "Waktu kedatangan tidak valid"
   if (date.getTime() < now.getTime() - 5 * 60 * 1000) {
@@ -77,15 +121,14 @@ export function validasiWaktuKedatangan(
   }
 
   const menit = menitDariTanggal(date)
-  if (
-    menit < JAM_BUKA_RESERVASI_MENIT ||
-    menit > BATAS_KEDATANGAN_RESERVASI_MENIT
-  ) {
-    return `Jam kedatangan harus antara ${formatMenit(
-      JAM_BUKA_RESERVASI_MENIT
-    )} dan ${formatMenit(BATAS_KEDATANGAN_RESERVASI_MENIT)}`
+  const batas = batasKedatanganReservasi(jam)
+  if (menit < jam.buka || menit > batas) {
+    return `Jam kedatangan harus antara ${formatMenit(jam.buka)} dan ${formatMenit(batas)}`
   }
-  if ((menit - JAM_BUKA_RESERVASI_MENIT) % INTERVAL_SLOT_RESERVASI_MENIT !== 0) {
+  if (jamDalamIstirahat(menit, jam)) {
+    return `Jam istirahat ${formatMenit(jam.istirahatMulai)}–${formatMenit(jam.istirahatSelesai)} tidak tersedia untuk reservasi`
+  }
+  if ((menit - jam.buka) % INTERVAL_SLOT_RESERVASI_MENIT !== 0) {
     return "Pilih jam kedatangan yang tersedia"
   }
   return null
@@ -96,11 +139,12 @@ export function validasiWaktuKedatangan(
  */
 export function hitungBatasKonfirmasi(
   waktuKedatangan: Date,
-  expiryJam: number
+  expiryJam: number,
+  jam: JamOperasionalReservasi = DEFAULT_JAM_OPERASIONAL
 ): Date {
   const expiry = new Date(waktuKedatangan.getTime() + expiryJam * 60 * 60 * 1000)
   const tutup = new Date(waktuKedatangan)
   tutup.setHours(0, 0, 0, 0)
-  tutup.setMinutes(JAM_TUTUP_RESERVASI_MENIT)
+  tutup.setMinutes(jam.tutup)
   return expiry.getTime() > tutup.getTime() ? tutup : expiry
 }

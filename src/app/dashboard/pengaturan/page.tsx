@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth"
 import { redirect } from "next/navigation"
-import { getPengaturan } from "@/app/actions/pengaturan"
+import { getJamOperasional, getPengaturan } from "@/app/actions/pengaturan"
+import { formatJam } from "@/lib/jadwal"
 import type { RoleUser } from "@/types"
 import { DashboardPage, DashboardPageHeader } from "@/components/ui/dashboard-page"
 import { PengaturanForm } from "./pengaturan-form"
@@ -13,7 +14,10 @@ export default async function PengaturanPage() {
     redirect("/login")
   }
 
-  const expiryJamRaw = await getPengaturan("reservasi_expiry_jam")
+  const [expiryJamRaw, jam] = await Promise.all([
+    getPengaturan("reservasi_expiry_jam"),
+    getJamOperasional(),
+  ])
   const expiryJam = expiryJamRaw ?? "3"
 
   return (
@@ -22,7 +26,13 @@ export default async function PengaturanPage() {
         title="Pengaturan"
         description="Atur parameter operasional sistem."
       />
-      <PengaturanForm expiryJam={expiryJam} />
+      <PengaturanForm
+        expiryJam={expiryJam}
+        jamBuka={formatJam(jam.buka)}
+        jamTutup={formatJam(jam.tutup)}
+        istirahatMulai={formatJam(jam.istirahatMulai)}
+        istirahatSelesai={formatJam(jam.istirahatSelesai)}
+      />
     </DashboardPage>
   )
 }

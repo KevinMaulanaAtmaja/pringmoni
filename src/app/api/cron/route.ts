@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { autoCancelStaleUnpaid } from "@/app/actions/dashboard"
+import { sweepMejaIstirahat } from "@/app/actions/pengaturan"
 import { sweepTengahMalam } from "@/app/actions/notifikasi"
 import { expireReservasiLazy } from "@/lib/reservasi"
 import { awalHariJakarta } from "@/lib/waktu"
@@ -30,6 +31,7 @@ export async function GET(req: Request) {
     { nama: "autoCancelStaleUnpaid", jalankan: () => autoCancelStaleUnpaid() },
     { nama: "sweepTengahMalam", jalankan: () => sweepTengahMalam(hariIni) },
     { nama: "expireReservasiLazy", jalankan: () => expireReservasiLazy() },
+    { nama: "sweepMejaIstirahat", jalankan: () => sweepMejaIstirahat() },
   ]
 
   const hasil = await Promise.all(

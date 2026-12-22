@@ -387,6 +387,8 @@ describe('getPesananBelumBayar', () => {
         jumlahBayar: 51000,
         kembalian: 0,
         midtransOrderId: null,
+        refundCatatan: undefined,
+        refundedAt: null,
         createdAt: '2026-11-05T03:00:00.000Z',
         waiterUsername: null,
         namaPelanggan: 'Budi',

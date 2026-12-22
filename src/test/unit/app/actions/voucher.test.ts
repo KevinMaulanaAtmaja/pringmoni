@@ -95,6 +95,7 @@ describe('getVoucherAktif', () => {
       where: { deletedAt: null, statusVoucher: 'aktif' },
       select: {
         id: true,
+        kategoriIds: true,
         kode: true,
         namaVoucher: true,
         deskripsi: true,
@@ -161,6 +162,7 @@ describe('validateVoucher', () => {
       kode: 'HEMAT10',
       namaVoucher: 'Hemat 10%',
       diskonPersen: 10,
+      kategoriIds: [],
       minimalBelanja: 50000,
       potongan: 10000,
     })
@@ -217,6 +219,7 @@ describe('createVoucher', () => {
         namaVoucher: 'Hemat 10%',
         deskripsi: 'promo',
         diskonPersen: 10,
+        kategoriIds: [],
         minimalBelanja: 50000,
         statusVoucher: 'aktif',
       },
