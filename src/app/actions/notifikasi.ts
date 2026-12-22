@@ -7,6 +7,7 @@ import { createLog } from "@/lib/log"
 import { finalizeReservasiUntukMeja } from "@/lib/reservasi"
 import { awalHariJakarta } from "@/lib/waktu"
 import { triggerPusher, ORDERS_CHANNEL, PESANAN_EVENTS } from "@/lib/pusher"
+import { kembalikanStokPesanan } from "@/app/actions/pesanan"
 
 /**
  * Batas waktu (dalam menit) suatu pesanan dianggap "terlambat" bila belum
@@ -103,43 +104,45 @@ export async function sweepTengahMalam(hariIni: Date) {
 
     if (sisa.length === 0) return 0
 
-    const ids = sisa.map((p) => p.id)
-    const mejaIds = [...new Set(sisa.map((p) => p.mejaId))]
+    let cancelled = 0
+    for (const p of sisa) {
+      const dibatalkan = await prisma.$transaction(async (tx) => {
+        const updated = await tx.pesanan.updateMany({
+          where: {
+            id: p.id,
+            deletedAt: null,
+            statusPesanan: { in: ["menunggu", "diproses"] },
+            statusPembayaran: "menunggu",
+          },
+          data: {
+            statusPesanan: "dibatalkan",
+            statusPembayaran: "dibatalkan",
+            catatan: "Auto-cancel: lewat tengah malam tanpa dibayar",
+            updatedAt: new Date(),
+          },
+        })
+        if (updated.count === 0) return false
 
-    const [pesananTerbatal] = await prisma.$transaction([
-      prisma.pesanan.updateMany({
-        where: {
-          id: { in: ids },
-          deletedAt: null,
-          statusPesanan: { in: ["menunggu", "diproses"] },
-          statusPembayaran: "menunggu",
-        },
-        data: {
-          statusPesanan: "dibatalkan",
-          statusPembayaran: "dibatalkan",
-          catatan: "Auto-cancel: lewat tengah malam tanpa dibayar",
-          updatedAt: new Date(),
-        },
-      }),
-      prisma.meja.updateMany({
-        where: { id: { in: mejaIds }, statusMeja: "terpakai" },
-        data: { statusMeja: "kosong" },
-      }),
-    ])
-
-    for (const mejaId of mejaIds) {
-      await finalizeReservasiUntukMeja(mejaId, "batal")
+        await kembalikanStokPesanan(tx, p.id)
+        await finalizeReservasiUntukMeja(p.mejaId, "batal", { client: tx })
+        await tx.meja.updateMany({
+          where: { id: p.mejaId, statusMeja: "terpakai" },
+          data: { statusMeja: "kosong" },
+        })
+        return true
+      })
+      if (dibatalkan) cancelled++
     }
 
-    if (pesananTerbatal.count > 0) {
+    if (cancelled > 0) {
       await createLog(
         "CANCEL_ORDER_EXPIRED",
-        `Auto-cancel ${pesananTerbatal.count} pesanan yang lewat tengah malam tanpa dibayar`
+        `Auto-cancel ${cancelled} pesanan yang lewat tengah malam tanpa dibayar`
       )
       await triggerPusher(ORDERS_CHANNEL, PESANAN_EVENTS.orderUpdated, {})
     }
 
-    return pesananTerbatal.count
+    return cancelled
   } catch (error) {
     console.error("sweepTengahMalam error:", error)
     return 0

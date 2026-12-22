@@ -7,6 +7,7 @@ import { createLog } from "@/lib/log"
 import { finalizeReservasiUntukMeja } from "@/lib/reservasi"
 import { triggerPusher, ORDERS_CHANNEL, PESANAN_EVENTS } from "@/lib/pusher"
 import { getNotifikasiTerlambat } from "@/app/actions/notifikasi"
+import { kembalikanStokPesanan } from "@/app/actions/pesanan"
 import type { RoleUser } from "@/types"
 
 const AUTO_CANCEL_THROTTLE_MS = 60_000
@@ -306,27 +307,32 @@ export async function autoCancelStaleUnpaid() {
 
     if (stale.length === 0) return { cancelled: 0 }
 
-    const mejaIds = [...new Set(stale.map(p => p.mejaId))]
+    let cancelled = 0
+    for (const p of stale) {
+      const dibatalkan = await prisma.$transaction(async (tx) => {
+        const updated = await tx.pesanan.updateMany({
+          where: { id: p.id, statusPembayaran: 'menunggu', deletedAt: null },
+          data: {
+            statusPesanan: 'dibatalkan',
+            statusPembayaran: 'dibatalkan',
+            catatan: 'Auto-cancel: tidak dibayar dalam 60 menit',
+            updatedAt: new Date(),
+          },
+        })
+        if (updated.count === 0) return false
 
-    await prisma.$transaction([
-      prisma.pesanan.updateMany({
-        where: { id: { in: stale.map(p => p.id) }, statusPembayaran: 'menunggu' },
-        data: {
-          statusPesanan: 'dibatalkan',
-          statusPembayaran: 'dibatalkan',
-          catatan: 'Auto-cancel: tidak dibayar dalam 60 menit',
-          updatedAt: new Date(),
-        },
-      }),
-      prisma.meja.updateMany({
-        where: { id: { in: mejaIds }, statusMeja: 'terpakai' },
-        data: { statusMeja: 'kosong' },
-      }),
-    ])
-
-    for (const mejaId of mejaIds) {
-      await finalizeReservasiUntukMeja(mejaId, "batal")
+        await kembalikanStokPesanan(tx, p.id)
+        await finalizeReservasiUntukMeja(p.mejaId, 'batal', { client: tx })
+        await tx.meja.updateMany({
+          where: { id: p.mejaId, statusMeja: 'terpakai' },
+          data: { statusMeja: 'kosong' },
+        })
+        return true
+      })
+      if (dibatalkan) cancelled++
     }
+
+    if (cancelled === 0) return { cancelled: 0 }
 
     const byMethod = stale.reduce<Record<string, number>>((acc, p) => {
       const key = p.metodePembayaran || 'tanpa_metode'
@@ -335,12 +341,12 @@ export async function autoCancelStaleUnpaid() {
     }, {})
 
     const rincian = Object.entries(byMethod).map(([k, v]) => `${k}: ${v}`).join(', ')
-    await createLog('CANCEL_ORDER_EXPIRED', `Auto-cancel ${stale.length} pesanan tidak dibayar 60 menit (${rincian})`)
+    await createLog('CANCEL_ORDER_EXPIRED', `Auto-cancel ${cancelled} pesanan tidak dibayar 60 menit (${rincian})`)
 
     await triggerPusher(ORDERS_CHANNEL, PESANAN_EVENTS.orderUpdated, {})
     await bumpVersi('pesanan', 'dashboard', 'meja')
 
-return { cancelled: stale.length }
+    return { cancelled }
   } catch (error) {
     console.error('Auto-cancel error:', error)
     return { cancelled: 0 }
