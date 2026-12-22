@@ -130,6 +130,27 @@ export default function PembayaranMetodePage() {
     }
   };
 
+  const handleKonfirmasiQris = async () => {
+    if (!orderId) return;
+    setGenerating(true);
+    setGenerateError(null);
+
+    try {
+      const result = await konfirmasiPembayaranCustomer(orderId, tokenMeja, "qris");
+      if (result.error) {
+        setGenerateError(result.error);
+        setGenerating(false);
+        return;
+      }
+      setPaid(true);
+      setGenerating(false);
+      router.push(`/${tokenMeja}/pesanan?orderId=${orderId}`);
+    } catch {
+      setGenerateError("Terjadi kesalahan. Silakan coba lagi.");
+      setGenerating(false);
+    }
+  };
+
   if (loading || generating) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -371,13 +392,10 @@ export default function PembayaranMetodePage() {
             <div className="pt-4 pb-8 space-y-3">
               <Button
                 className="w-full h-14 rounded-full text-lg font-bold"
-                onClick={async () => {
-                  setGenerateError(null);
-                  await konfirmasiPembayaranCustomer(orderId, tokenMeja, "qris");
-                  router.push(`/${tokenMeja}/pesanan?orderId=${orderId}`);
-                }}
+                disabled={generating}
+                onClick={handleKonfirmasiQris}
               >
-                Saya Sudah Bayar
+                {generating ? "Menyimpan..." : "Saya Sudah Bayar"}
               </Button>
               <p className="text-xs text-center text-muted-foreground">
                 Pembayaran akan diverifikasi oleh kasir secara manual. Setelah klik tombol di atas, silakan tunggu konfirmasi.

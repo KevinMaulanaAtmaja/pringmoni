@@ -700,6 +700,37 @@ export async function markPesananSelesai(id: number) {
   return { success: true, message: "Pesanan berhasil ditandai selesai" }
 }
 
+export async function kembalikanStokPesanan(
+  tx: Prisma.TransactionClient,
+  pesananId: number
+) {
+  const items = await tx.detailPesanan.findMany({
+    where: { pesananId },
+    select: { menuId: true, jumlah: true },
+  })
+
+  const jumlahPerMenu = new Map<number, number>()
+  for (const item of items) {
+    jumlahPerMenu.set(item.menuId, (jumlahPerMenu.get(item.menuId) ?? 0) + item.jumlah)
+  }
+
+  for (const [menuId, jumlah] of jumlahPerMenu) {
+    const menu = await tx.menu.findUnique({
+      where: { id: menuId },
+      select: { stokManual: true, statusMenu: true },
+    })
+    if (!menu) continue
+    const stokBaru = (menu.stokManual ?? 0) + jumlah
+    await tx.menu.update({
+      where: { id: menuId },
+      data: {
+        stokManual: stokBaru,
+        statusMenu: menu.statusMenu === "nonaktif" ? "nonaktif" : "tersedia",
+      },
+    })
+  }
+}
+
 export async function cancelPesanan(id: number) {
   const session = await auth()
   if (!session?.user) {
@@ -723,14 +754,17 @@ export async function cancelPesanan(id: number) {
   }
 
   await prisma.$transaction(async (tx) => {
-    await tx.pesanan.update({
-      where: { id },
+    const dibatalkan = await tx.pesanan.updateMany({
+      where: { id, statusPembayaran: { not: StatusBayar.berhasil }, deletedAt: null },
       data: {
         statusPesanan: StatusPesanan.dibatalkan,
         statusPembayaran: StatusBayar.dibatalkan,
         deletedAt: new Date(),
       },
     })
+    if (dibatalkan.count === 0) return
+
+    await kembalikanStokPesanan(tx, id)
 
     if (pesanan.mejaId) {
       await finalizeReservasiUntukMeja(pesanan.mejaId, "batal", { client: tx })
@@ -982,6 +1016,33 @@ export async function cancelExpiredOrders() {
   const now = new Date()
   let berubah = false
 
+  const batalkan = async (p: { id: number; mejaId: number; metodePembayaran: string | null }, alasan: string, log: string) => {
+    const dibatalkan = await prisma.$transaction(async (tx) => {
+      const updated = await tx.pesanan.updateMany({
+        where: { id: p.id, statusPembayaran: StatusBayar.menunggu, deletedAt: null },
+        data: {
+          statusPembayaran: StatusBayar.dibatalkan,
+          statusPesanan: StatusPesanan.dibatalkan,
+          catatan: alasan,
+        },
+      })
+      if (updated.count === 0) return false
+
+      await kembalikanStokPesanan(tx, p.id)
+      await finalizeReservasiUntukMeja(p.mejaId, "batal", { client: tx })
+      await tx.meja.updateMany({
+        where: { id: p.mejaId, statusMeja: StatusMeja.terpakai },
+        data: { statusMeja: StatusMeja.kosong },
+      })
+      return true
+    })
+
+    if (dibatalkan) {
+      berubah = true
+      await createLog('CANCEL_ORDER_EXPIRED', log)
+    }
+  }
+
   // 1. Orders that chose method but didn't pay → expired after expiry time
   const expiredWithMethod = await prisma.pesanan.findMany({
     where: {
@@ -997,22 +1058,7 @@ export async function cancelExpiredOrders() {
     const startTime = p.updatedAt || p.createdAt
     const expiredAt = new Date(startTime.getTime() + expiryMenit * 60000)
     if (now >= expiredAt) {
-      berubah = true
-      await prisma.pesanan.update({
-        where: { id: p.id, statusPembayaran: 'menunggu' },
-        data: {
-          statusPembayaran: 'dibatalkan',
-          statusPesanan: 'dibatalkan',
-          catatan: 'Expired',
-        },
-      })
-      if (p.mejaId) {
-        await prisma.meja.update({
-          where: { id: p.mejaId },
-          data: { statusMeja: 'kosong' },
-        })
-      }
-      await createLog('CANCEL_ORDER_EXPIRED', `Pesanan #${p.id} expired (${p.metodePembayaran}, ${expiryMenit} menit)`)
+      await batalkan(p, 'Expired', `Pesanan #${p.id} expired (${p.metodePembayaran}, ${expiryMenit} menit)`)
     }
   }
 
@@ -1023,28 +1069,13 @@ export async function cancelExpiredOrders() {
       metodePembayaran: null,
       deletedAt: null,
     },
-    select: { id: true, mejaId: true, createdAt: true },
+    select: { id: true, mejaId: true, createdAt: true, metodePembayaran: true },
   })
 
   for (const p of expiredNoMethod) {
     const expiredAt = new Date(p.createdAt.getTime() + 60 * 60000)
     if (now >= expiredAt) {
-      berubah = true
-      await prisma.pesanan.update({
-        where: { id: p.id, statusPembayaran: 'menunggu' },
-        data: {
-          statusPembayaran: 'dibatalkan',
-          statusPesanan: 'dibatalkan',
-          catatan: 'Tidak memilih pembayaran',
-        },
-      })
-      if (p.mejaId) {
-        await prisma.meja.update({
-          where: { id: p.mejaId },
-          data: { statusMeja: 'kosong' },
-        })
-      }
-      await createLog('CANCEL_ORDER_EXPIRED', `Pesanan #${p.id} expired (tidak memilih pembayaran, 60 menit)`)
+      await batalkan(p, 'Tidak memilih pembayaran', `Pesanan #${p.id} expired (tidak memilih pembayaran, 60 menit)`)
     }
   }
 
@@ -1138,25 +1169,47 @@ export async function pindahMeja(
       statusPembayaran: StatusBayar.menunggu,
       deletedAt: null,
     },
+    select: { id: true },
   })
   if (!pesananAktif) {
     return { error: "Tidak ada pesanan aktif yang bisa dipindah" }
   }
 
-  await prisma.$transaction([
-    prisma.pesanan.update({
-      where: { id: pesananAktif.id },
-      data: { mejaId: mejaBaru.id },
-    }),
-    prisma.meja.update({
-      where: { id: mejaLama.id },
-      data: { statusMeja: "kosong" },
-    }),
-    prisma.meja.update({
-      where: { id: mejaBaru.id },
-      data: { statusMeja: "terpakai" },
-    }),
-  ])
+  try {
+    await prisma.$transaction(async (tx) => {
+      const pesananDipindah = await tx.pesanan.updateMany({
+        where: {
+          id: pesananAktif.id,
+          mejaId: mejaLama.id,
+          statusPembayaran: StatusBayar.menunggu,
+          deletedAt: null,
+        },
+        data: { mejaId: mejaBaru.id },
+      })
+      if (pesananDipindah.count === 0) throw new Error("Pesanan tidak lagi aktif")
+
+      const mejaDikunci = await tx.meja.updateMany({
+        where: {
+          id: mejaBaru.id,
+          statusMeja: StatusMeja.kosong,
+          deletedAt: null,
+        },
+        data: { statusMeja: StatusMeja.terpakai },
+      })
+      if (mejaDikunci.count === 0) throw new Error("Meja tujuan sudah terpakai")
+
+      await tx.meja.update({
+        where: { id: mejaLama.id },
+        data: { statusMeja: StatusMeja.kosong },
+      })
+    })
+  } catch (e) {
+    const pesan = e instanceof Error ? e.message : ""
+    if (pesan.includes("Meja tujuan")) {
+      return { error: "Meja tujuan sudah terpakai, silahkan pilih meja lain" }
+    }
+    return { error: "Tidak ada pesanan aktif yang bisa dipindah" }
+  }
 
   await createLog(
     "PINDAH_MEJA",

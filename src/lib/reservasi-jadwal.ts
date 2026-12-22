@@ -80,20 +80,23 @@ export function periodeJam(jam: string): PeriodeJam {
   return "Malam"
 }
 
+const WIB_OFFSET_MS = 7 * 60 * 60 * 1000
+
 export function menitDariTanggal(date: Date): number {
-  return date.getHours() * 60 + date.getMinutes()
+  const wib = new Date(date.getTime() + WIB_OFFSET_MS)
+  return wib.getUTCHours() * 60 + wib.getUTCMinutes()
 }
 
 export function awalHari(date: Date = new Date()): Date {
-  const d = new Date(date)
-  d.setHours(0, 0, 0, 0)
-  return d
+  const wib = new Date(date.getTime() + WIB_OFFSET_MS)
+  wib.setUTCHours(0, 0, 0, 0)
+  return new Date(wib.getTime() - WIB_OFFSET_MS)
 }
 
 export function akhirHari(date: Date): Date {
-  const d = new Date(date)
-  d.setHours(23, 59, 59, 999)
-  return d
+  const wib = new Date(date.getTime() + WIB_OFFSET_MS)
+  wib.setUTCHours(23, 59, 59, 999)
+  return new Date(wib.getTime() - WIB_OFFSET_MS)
 }
 
 /**
@@ -102,8 +105,7 @@ export function akhirHari(date: Date): Date {
  * (hari ini s/d H+7) dan bukan 7×24 jam sejak waktu sekarang.
  */
 export function batasAkhirReservasi(now: Date = new Date()): Date {
-  const d = awalHari(now)
-  d.setDate(d.getDate() + MAKS_HARI_KE_DEPAN)
+  const d = new Date(awalHari(now).getTime() + MAKS_HARI_KE_DEPAN * 24 * 60 * 60 * 1000)
   return akhirHari(d)
 }
 
