@@ -14,11 +14,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
-import {
-  CardGridSkeleton,
-  FilterBarSkeleton,
-  PageTitle,
-} from "@/components/ui/page-skeleton"
+import { LoadingProgress, ambilProgresTerakhir } from "@/components/ui/loading-progress"
 import { getPesananForDashboard, updateStatusPesanan, markPesananSelesai, getPesananById, markItemDiantar } from "@/app/actions/pesanan"
 import { StatusPesanan } from "@prisma/client"
 import { Eye, Printer, CheckCircle, SearchX, Inbox, XCircle, ChevronLeft, ChevronRight, Clock, ArrowRightLeft, Undo2 } from "lucide-react"
@@ -33,7 +29,14 @@ import {
 } from "@/components/ui/dialog"
 import { VoiceSearchButton } from "@/components/dashboard/voice-search-button"
 import { useUserRole } from "@/lib/user-context"
-import { printStruk } from "@/lib/print-struk"
+import type { printStruk as PrintStrukFn } from "@/lib/print-struk"
+
+type StrukData = Parameters<typeof PrintStrukFn>[0]
+
+async function muatDanCetakStruk(data: StrukData) {
+  const { printStruk } = await import("@/lib/print-struk")
+  printStruk(data)
+}
 import { pisahCatatanItem } from "@/lib/catatan-item"
 import { VarianBadge } from "@/components/ui/varian-badge"
 import { useNotification } from "@/hooks/use-notification"
@@ -43,6 +46,7 @@ import { RefundDialog } from "@/components/pesanan/refund-dialog"
 import { RefundApprovalCard } from "@/components/pesanan/refund-approval-card"
 import { isRefundPending, isRefundWithinLimit } from "@/lib/refund"
 import { useSession } from "next-auth/react"
+import { useOptionalGlobalLoading } from "@/components/layout/loading-context"
 import { DashboardPage, DashboardPageHeader } from "@/components/ui/dashboard-page"
 
 const statusColors: Record<string, string> = {
@@ -139,6 +143,9 @@ export default function PesananPage() {
 
   const [pesanan, setPesanan] = useState<PesananItem[]>([])
   const [loading, setLoading] = useState(true)
+  const [progress, setProgress] = useState(() => Math.max(ambilProgresTerakhir(), 4))
+  const [dataReady, setDataReady] = useState(false)
+  const progressTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const [filterSearchAktif, setFilterSearchAktif] = useState("")
   const [filterStatusAktif, setFilterStatusAktif] = useState<string>("all")
@@ -278,26 +285,52 @@ export default function PesananPage() {
 
   const fetchData = async () => {
     setLoading(true)
+    setDataReady(false)
     setDebugError(null)
+    setProgress(p => Math.max(p, ambilProgresTerakhir(), 4))
+    if (progressTimerRef.current) clearInterval(progressTimerRef.current)
+    progressTimerRef.current = setInterval(() => {
+      setProgress(p => Math.min(88, Math.max(p, 4) + Math.max(0.6, (88 - p) * 0.14)))
+    }, 90)
     try {
       const pesananResult = await getPesananForDashboard()
-      
+
       if (pesananResult && 'error' in pesananResult) {
         setDebugError(pesananResult.error as string)
         setPesanan([])
       } else if (Array.isArray(pesananResult)) {
         setPesanan(pesananResult as PesananItem[])
       }
+      setDataReady(true)
+      setProgress(100)
     } catch (err) {
       console.error('Fetch error:', err)
       setDebugError(String(err))
+      setDataReady(true)
+      setProgress(100)
     } finally {
-      setLoading(false)
+      if (progressTimerRef.current) {
+        clearInterval(progressTimerRef.current)
+        progressTimerRef.current = null
+      }
     }
   }
-  
+
+  const globalLoading = useOptionalGlobalLoading()
+
+  const handleLoadingComplete = useCallback(() => {
+    if (!dataReady) return
+    globalLoading?.hide()
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => setLoading(false))
+    })
+  }, [dataReady, globalLoading])
+
   useEffect(() => {
     fetchData()
+    return () => {
+      if (progressTimerRef.current) clearInterval(progressTimerRef.current)
+    }
   }, [])
 
   const pollDataAktif = useCallback(async () => {
@@ -422,17 +455,13 @@ export default function PesananPage() {
 
   if (loading) {
     return (
-      <div className="w-full max-w-6xl mx-auto space-y-6">
-        <PageTitle>Kelola Pesanan</PageTitle>
-        <FilterBarSkeleton />
-        <CardGridSkeleton
-          title={false}
-          cards={6}
-          cardHeight="h-60"
-          cardClassName="rounded-xl border-2"
-          gridClassName="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
-        />
-      </div>
+      <LoadingProgress
+        title="Kelola Pesanan"
+        label="Memuat data pesanan"
+        target={progress}
+        mulaiDariTerakhir
+        onComplete={handleLoadingComplete}
+      />
     )
   }
   if (debugError) {
@@ -795,7 +824,7 @@ export default function PesananPage() {
                                 const result = await getPesananById(p.id)
                                 if (!('error' in result)) {
                                   const d = result as unknown as PesananDetail
-                                  printStruk({
+                                  await muatDanCetakStruk({
                                     id: d.id,
                                     nomorMeja: d.nomor_meja,
                                     items: d.items.map(i => ({
@@ -1004,7 +1033,7 @@ export default function PesananPage() {
              ) : null}
              <DialogFooter className="gap-2">
               {selectedPesanan && selectedPesanan.status_pembayaran === 'berhasil' && activeTab === "riwayat" && (
-                <Button variant="outline" size="lg" onClick={() => printStruk({
+                <Button variant="outline" size="lg" onClick={() => void muatDanCetakStruk({
                   id: selectedPesanan.id,
                   nomorMeja: selectedPesanan.nomor_meja,
                   items: selectedPesanan.items.map(i => ({

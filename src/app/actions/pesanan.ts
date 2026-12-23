@@ -92,8 +92,10 @@ export interface CreatePesananData {
 }
 
 export async function getMejaByToken(tokenMeja: string) {
+  const token = tokenMeja?.trim()
+  if (!token) return null
   return await prisma.meja.findFirst({
-    where: { tokenMeja, deletedAt: null },
+    where: { tokenMeja: { equals: token, mode: "insensitive" }, deletedAt: null },
   })
 }
 
@@ -194,7 +196,7 @@ export async function createPesanan(data: CreatePesananData) {
   const kasirId = session?.user?.id ? Number(session.user.id) : null
 
   const meja = await prisma.meja.findFirst({
-    where: { tokenMeja, deletedAt: null },
+    where: { tokenMeja: { equals: tokenMeja?.trim() ?? "", mode: "insensitive" }, deletedAt: null },
     include: { tipeMeja: { select: { modeBebas: true, khususSatuCustomer: true, namaTipe: true } } },
   })
   if (!meja) {
@@ -417,12 +419,32 @@ export async function getPesananForDashboard(filters?: {
 async function ambilPesananDashboard(whereClause: Prisma.PesananWhereInput) {
   const pesanan = await prisma.pesanan.findMany({
     where: whereClause,
-    include: {
-      meja: { include: { tipeMeja: { select: { namaTipe: true } } } },
-      waiter: true,
-      kasir: true,
+    select: {
+      id: true,
+      mejaId: true,
+      statusPesanan: true,
+      statusPembayaran: true,
+      refundCatatan: true,
+      refundedAt: true,
+      metodePembayaran: true,
+      totalHarga: true,
+      dpNominal: true,
+      createdAt: true,
+      updatedAt: true,
+      namaPelanggan: true,
+      meja: {
+        select: {
+          nomorMeja: true,
+          tipeMeja: { select: { namaTipe: true } },
+        },
+      },
+      waiter: { select: { username: true } },
+      kasir: { select: { username: true } },
+      _count: { select: { detailPesanan: true } },
       detailPesanan: {
-        include: { menu: true },
+        take: 3,
+        orderBy: { id: 'asc' },
+        select: { menu: { select: { namaMenu: true } } },
       },
     },
     orderBy: { createdAt: 'desc' },
@@ -433,7 +455,7 @@ async function ambilPesananDashboard(whereClause: Prisma.PesananWhereInput) {
     id: p.id,
     mejaId: p.mejaId,
     meja: p.meja.nomorMeja,
-    tipeMeja: (p.meja as { tipeMeja?: { namaTipe: string } | null }).tipeMeja?.namaTipe || 'Umum',
+    tipeMeja: p.meja.tipeMeja?.namaTipe || 'Umum',
     status: p.statusPesanan,
     statusBayar: p.statusPembayaran,
     refundCatatan: p.refundCatatan,
@@ -443,9 +465,9 @@ async function ambilPesananDashboard(whereClause: Prisma.PesananWhereInput) {
     dpNominal: Number(p.dpNominal || 0),
     waktu: p.createdAt.toISOString(),
     updatedAt: p.updatedAt?.toISOString() || p.createdAt.toISOString(),
-    items: p.detailPesanan.length,
-    itemNames: p.detailPesanan.slice(0, 3).map(d => d.menu.namaMenu),
-    sisaItems: Math.max(0, p.detailPesanan.length - 3),
+    items: p._count.detailPesanan,
+    itemNames: p.detailPesanan.map(d => d.menu.namaMenu),
+    sisaItems: Math.max(0, p._count.detailPesanan - 3),
     waiterUsername: p.waiter?.username || null,
     kasirUsername: p.kasir?.username || null,
     namaPelanggan: p.namaPelanggan || null,
@@ -948,14 +970,14 @@ export async function markItemDiantar(detailId: number) {
 
 export async function getStatusPesananAktifMeja(tokenMeja: string) {
   return cachedJSON(
-    { domain: 'pesanan', key: `meja-status:${tokenMeja}`, ttl: 5 },
+    { domain: 'pesanan', key: `meja-status:${tokenMeja?.trim().toUpperCase() ?? ""}`, ttl: 5 },
     () => ambilStatusPesananAktifMeja(tokenMeja)
   )
 }
 
 async function ambilStatusPesananAktifMeja(tokenMeja: string) {
   const meja = await prisma.meja.findFirst({
-    where: { tokenMeja, deletedAt: null },
+    where: { tokenMeja: { equals: tokenMeja?.trim() ?? "", mode: "insensitive" }, deletedAt: null },
     include: { tipeMeja: { select: { modeBebas: true } } },
   })
   if (!meja) return null

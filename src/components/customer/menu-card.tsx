@@ -55,7 +55,7 @@ export function MenuCard({ menu, onTambah, onSuccess, jumlahDipesan }: MenuCardP
   const adaResep = menu.adaResep ?? false;
   const diKeranjang = Math.max(0, jumlahDipesan ?? 0);
   // `porsiTersedia` adalah stok harian (stokManual) yang sudah dikurangi item
-  // di keranjang. Angkanya sengaja tidak ditampilkan; yang penting statusnya.
+  // di keranjang.
   const porsiTersedia = Math.max(0, (menu.porsiTersedia ?? 0) - diKeranjang);
   const stokHarianHabis = porsiTersedia <= 0;
   const statusHabis = menu.statusMenu !== "tersedia";
@@ -144,14 +144,20 @@ export function MenuCard({ menu, onTambah, onSuccess, jumlahDipesan }: MenuCardP
 
           <div className="p-2.5">
             <h3 className="font-medium text-sm line-clamp-2">{menu.namaMenu}</h3>
-            <p className={`font-bold text-sm mt-1 ${isDisabled ? "text-muted-foreground" : "text-primary"}`}>
-              Rp {menu.harga.toLocaleString("id-ID")}
-            </p>
-            {isDisabled ? (
-              <p className="text-[11px] text-muted-foreground mt-1">Stok habis</p>
-            ) : (
-              <p className="text-[11px] text-muted-foreground mt-1">Sisa {porsiTersedia}</p>
-            )}
+            <div className="mt-1 flex flex-wrap items-center justify-between gap-x-1.5 gap-y-1">
+              <p className={`font-bold text-sm ${isDisabled ? "text-muted-foreground" : "text-primary"}`}>
+                Rp {menu.harga.toLocaleString("id-ID")}
+              </p>
+              <span
+                className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                  isDisabled
+                    ? "bg-muted text-muted-foreground"
+                    : "bg-primary/10 text-primary"
+                }`}
+              >
+                {isDisabled ? "Sisa 0" : `Sisa ${porsiTersedia}`}
+              </span>
+            </div>
           </div>
         </div>
       </DialogTrigger>
@@ -221,12 +227,20 @@ export function MenuCard({ menu, onTambah, onSuccess, jumlahDipesan }: MenuCardP
               </Badge>
             )}
           </div>
-          <p className="text-primary font-bold text-xl mt-1">
-            Rp {menu.harga.toLocaleString("id-ID")}
-          </p>
-          {!isDisabled && (
-            <p className="text-xs text-muted-foreground mt-1">Sisa {porsiTersedia} porsi</p>
-          )}
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-primary font-bold text-xl">
+              Rp {menu.harga.toLocaleString("id-ID")}
+            </p>
+            <span
+              className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                isDisabled
+                  ? "bg-muted text-muted-foreground"
+                  : "bg-primary/10 text-primary"
+              }`}
+            >
+              {isDisabled ? "Sisa 0 porsi" : `Sisa ${porsiTersedia} porsi`}
+            </span>
+          </div>
           {menu.deskripsi && (
             <p className="text-sm text-muted-foreground mt-2">{menu.deskripsi}</p>
           )}
