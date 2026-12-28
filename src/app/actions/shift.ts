@@ -221,10 +221,18 @@ export async function getShiftAktif(): Promise<HasilShiftAktif | { error: string
     orderBy: { urutan: "asc" },
   })
   const slot = slotSaatIni(jadwal)
-  const aksesSlot = slot
-    ? await prisma.jadwalKasir.findMany({ where: { jadwalShiftId: slot.id }, select: { kasirId: true } })
+  const penugasan = slot
+    ? await prisma.jadwalKasir.findMany({
+        where: { OR: [{ jadwalShiftId: slot.id }, { kasirId }] },
+        select: { kasirId: true, jadwalShiftId: true },
+      })
     : []
-  const bolehAksesSlotSaatIni = !slot || aksesSlot.length === 0 || aksesSlot.some((a) => a.kasirId === kasirId)
+  const kasirDiSlot = penugasan.filter((r) => r.jadwalShiftId === slot?.id).map((r) => r.kasirId)
+  const slotUntukKasir = penugasan.filter((r) => r.kasirId === kasirId).map((r) => r.jadwalShiftId)
+  const bolehAksesSlotSaatIni =
+    !slot ||
+    ((kasirDiSlot.length === 0 || kasirDiSlot.includes(kasirId)) &&
+      (slotUntukKasir.length === 0 || slotUntukKasir.includes(slot.id)))
 
   // 1. Saran uang awal dari shift sebelumnya yang sama slot & CLOSED (atau milik kasir lain tutup)
   const shiftTertutupTerakhir = await prisma.shiftKasir.findFirst({
@@ -422,14 +430,20 @@ export async function bukaShift(
       }
     }
 
-    const akses = await prisma.jadwalKasir.findMany({
-      where: { jadwalShiftId: slot.id },
-      select: { kasirId: true },
+    const penugasan = await prisma.jadwalKasir.findMany({
+      where: { OR: [{ jadwalShiftId: slot.id }, { kasirId }] },
+      select: { kasirId: true, jadwalShiftId: true },
     })
-    if (session.user.role !== "owner" && akses.length > 0 && !akses.some((a) => a.kasirId === kasirId)) {
+    const kasirDiSlot = penugasan.filter((r) => r.jadwalShiftId === slot.id).map((r) => r.kasirId)
+    const slotUntukKasir = penugasan.filter((r) => r.kasirId === kasirId).map((r) => r.jadwalShiftId)
+    const ditolakSlot = kasirDiSlot.length > 0 && !kasirDiSlot.includes(kasirId)
+    const diLuarJadwalKasir = slotUntukKasir.length > 0 && !slotUntukKasir.includes(slot.id)
+    if (session.user.role !== "owner" && (ditolakSlot || diLuarJadwalKasir)) {
       const targetUser = await prisma.users.findUnique({ where: { id: kasirId }, select: { username: true } })
       return {
-        error: `Kasir ${targetUser?.username ?? "ini"} tidak dijadwalkan pada slot ${slot.nama}. Minta owner mengatur akses kasir.`,
+        error: ditolakSlot
+          ? `Kasir ${targetUser?.username ?? "ini"} tidak dijadwalkan pada slot ${slot.nama}. Minta owner mengatur akses kasir.`
+          : `Kasir ${targetUser?.username ?? "ini"} hanya diizinkan membuka shift pada slot yang dijadwalkan untuknya. Minta owner mengatur jadwal kasir.`,
       }
     }
 

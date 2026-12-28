@@ -235,7 +235,7 @@ describe('bukaShift', () => {
 
   it('menolak kasir yang tidak dijadwalkan pada slot', async () => {
     prismaMock.jadwalShift.findMany.mockResolvedValue([jadwalPagi])
-    prismaMock.jadwalKasir.findMany.mockResolvedValue([{ kasirId: 3 }])
+    prismaMock.jadwalKasir.findMany.mockResolvedValue([{ kasirId: 3, jadwalShiftId: 1 }])
     prismaMock.users.findUnique.mockResolvedValue({ username: 'kasir1' })
 
     const hasil = await bukaShift(100000)
@@ -244,9 +244,25 @@ describe('bukaShift', () => {
     expect(prismaMock.shiftKasir.create).not.toHaveBeenCalled()
   })
 
+  it('menolak kasir membuka slot di luar slot yang dijadwalkan untuknya', async () => {
+    prismaMock.jadwalShift.findMany.mockResolvedValue([{ id: 2, nama: 'Sore', jamMulai: 0, jamSelesai: 1440 }])
+    prismaMock.jadwalKasir.findMany.mockResolvedValue([{ kasirId: 2, jadwalShiftId: 1 }])
+    prismaMock.users.findUnique.mockResolvedValue({ username: 'kasir1' })
+
+    const hasil = await bukaShift(100000)
+
+    expect(hasil).toEqual({
+      error: 'Kasir kasir1 hanya diizinkan membuka shift pada slot yang dijadwalkan untuknya. Minta owner mengatur jadwal kasir.',
+    })
+    expect(prismaMock.shiftKasir.create).not.toHaveBeenCalled()
+  })
+
   it('mengizinkan kasir yang dijadwalkan pada slot', async () => {
     prismaMock.jadwalShift.findMany.mockResolvedValue([jadwalPagi])
-    prismaMock.jadwalKasir.findMany.mockResolvedValue([{ kasirId: 2 }, { kasirId: 3 }])
+    prismaMock.jadwalKasir.findMany.mockResolvedValue([
+      { kasirId: 2, jadwalShiftId: 1 },
+      { kasirId: 3, jadwalShiftId: 1 },
+    ])
 
     const hasil = await bukaShift(100000)
 
@@ -256,7 +272,7 @@ describe('bukaShift', () => {
   it('owner tetap bisa membuka shift untuk kasir target walau ada pembatasan akses', async () => {
     authMock.mockResolvedValue(sessionUntuk('owner', { id: '1', username: 'owner' }))
     prismaMock.jadwalShift.findMany.mockResolvedValue([jadwalPagi])
-    prismaMock.jadwalKasir.findMany.mockResolvedValue([{ kasirId: 3 }])
+    prismaMock.jadwalKasir.findMany.mockResolvedValue([{ kasirId: 3, jadwalShiftId: 1 }])
 
     const hasil = await bukaShift(50000, null, false, 2, 1)
 
@@ -875,6 +891,17 @@ describe('getShiftAktif', () => {
     const hasil = await getShiftAktif()
 
     expect(hasil).toMatchObject({ shift: null, canManage: true, bisaTransaksi: false })
+  })
+
+  it('mengembalikan bolehAksesSlotSaatIni false saat kasir dijadwalkan di slot lain', async () => {
+    prismaMock.jadwalShift.findMany.mockResolvedValue([
+      { id: 1, nama: 'Pagi', jamMulai: 0, jamSelesai: 1440 },
+    ])
+    prismaMock.jadwalKasir.findMany.mockResolvedValue([{ kasirId: 2, jadwalShiftId: 2 }])
+
+    const hasil = await getShiftAktif()
+
+    expect(hasil).toMatchObject({ slotSaatIni: { id: 1, nama: 'Pagi' }, bolehAksesSlotSaatIni: false })
   })
 
   it('mengembalikan shift aktif beserta rekap dan saran uang awal', async () => {

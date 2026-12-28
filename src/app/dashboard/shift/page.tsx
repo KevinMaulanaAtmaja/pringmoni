@@ -1,7 +1,8 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { useSession } from "next-auth/react"
+import { useUserRole } from "@/lib/user-context"
+import { normalizeRole } from "@/components/layout/nav-items"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { CardGridSkeleton, TableBodySkeleton } from "@/components/ui/page-skeleton"
@@ -29,6 +30,7 @@ import {
   Plus,
   Save,
   Trash2,
+  Users,
 } from "lucide-react"
 import {
   getDaftarKasir,
@@ -177,8 +179,7 @@ function KartuRiwayat({ shift }: { shift: ShiftRiwayat }) {
 }
 
 export default function ShiftPage() {
-  const { data: session, status } = useSession()
-  const isOwner = session?.user?.role === "owner"
+  const isOwner = normalizeRole(useUserRole()) === "owner"
 
   const [jadwalList, setJadwalList] = useState<JadwalShift[]>([])
   const [shifts, setShifts] = useState<ShiftRiwayat[]>([])
@@ -234,9 +235,8 @@ const [loadingPengaturan, setLoadingPengaturan] = useState(true)
   }, [period, filterKasir, isOwner])
 
   useEffect(() => {
-    if (status === "loading") return
     fetchRiwayat()
-  }, [status, fetchRiwayat])
+  }, [fetchRiwayat])
 
   useEffect(() => {
     if (!isOwner) return
@@ -250,7 +250,9 @@ const [loadingPengaturan, setLoadingPengaturan] = useState(true)
     setLoadingPengaturan(true)
     try {
       const hasil = await getPengaturanKasirShift()
-      if (!("error" in hasil)) {
+      if ("error" in hasil) {
+        setPesan({ teks: hasil.error, tone: "error" })
+      } else {
         setPengaturanKasir(hasil.kasir)
         const draft: Record<number, { bisaTransaksi: boolean; jadwalShiftIds: number[] }> = {}
         for (const item of hasil.kasir) {
@@ -412,37 +414,159 @@ const [loadingPengaturan, setLoadingPengaturan] = useState(true)
     }
   }
 
-  if (status === "loading") {
+  const kontenRiwayat = (
+    <section className="min-w-0 space-y-4" aria-labelledby="judul-riwayat">
+      <div>
+        <h2 id="judul-riwayat" className="text-lg font-semibold text-foreground">
+          Riwayat shift
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          {isOwner ? "Pantau shift semua kasir yang sedang aktif maupun riwayat sebelumnya." : "Ringkasan shift yang pernah Anda buka."}
+        </p>
+      </div>
+
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {ringkasan.map((item) => (
+          <div key={item.label} className="rounded-2xl bg-card px-3 py-2 ring-1 ring-foreground/10">
+            <dt className="text-[10px] uppercase tracking-wide text-muted-foreground">{item.label}</dt>
+            <dd className={`text-sm font-medium ${item.kelas}`}>{item.nilai}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap gap-1" role="group" aria-label="Filter periode">
+          {(["all", "today", "week", "month"] as const).map((nilai, i) => (
+            <Button
+              key={nilai}
+              size="sm"
+              variant={period === nilai ? "default" : "outline"}
+              aria-pressed={period === nilai}
+              onClick={() => setPeriod(nilai)}
+            >
+              {["Semua", "Hari ini", "Minggu ini", "Bulan ini"][i]}
+            </Button>
+          ))}
+        </div>
+        {isOwner && (
+          <Select value={filterKasir} onValueChange={setFilterKasir}>
+            <SelectTrigger className="h-9 w-full sm:w-44" aria-label="Filter kasir">
+              <SelectValue placeholder="Semua kasir" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Semua kasir</SelectItem>
+              {daftarKasir.map((k) => (
+                <SelectItem key={k} value={k}>
+                  {k}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </div>
+
+      {loadingRiwayat ? (
+        <CardGridSkeleton title={false} cards={2} cardHeight="h-56" gridClassName="grid gap-3" />
+      ) : shifts.length === 0 ? (
+        <div className="rounded-2xl bg-card py-14 text-center ring-1 ring-foreground/10">
+          <History className="mx-auto mb-3 size-10 text-muted-foreground/50" aria-hidden="true" />
+          <p className="font-medium">Belum ada shift</p>
+          <p className="mt-1 text-sm text-muted-foreground">Data muncul setelah shift dibuka.</p>
+        </div>
+      ) : (
+        <ul className="grid gap-3">
+          {paginated.map((s) => (
+            <KartuRiwayat key={s.id} shift={s} />
+          ))}
+        </ul>
+      )}
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center gap-3">
+          <Button
+            variant="outline"
+            size="icon-sm"
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            disabled={page <= 1}
+            aria-label="Halaman sebelumnya"
+          >
+            <ArrowLeft aria-hidden="true" />
+          </Button>
+          <span className="text-sm text-muted-foreground">
+            Halaman {page} dari {totalPages}
+          </span>
+          <Button
+            variant="outline"
+            size="icon-sm"
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            disabled={page >= totalPages}
+            aria-label="Halaman berikutnya"
+          >
+            <ArrowRight aria-hidden="true" />
+          </Button>
+        </div>
+      )}
+    </section>
+  )
+
+  if (!isOwner) {
     return (
-      <CardGridSkeleton
-        cards={2}
-        cardHeight="h-64"
-        gridClassName="grid grid-cols-1 gap-4 md:grid-cols-2"
-        className="max-w-6xl mx-auto"
-        titleText="Shift"
-      />
+      <DashboardPage>
+        <DashboardPageHeader title="Riwayat Shift" description="Lihat riwayat shift Anda." />
+        <PesanBox pesan={pesan} />
+        {kontenRiwayat}
+      </DashboardPage>
     )
   }
 
+  const tabsList = (
+    <TabsList className="h-auto flex-wrap rounded-xl border border-border bg-muted p-1">
+      <TabsTrigger
+        value="riwayat"
+        className="h-9 gap-1.5 rounded-lg px-4 text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+      >
+        <History className="size-4" />
+        Riwayat shift
+      </TabsTrigger>
+      <TabsTrigger
+        value="kasir"
+        className="h-9 gap-1.5 rounded-lg px-4 text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+      >
+        <Users className="size-4" />
+        Jadwal per kasir
+      </TabsTrigger>
+      <TabsTrigger
+        value="jadwal"
+        className="h-9 gap-1.5 rounded-lg px-4 text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+      >
+        <Clock className="size-4" />
+        Atur jadwal
+      </TabsTrigger>
+    </TabsList>
+  )
+
   return (
     <DashboardPage>
-      <DashboardPageHeader
-        title="Shift"
-        description={isOwner ? "Atur jadwal shift dan pantau shift kasir." : "Lihat riwayat shift Anda."}
-      />
-      <PesanBox pesan={pesan} />
-
       <Tabs
         value={tab}
         onValueChange={(nilai) => setTab(nilai as "riwayat" | "kasir" | "jadwal")}
+        className="w-full flex-col gap-0"
       >
-        <TabsList variant="line">
-          <TabsTrigger value="riwayat">Riwayat shift</TabsTrigger>
-          {isOwner && <TabsTrigger value="kasir">Jadwal per kasir</TabsTrigger>}
-          {isOwner && <TabsTrigger value="jadwal">Atur jadwal</TabsTrigger>}
-        </TabsList>
+        <div className="space-y-2">
+          <h1 className="font-heading text-2xl font-bold text-foreground">Shift</h1>
+          <p className="text-sm text-muted-foreground">
+            Pantau shift semua kasir, atur waktu shift, dan tempatkan kasir ke slot shift.
+          </p>
+          {tabsList}
+        </div>
+        <div className="mt-4 empty:hidden">
+          <PesanBox pesan={pesan} />
+        </div>
 
-        {isOwner && (
+        <TabsContent value="riwayat" className="mt-4">
+          {kontenRiwayat}
+        </TabsContent>
+
         <TabsContent value="jadwal" className="mt-4">
         <section className="space-y-4" aria-labelledby="judul-jadwal">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -521,15 +645,13 @@ const [loadingPengaturan, setLoadingPengaturan] = useState(true)
           </div>
         </section>
         </TabsContent>
-        )}
 
-        {isOwner && (
         <TabsContent value="kasir" className="mt-4">
         <section className="space-y-4" aria-labelledby="judul-kasir">
           <div>
             <h2 id="judul-kasir" className="text-lg font-semibold text-foreground">Jadwal per kasir</h2>
             <p className="text-sm text-muted-foreground">
-              Atur mode transaksi dan slot shift tiap kasir. Kasir mode lihat saja tidak bisa membuka shift atau bertransaksi. Jika tidak ada slot dipilih, kasir bisa akses semua slot.
+              Tempatkan kasir ke waktu shift yang ditentukan. Kasir yang dipilih pada slot hanya bisa membuka shift di slot tersebut; kasir tanpa slot terpilih bisa membuka slot yang belum dibatasi. Nonaktifkan mode transaksi untuk kasir mode lihat saja.
             </p>
           </div>
 
@@ -599,102 +721,6 @@ const [loadingPengaturan, setLoadingPengaturan] = useState(true)
             </div>
           )}
         </section>
-        </TabsContent>
-        )}
-
-        <TabsContent value="riwayat" className="mt-4">
-      <section className="min-w-0 space-y-4" aria-labelledby="judul-riwayat">
-        <div>
-          <h2 id="judul-riwayat" className="text-lg font-semibold text-foreground">
-            Riwayat shift
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {isOwner ? "Ringkasan seluruh shift yang pernah dibuka." : "Ringkasan shift yang pernah Anda buka."}
-          </p>
-        </div>
-
-        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {ringkasan.map((item) => (
-            <div key={item.label} className="rounded-2xl bg-card px-3 py-2 ring-1 ring-foreground/10">
-              <dt className="text-[10px] uppercase tracking-wide text-muted-foreground">{item.label}</dt>
-              <dd className={`text-sm font-medium ${item.kelas}`}>{item.nilai}</dd>
-            </div>
-          ))}
-        </dl>
-
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap gap-1" role="group" aria-label="Filter periode">
-            {(["all", "today", "week", "month"] as const).map((nilai, i) => (
-              <Button
-                key={nilai}
-                size="sm"
-                variant={period === nilai ? "default" : "outline"}
-                aria-pressed={period === nilai}
-                onClick={() => setPeriod(nilai)}
-              >
-                {["Semua", "Hari ini", "Minggu ini", "Bulan ini"][i]}
-              </Button>
-            ))}
-          </div>
-          {isOwner && (
-            <Select value={filterKasir} onValueChange={setFilterKasir}>
-              <SelectTrigger className="h-9 w-full sm:w-44" aria-label="Filter kasir">
-                <SelectValue placeholder="Semua kasir" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Semua kasir</SelectItem>
-                {daftarKasir.map((k) => (
-                  <SelectItem key={k} value={k}>
-                    {k}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        </div>
-
-        {loadingRiwayat ? (
-          <CardGridSkeleton title={false} cards={2} cardHeight="h-56" gridClassName="grid gap-3" />
-        ) : shifts.length === 0 ? (
-          <div className="rounded-2xl bg-card py-14 text-center ring-1 ring-foreground/10">
-            <History className="mx-auto mb-3 size-10 text-muted-foreground/50" aria-hidden="true" />
-            <p className="font-medium">Belum ada shift</p>
-            <p className="mt-1 text-sm text-muted-foreground">Data muncul setelah shift dibuka.</p>
-          </div>
-        ) : (
-          <ul className="grid gap-3">
-            {paginated.map((s) => (
-              <KartuRiwayat key={s.id} shift={s} />
-            ))}
-          </ul>
-        )}
-
-        {totalPages > 1 && (
-          <div className="flex items-center justify-center gap-3">
-            <Button
-              variant="outline"
-              size="icon-sm"
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page <= 1}
-              aria-label="Halaman sebelumnya"
-            >
-              <ArrowLeft aria-hidden="true" />
-            </Button>
-            <span className="text-sm text-muted-foreground">
-              Halaman {page} dari {totalPages}
-            </span>
-            <Button
-              variant="outline"
-              size="icon-sm"
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={page >= totalPages}
-              aria-label="Halaman berikutnya"
-            >
-              <ArrowRight aria-hidden="true" />
-            </Button>
-          </div>
-        )}
-      </section>
         </TabsContent>
       </Tabs>
 

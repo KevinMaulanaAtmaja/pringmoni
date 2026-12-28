@@ -495,7 +495,7 @@ export function ShiftKasirPanel({
           {!shiftLainAktif && !bolehAksesSlotSaatIni && slotSaatIni && (
             <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-300" role="status">
               <p className="font-semibold">Bukan jadwal kamu saat ini</p>
-              <p>Slot {slotSaatIni.nama} hanya untuk kasir yang dijadwalkan owner. Minta owner mengatur akses kasir jika perlu.</p>
+              <p>Kamu tidak dijadwalkan pada slot {slotSaatIni.nama}. Buka shift sesuai slot yang ditetapkan owner atau minta owner mengatur jadwalmu.</p>
             </div>
           )}
         </div>

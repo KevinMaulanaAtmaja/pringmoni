@@ -16,6 +16,8 @@ import { getPesananBelumBayar, getPesananRiwayatKasir, prosesPembayaranTunai, ba
 import { RefundDialog } from "@/components/pesanan/refund-dialog"
 import { RefundDetailDialog } from "@/components/pesanan/refund-detail-dialog"
 import { useSession } from "next-auth/react"
+import { useUserRole } from "@/lib/user-context"
+import { normalizeRole } from "@/components/layout/nav-items"
 import { printStruk } from "@/lib/print-struk"
 import { pisahCatatanItem } from "@/lib/catatan-item"
 import { isRefundPending, isRefundWithinLimit } from "@/lib/refund"
@@ -95,9 +97,8 @@ interface Pesanan {
 
 export default function KasirPage() {
   const router = useRouter()
-  const { data: session, status } = useSession()
-  const rawRole = ((session?.user?.role as string) || 'kasir').toLowerCase()
-  const role = rawRole === 'kasir' ? 'cashier' : rawRole
+  const { data: session } = useSession()
+  const role = normalizeRole(useUserRole() ?? session?.user?.role ?? 'kasir')
   const isOwner = role === 'owner'
 
   const refundPending = (p: Pesanan) => isRefundPending(p.refundCatatan, p.refundedAt)
