@@ -23,6 +23,7 @@ export type PrismaModelMock = {
 export type PrismaMock = {
   users: PrismaModelMock
   jadwalShift: PrismaModelMock
+  jadwalKasir: PrismaModelMock
   shiftKasir: PrismaModelMock
   kasKeluar: PrismaModelMock
   meja: PrismaModelMock
@@ -70,6 +71,7 @@ export function createPrismaMock(): PrismaMock {
   const prisma: PrismaMock = {
     users: model(),
     jadwalShift: model(),
+    jadwalKasir: model(),
     shiftKasir: model(),
     kasKeluar: model(),
     meja: model(),

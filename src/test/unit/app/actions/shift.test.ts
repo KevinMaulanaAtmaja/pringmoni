@@ -16,6 +16,7 @@ vi.mock('@/lib/prisma', async () => {
 
 import { prismaMock } from '@/test/helpers/prisma-mock'
 import { sessionUntuk } from '@/test/helpers/auth-mock'
+import { HANYA_LIHAT } from '@/lib/shift'
 import {
   autoCloseShifts,
   bukaShift,
@@ -23,11 +24,15 @@ import {
   getDaftarKasirLengkap,
   getJadwalShift,
   getKasKeluarAktif,
+  getPengaturanKasirShift,
   getRiwayatShift,
   getShiftAktif,
   getSisaPesanan,
+  getAksesJadwalKasir,
   hapusJadwalShift,
   hapusKasKeluar,
+  simpanAksesJadwalKasir,
+  simpanPengaturanKasirShift,
   simpanJadwalShift,
   tambahKasKeluar,
   tutupShift,
@@ -75,6 +80,7 @@ beforeEach(() => {
   prismaMock.shiftKasir.update.mockResolvedValue({})
   prismaMock.shiftKasir.count.mockResolvedValue(0)
   prismaMock.jadwalShift.findMany.mockResolvedValue([])
+  prismaMock.jadwalKasir.findMany.mockResolvedValue([])
   prismaMock.jadwalShift.findUnique.mockResolvedValue(null)
   prismaMock.jadwalShift.create.mockResolvedValue({})
   prismaMock.jadwalShift.update.mockResolvedValue({})
@@ -143,6 +149,13 @@ describe('bukaShift', () => {
     await expect(bukaShift(100000)).resolves.toEqual({
       error: 'Hanya kasir yang dapat membuka atau menutup shift',
     })
+  })
+
+  it('menolak kasir mode lihat saja', async () => {
+    prismaMock.$queryRaw.mockResolvedValueOnce([{ bisa_transaksi: false }])
+
+    await expect(bukaShift(100000)).resolves.toEqual({ error: HANYA_LIHAT })
+    expect(prismaMock.shiftKasir.create).not.toHaveBeenCalled()
   })
 
   it('menolak owner tanpa kasir target', async () => {
@@ -218,6 +231,36 @@ describe('bukaShift', () => {
       shiftTertutup: { id: 5, uangAkhir: 150000 },
     })
     expect(prismaMock.shiftKasir.create).not.toHaveBeenCalled()
+  })
+
+  it('menolak kasir yang tidak dijadwalkan pada slot', async () => {
+    prismaMock.jadwalShift.findMany.mockResolvedValue([jadwalPagi])
+    prismaMock.jadwalKasir.findMany.mockResolvedValue([{ kasirId: 3 }])
+    prismaMock.users.findUnique.mockResolvedValue({ username: 'kasir1' })
+
+    const hasil = await bukaShift(100000)
+
+    expect(hasil).toEqual({ error: 'Kasir kasir1 tidak dijadwalkan pada slot Pagi. Minta owner mengatur akses kasir.' })
+    expect(prismaMock.shiftKasir.create).not.toHaveBeenCalled()
+  })
+
+  it('mengizinkan kasir yang dijadwalkan pada slot', async () => {
+    prismaMock.jadwalShift.findMany.mockResolvedValue([jadwalPagi])
+    prismaMock.jadwalKasir.findMany.mockResolvedValue([{ kasirId: 2 }, { kasirId: 3 }])
+
+    const hasil = await bukaShift(100000)
+
+    expect(hasil).toEqual({ success: true, shiftId: 10 })
+  })
+
+  it('owner tetap bisa membuka shift untuk kasir target walau ada pembatasan akses', async () => {
+    authMock.mockResolvedValue(sessionUntuk('owner', { id: '1', username: 'owner' }))
+    prismaMock.jadwalShift.findMany.mockResolvedValue([jadwalPagi])
+    prismaMock.jadwalKasir.findMany.mockResolvedValue([{ kasirId: 3 }])
+
+    const hasil = await bukaShift(50000, null, false, 2, 1)
+
+    expect(hasil).toEqual({ success: true, shiftId: 10 })
   })
 
   it('membuka shift kasir dan mencatat log', async () => {
@@ -806,6 +849,8 @@ describe('getShiftAktif', () => {
       saranUangAwalSendiri: null,
       shiftLainAktif: null,
       slotSaatIni: null,
+      bolehAksesSlotSaatIni: false,
+      bisaTransaksi: false,
     })
   })
 
@@ -820,7 +865,16 @@ describe('getShiftAktif', () => {
 
     const hasil = await getShiftAktif()
 
-    expect(hasil).toMatchObject({ shift: null, canManage: true, slotSaatIni: null })
+    expect(hasil).toMatchObject({ shift: null, canManage: true, slotSaatIni: null, bolehAksesSlotSaatIni: true, bisaTransaksi: true })
+  })
+
+  it('mengembalikan bisaTransaksi false untuk kasir mode lihat', async () => {
+    prismaMock.$queryRaw.mockResolvedValueOnce([{ bisa_transaksi: false }])
+    prismaMock.jadwalShift.findMany.mockResolvedValue([])
+
+    const hasil = await getShiftAktif()
+
+    expect(hasil).toMatchObject({ shift: null, canManage: true, bisaTransaksi: false })
   })
 
   it('mengembalikan shift aktif beserta rekap dan saran uang awal', async () => {
@@ -854,6 +908,7 @@ describe('getShiftAktif', () => {
       saranUangAwalSendiri: { shiftId: 9, nominal: 150000 },
       shiftLainAktif: { shiftId: 11, kasirUsername: 'kasir2', slotNama: 'Pagi' },
       slotSaatIni: { id: 1, nama: 'Pagi', jamMulai: 0, jamSelesai: 1440 },
+      bolehAksesSlotSaatIni: true,
     })
   })
 })
@@ -943,5 +998,151 @@ describe('getRiwayatShift', () => {
     const where = prismaMock.shiftKasir.findMany.mock.calls[1][0].where
     expect(where.waktuMasuk).toBeUndefined()
     expect(where.kasir).toBeUndefined()
+  })
+})
+
+describe('akses kasir per slot jadwal', () => {
+  it('getAksesJadwalKasir menolak non-owner', async () => {
+    authMock.mockResolvedValue(sessionUntuk('cashier'))
+
+    await expect(getAksesJadwalKasir()).resolves.toEqual({ error: 'Unauthorized' })
+  })
+
+  it('getAksesJadwalKasir mengelompokkan kasir per slot', async () => {
+    authMock.mockResolvedValue(sessionUntuk('owner'))
+    prismaMock.jadwalKasir.findMany.mockResolvedValue([
+      { jadwalShiftId: 1, kasirId: 2 },
+      { jadwalShiftId: 1, kasirId: 3 },
+      { jadwalShiftId: 2, kasirId: 4 },
+    ])
+
+    await expect(getAksesJadwalKasir()).resolves.toEqual({
+      akses: [
+        { jadwalShiftId: 1, kasirIds: [2, 3] },
+        { jadwalShiftId: 2, kasirIds: [4] },
+      ],
+    })
+  })
+
+  it('simpanAksesJadwalKasir menolak non-owner', async () => {
+    authMock.mockResolvedValue(sessionUntuk('cashier'))
+
+    await expect(simpanAksesJadwalKasir(1, [2])).resolves.toEqual({ error: 'Unauthorized' })
+  })
+
+  it('simpanAksesJadwalKasir menolak kasir tidak aktif', async () => {
+    authMock.mockResolvedValue(sessionUntuk('owner'))
+    prismaMock.jadwalShift.findUnique.mockResolvedValue({ id: 1, nama: 'Pagi' })
+    prismaMock.users.findMany.mockResolvedValue([{ id: 2 }])
+
+    await expect(simpanAksesJadwalKasir(1, [2, 3])).resolves.toEqual({
+      error: 'Ada kasir yang tidak valid atau tidak aktif',
+    })
+  })
+
+  it('simpanAksesJadwalKasir mengganti daftar kasir dalam transaksi', async () => {
+    authMock.mockResolvedValue(sessionUntuk('owner'))
+    prismaMock.jadwalShift.findUnique.mockResolvedValue({ id: 1, nama: 'Pagi' })
+    prismaMock.users.findMany.mockResolvedValue([{ id: 2 }, { id: 3 }])
+    prismaMock.jadwalKasir.deleteMany.mockResolvedValue({ count: 1 })
+    prismaMock.jadwalKasir.createMany.mockResolvedValue({ count: 2 })
+
+    await expect(simpanAksesJadwalKasir(1, [2, 3, 2])).resolves.toEqual({ success: true })
+    expect(prismaMock.jadwalKasir.deleteMany).toHaveBeenCalledWith({ where: { jadwalShiftId: 1 } })
+    expect(prismaMock.jadwalKasir.createMany).toHaveBeenCalledWith({
+      data: [
+        { jadwalShiftId: 1, kasirId: 2 },
+        { jadwalShiftId: 1, kasirId: 3 },
+      ],
+    })
+    expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard/shift')
+  })
+
+  it('simpanAksesJadwalKasir mengosongkan akses bila daftar kosong', async () => {
+    authMock.mockResolvedValue(sessionUntuk('owner'))
+    prismaMock.jadwalShift.findUnique.mockResolvedValue({ id: 1, nama: 'Pagi' })
+    prismaMock.jadwalKasir.deleteMany.mockResolvedValue({ count: 2 })
+
+    await expect(simpanAksesJadwalKasir(1, [])).resolves.toEqual({ success: true })
+    expect(prismaMock.jadwalKasir.createMany).not.toHaveBeenCalled()
+  })
+})
+
+describe('pengaturan kasir shift', () => {
+  it('getPengaturanKasirShift menolak non-owner', async () => {
+    authMock.mockResolvedValue(sessionUntuk('cashier'))
+
+    await expect(getPengaturanKasirShift()).resolves.toEqual({ error: 'Unauthorized' })
+  })
+
+  it('getPengaturanKasirShift menggabungkan mode transaksi dan jadwal per kasir', async () => {
+    authMock.mockResolvedValue(sessionUntuk('owner'))
+    prismaMock.users.findMany.mockResolvedValue([{ id: 2, username: 'kasir1' }, { id: 3, username: 'kasir2' }])
+    prismaMock.jadwalKasir.findMany.mockResolvedValue([
+      { kasirId: 2, jadwalShiftId: 1 },
+      { kasirId: 2, jadwalShiftId: 2 },
+    ])
+    prismaMock.$queryRaw.mockResolvedValue([
+      { id: 2, bisa_transaksi: false },
+      { id: 3, bisa_transaksi: true },
+    ])
+
+    await expect(getPengaturanKasirShift()).resolves.toEqual({
+      kasir: [
+        { id: 2, username: 'kasir1', bisaTransaksi: false, jadwalShiftIds: [1, 2] },
+        { id: 3, username: 'kasir2', bisaTransaksi: true, jadwalShiftIds: [] },
+      ],
+    })
+  })
+
+  it('simpanPengaturanKasirShift menolak non-owner', async () => {
+    authMock.mockResolvedValue(sessionUntuk('cashier'))
+
+    await expect(simpanPengaturanKasirShift(2, false, [])).resolves.toEqual({ error: 'Unauthorized' })
+  })
+
+  it('simpanPengaturanKasirShift menolak kasir tidak aktif', async () => {
+    authMock.mockResolvedValue(sessionUntuk('owner'))
+    prismaMock.users.findFirst.mockResolvedValue(null)
+
+    await expect(simpanPengaturanKasirShift(2, false, [])).resolves.toEqual({
+      error: 'Kasir tidak ditemukan atau tidak aktif',
+    })
+  })
+
+  it('simpanPengaturanKasirShift menolak jadwal tidak valid', async () => {
+    authMock.mockResolvedValue(sessionUntuk('owner'))
+    prismaMock.users.findFirst.mockResolvedValue({ id: 2 })
+    prismaMock.jadwalShift.findMany.mockResolvedValue([{ id: 1 }])
+
+    await expect(simpanPengaturanKasirShift(2, true, [1, 99])).resolves.toEqual({
+      error: 'Ada jadwal yang tidak valid',
+    })
+  })
+
+  it('simpanPengaturanKasirShift menyimpan mode dan jadwal dalam transaksi', async () => {
+    authMock.mockResolvedValue(sessionUntuk('owner'))
+    prismaMock.users.findFirst.mockResolvedValue({ id: 2 })
+    prismaMock.jadwalShift.findMany.mockResolvedValue([{ id: 1 }, { id: 2 }])
+    prismaMock.jadwalKasir.createMany.mockResolvedValue({ count: 2 })
+
+    await expect(simpanPengaturanKasirShift(2, false, [1, 2, 1])).resolves.toEqual({ success: true })
+    expect(prismaMock.$executeRaw).toHaveBeenCalled()
+    expect(prismaMock.jadwalKasir.deleteMany).toHaveBeenCalledWith({ where: { kasirId: 2 } })
+    expect(prismaMock.jadwalKasir.createMany).toHaveBeenCalledWith({
+      data: [
+        { jadwalShiftId: 1, kasirId: 2 },
+        { jadwalShiftId: 2, kasirId: 2 },
+      ],
+    })
+    expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard/shift')
+  })
+
+  it('simpanPengaturanKasirShift mengosongkan jadwal bila daftar kosong', async () => {
+    authMock.mockResolvedValue(sessionUntuk('owner'))
+    prismaMock.users.findFirst.mockResolvedValue({ id: 2 })
+
+    await expect(simpanPengaturanKasirShift(2, true, [])).resolves.toEqual({ success: true })
+    expect(prismaMock.jadwalKasir.createMany).not.toHaveBeenCalled()
   })
 })

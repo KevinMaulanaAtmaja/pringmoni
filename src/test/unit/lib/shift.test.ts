@@ -12,8 +12,10 @@ import { prismaMock } from '@/test/helpers/prisma-mock'
 import { sessionUntuk } from '@/test/helpers/auth-mock'
 import {
   HANYA_KASIR,
+  HANYA_LIHAT,
   MAKS_NOMINAL,
   PESANAN_TANPA_SHIFT,
+  bisaTransaksiKasir,
   hitungTotalShift,
   requireShiftAktif,
   shiftAktifSlotSekarang,
@@ -125,6 +127,13 @@ describe('requireShiftAktif', () => {
     await expect(requireShiftAktif()).resolves.toEqual({ error: 'Unauthorized' })
   })
 
+  it('menolak kasir yang hanya mode lihat', async () => {
+    authMock.mockResolvedValue(sessionUntuk('cashier', { id: '2' }))
+    prismaMock.$queryRaw.mockResolvedValueOnce([{ bisa_transaksi: false }])
+
+    await expect(requireShiftAktif()).resolves.toEqual({ error: HANYA_LIHAT })
+  })
+
   it('menolak saat tidak ada shift aktif', async () => {
     authMock.mockResolvedValue(sessionUntuk('cashier', { id: '2' }))
 
@@ -151,6 +160,20 @@ describe('requireShiftAktif', () => {
     const hasil = await requireShiftAktif()
 
     expect(hasil).toEqual({ shiftId: 9, kasirId: 2, kasirUsername: '' })
+  })
+})
+
+describe('fungsi bisaTransaksiKasir', () => {
+  it('mengembalikan true default', async () => {
+    prismaMock.$queryRaw.mockResolvedValue([])
+    const hasil = await bisaTransaksiKasir(1)
+    expect(hasil).toBe(true)
+  })
+
+  it('mengembalikan false saat bisa_transaksi diatur false', async () => {
+    prismaMock.$queryRaw.mockResolvedValueOnce([{ bisa_transaksi: false }])
+    const hasil = await bisaTransaksiKasir(1)
+    expect(hasil).toBe(false)
   })
 })
 

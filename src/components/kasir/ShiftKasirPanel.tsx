@@ -50,6 +50,9 @@ type HasilShiftAktif = {
   saranUangAwal: SaranUangAwal | null
   saranUangAwalSendiri: SaranUangAwalSendiri | null
   shiftLainAktif: ShiftLainAktif | null
+  slotSaatIni: { id: number; nama: string; jamMulai: number; jamSelesai: number } | null
+  bolehAksesSlotSaatIni: boolean
+  bisaTransaksi: boolean
 }
 
 type RingkasanTutupShift = {
@@ -200,6 +203,9 @@ export function ShiftKasirPanel({
   const pakaiSendiri = !pakaiSisaSebelumnya && sumberShiftId === null
   const saranSendiri = data.saranUangAwalSendiri
   const shiftLainAktif = data.shiftLainAktif
+  const slotSaatIni = data.slotSaatIni
+  const bolehAksesSlotSaatIni = data.bolehAksesSlotSaatIni
+  const bisaTransaksi = data.bisaTransaksi
 
   async function submitBuka(konfirmasiReopen = false) {
     const nominal = uangAwal === "" ? NaN : Number(uangAwal.replace(/\D/g, ""))
@@ -462,12 +468,19 @@ export function ShiftKasirPanel({
               size="lg"
               onClick={() => bukaDialogBuka(false)}
               className="shrink-0"
-              disabled={!!shiftLainAktif}
+              disabled={!!shiftLainAktif || !bolehAksesSlotSaatIni || !bisaTransaksi}
             >
               <Wallet className="w-5 h-5 mr-2" />
               Buka Shift
             </Button>
           </div>
+
+          {!bisaTransaksi && (
+            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-300" role="status">
+              <p className="font-semibold">Mode lihat saja</p>
+              <p>Akun ini belum diaktifkan untuk transaksi. Hubungi owner untuk mengaktifkan buka shift &amp; transaksi kas.</p>
+            </div>
+          )}
 
           {shiftLainAktif && (
             <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive" role="alert">
@@ -476,6 +489,13 @@ export function ShiftKasirPanel({
                 Kasir {shiftLainAktif.kasirUsername}
                 {shiftLainAktif.slotNama ? ` · ${shiftLainAktif.slotNama}` : ""} masih aktif. Tutup dulu sebelum membuka shift.
               </p>
+            </div>
+          )}
+
+          {!shiftLainAktif && !bolehAksesSlotSaatIni && slotSaatIni && (
+            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-300" role="status">
+              <p className="font-semibold">Bukan jadwal kamu saat ini</p>
+              <p>Slot {slotSaatIni.nama} hanya untuk kasir yang dijadwalkan owner. Minta owner mengatur akses kasir jika perlu.</p>
             </div>
           )}
         </div>

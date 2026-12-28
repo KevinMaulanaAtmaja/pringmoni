@@ -6,6 +6,7 @@ type LoadingContextValue = {
   show: (message?: string) => void
   hide: () => void
   setLoading: (value: boolean, message?: string) => void
+  naikkanPersen: (persen: number, message?: string) => void
 }
 
 const LoadingContext = React.createContext<LoadingContextValue | null>(null)

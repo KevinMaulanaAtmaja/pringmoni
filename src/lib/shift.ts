@@ -14,6 +14,9 @@ export const PESANAN_TANPA_SHIFT =
 
 export const HANYA_KASIR = "Hanya kasir yang dapat membuka atau menutup shift"
 
+export const HANYA_LIHAT =
+  "Akun kasir ini mode lihat saja. Hubungi owner untuk mengaktifkan transaksi."
+
 export const MAKS_NOMINAL = 1_000_000_000
 
 export type HasilPerhitunganShift = {
@@ -67,6 +70,13 @@ export async function hitungTotalShift(shiftId: number): Promise<HasilPerhitunga
   }
 }
 
+export async function bisaTransaksiKasir(kasirId: number): Promise<boolean> {
+  const rows = await prisma.$queryRaw<Array<{ bisa_transaksi: boolean }>>`
+    SELECT bisa_transaksi FROM users WHERE id = ${kasirId}
+  `
+  return rows[0]?.bisa_transaksi !== false
+}
+
 /**
  * Gerbang wajib untuk setiap aksi kasir yang mencatat uang.
  *
@@ -90,6 +100,11 @@ export async function requireShiftAktif(): Promise<
   const kasirId = parseInt(session.user.id, 10)
   if (Number.isNaN(kasirId)) {
     return { error: "Unauthorized" }
+  }
+
+  const bisaTransaksi = await bisaTransaksiKasir(kasirId)
+  if (!bisaTransaksi) {
+    return { error: HANYA_LIHAT }
   }
 
   const shift = await prisma.shiftKasir.findFirst({

@@ -23,6 +23,8 @@ import {
 } from "@/components/ui/dialog";
 import { Search, ShoppingCart, ShoppingBag, Camera, X, AlertTriangle, Coffee, Utensils, ChevronDown, ArrowLeft, ArrowRightLeft, ClipboardList, Mic } from "lucide-react";
 import { getKategoriIcon } from "@/lib/kategori-icon";
+import { useOptionalGlobalLoading } from "@/components/layout/loading-context";
+import { ProgressRing } from "@/components/ui/loading-progress";
 import { getCustomerMenuData, getMejaByToken, getStatusPesananAktifMeja } from "@/app/actions/pesanan";
 import { getVoucherAktif } from "@/app/actions/voucher";
 import { simpanKeranjangCheckout, simpanKodeVoucher, ambilKeranjangCheckout } from "@/lib/checkout-storage";
@@ -37,12 +39,15 @@ type Menu = CustomerMenu;
 export default function CustomerMenuPage() {
     const router = useRouter();
     const params = useParams();
+    const globalLoading = useOptionalGlobalLoading();
+    const naikkanPersen = globalLoading?.naikkanPersen;
     const tokenMeja = params.tokenMeja as string;
     const [menus, setMenus] = useState<Menu[]>([]);
     const [mejaData, setMejaData] = useState<{ nomorMeja: string; statusMeja: string } | null>(null);
     const [kategoris, setKategoris] = useState<{ id: number; nama: string; lokasi: "resto" | "cafe"; icon?: string | null }[]>([]);
     const [tags, setTags] = useState<{ id: number; namaTag: string; slug: string }[]>([]);
     const [loading, setLoading] = useState(true);
+    const [persenMuat, setPersenMuat] = useState(12);
     const [error, setError] = useState<string | null>(null);
     const [keranjang, setKeranjang] = useState<KeranjangItem[]>([]);
     const [showToastBerhasil, setShowToastBerhasil] = useState(false);
@@ -72,12 +77,22 @@ export default function CustomerMenuPage() {
         const loadData = async () => {
             try {
                 setLoading(true);
+                setPersenMuat(12);
                 setError(null);
+                naikkanPersen?.(12, "Menghubungkan ke server");
+
+                let selesai = 0;
+                const catatSelesai = () => {
+                    selesai += 1;
+                    const nilai = 12 + Math.round((selesai / 3) * 76);
+                    setPersenMuat(nilai);
+                    naikkanPersen?.(nilai, "Mengambil data menu");
+                };
 
                 const [data, statusAktif, voucherAktif] = await Promise.all([
-                    getCustomerMenuData(tokenMeja),
-                    getStatusPesananAktifMeja(tokenMeja),
-                    getVoucherAktif(),
+                    getCustomerMenuData(tokenMeja).then((v) => { catatSelesai(); return v; }),
+                    getStatusPesananAktifMeja(tokenMeja).then((v) => { catatSelesai(); return v; }),
+                    getVoucherAktif().then((v) => { catatSelesai(); return v; }),
                 ]);
 
                 if (!data.meja) {
@@ -127,6 +142,8 @@ export default function CustomerMenuPage() {
                         icon: kat.icon ?? null,
                     })),
                 );
+                setPersenMuat(100);
+                naikkanPersen?.(100, "Menu siap");
                 setLoading(false);
             } catch (err) {
                 if (apakahErrorJaringan(err)) {
@@ -134,11 +151,12 @@ export default function CustomerMenuPage() {
                 } else {
                     setError("Terjadi kesalahan saat memuat data");
                 }
+                naikkanPersen?.(100, "Selesai");
                 setLoading(false);
             }
         };
         loadData();
-    }, [tokenMeja]);
+    }, [tokenMeja, naikkanPersen]);
 
     // Pill kategori untuk tab aktif (resto/cafe) + opsi "Semua"
     const kategoriPill = useMemo(() => {
@@ -543,12 +561,13 @@ export default function CustomerMenuPage() {
             <div className="mx-auto flex w-full max-w-2xl gap-6 px-4 pb-32 pt-6 md:max-w-3xl lg:max-w-5xl xl:max-w-6xl">
             <main className="min-w-0 flex-1">
                 {loading && (
-                    <div className="flex flex-col items-center justify-center py-20 gap-3">
-                        <div className="relative h-10 w-10">
-                            <div className="absolute inset-0 rounded-full border-4 border-primary/20" />
-                            <div className="absolute inset-0 animate-spin rounded-full border-4 border-transparent border-t-primary" />
-                        </div>
-                        <p className="text-muted-foreground">Memuat menu...</p>
+                    <div className="flex flex-col items-center justify-center py-20">
+                        <ProgressRing
+                            ukuran="md"
+                            tanpaBar
+                            persen={persenMuat}
+                            label="Memuat menu"
+                        />
                     </div>
                 )}
 

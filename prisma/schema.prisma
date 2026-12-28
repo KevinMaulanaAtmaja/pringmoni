@@ -29,6 +29,9 @@ model Users {
   /// Waktu terakhir sesi akun ini masih dipakai (request terautentikasi).
   /// Dipakai untuk mendeteksi sesi lain yang benar-benar masih aktif.
   lastSeenAt      DateTime?     @map("last_seen_at")
+  /// Apakah kasir boleh membuka shift & melakukan transaksi kas.
+  /// false = mode lihat saja (monitoring, tanpa transaksi).
+  bisaTransaksi    Boolean       @default(true) @map("bisa_transaksi")
   logs             Logs[]
   kasirPesanan     Pesanan[]     @relation("KasirPesanan")
   waiterPesanan    Pesanan[]     @relation("WaiterPesanan")
@@ -38,6 +41,7 @@ model Users {
   kasKeluar        KasKeluar[]
   reservasiDibuat  Reservasi[]   @relation("ReservasiCreatedBy")
   reservasiDikonfirmasi Reservasi[] @relation("ReservasiConfirmedBy")
+  jadwalKasir      JadwalKasir[]
 
   @@map("users")
 }
@@ -55,9 +59,23 @@ model JadwalShift {
   createdAt  DateTime    @default(now()) @map("created_at")
   updatedAt  DateTime?   @map("updated_at")
   shiftKasir ShiftKasir[]
+  jadwalKasir JadwalKasir[]
 
   @@index([urutan])
   @@map("jadwal_shift")
+}
+
+model JadwalKasir {
+  id            Int         @id @default(autoincrement())
+  jadwalShiftId Int         @map("jadwal_shift_id")
+  kasirId       Int         @map("kasir_id")
+  jadwalShift   JadwalShift @relation(fields: [jadwalShiftId], references: [id], onDelete: Cascade)
+  kasir         Users       @relation(fields: [kasirId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now()) @map("created_at")
+
+  @@unique([jadwalShiftId, kasirId])
+  @@index([kasirId])
+  @@map("jadwal_kasir")
 }
 
 model ShiftKasir {

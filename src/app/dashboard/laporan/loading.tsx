@@ -9,7 +9,7 @@ import {
 
 export default function Loading() {
   return (
-    <DashboardPage>
+    <DashboardPage data-skeleton-page="true">
       <PageTitle>Laporan &amp; Analitik</PageTitle>
       <div className="space-y-4">
         <ToolbarSkeleton />

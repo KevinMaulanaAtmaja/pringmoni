@@ -1,9 +1,9 @@
-import { DashboardPageHeader } from "@/components/ui/dashboard-page"
+import { DashboardPage, DashboardPageHeader } from "@/components/ui/dashboard-page"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export default function Loading() {
   return (
-    <div className="h-[calc(100vh-4rem)] flex flex-col">
+    <DashboardPage data-skeleton-page="true" className="h-[calc(100vh-4rem)] max-w-none space-y-0">
       <div className="mb-4 shrink-0">
         <DashboardPageHeader title="Buat Pesanan Baru" description="Buat pesanan manual untuk pelanggan." />
       </div>
@@ -33,6 +33,6 @@ export default function Loading() {
           </div>
         </div>
       </div>
-    </div>
+    </DashboardPage>
   )
 }

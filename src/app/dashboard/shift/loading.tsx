@@ -3,7 +3,7 @@ import { CardGridSkeleton } from "@/components/ui/page-skeleton"
 
 export default function Loading() {
   return (
-    <DashboardPage>
+    <DashboardPage data-skeleton-page="true">
       <CardGridSkeleton
         cards={2}
         cardHeight="h-40"

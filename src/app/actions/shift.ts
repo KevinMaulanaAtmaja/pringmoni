@@ -7,6 +7,8 @@ import { cachedJSON, bumpVersi } from "@/lib/cache"
 import { createLog } from "@/lib/log"
 import {
   HANYA_KASIR,
+  HANYA_LIHAT,
+  bisaTransaksiKasir,
   hitungTotalShift,
   PESANAN_TANPA_SHIFT,
   validasiNominal,
@@ -22,6 +24,11 @@ import {
   rentangBentrok,
 } from "@/lib/jadwal"
 import type { JadwalShift, KasKeluarItem, ShiftAktif, ShiftRiwayat } from "@/types"
+
+export type AksesJadwalKasir = {
+  jadwalShiftId: number
+  kasirIds: number[]
+}
 
 type SaranUangAwal = { shiftId: number; nominal: number; dariKasir: string }
 
@@ -45,6 +52,8 @@ type HasilShiftAktif = {
   saranUangAwalSendiri: SaranUangAwalSendiri | null
   shiftLainAktif: ShiftLainAktif | null
   slotSaatIni: SlotSaatIni
+  bolehAksesSlotSaatIni: boolean
+  bisaTransaksi: boolean
 }
 
 type RingkasanTutup = {
@@ -186,11 +195,13 @@ export async function getShiftAktif(): Promise<HasilShiftAktif | { error: string
   await autoCloseShifts()
 
   if (!canManage) {
-    return { shift: null, canManage: false, saranUangAwal: null, saranUangAwalSendiri: null, shiftLainAktif: null, slotSaatIni: null }
+    return { shift: null, canManage: false, saranUangAwal: null, saranUangAwalSendiri: null, shiftLainAktif: null, slotSaatIni: null, bolehAksesSlotSaatIni: false, bisaTransaksi: false }
   }
 
   const kasirId = parseInt(session.user.id, 10)
   if (Number.isNaN(kasirId)) return { error: "Unauthorized" }
+
+  const bisaTransaksi = await bisaTransaksiKasir(kasirId)
 
   const row = await ambilShiftRow(kasirId, "ACTIVE")
   const shift = keShiftAktif(row)
@@ -210,6 +221,10 @@ export async function getShiftAktif(): Promise<HasilShiftAktif | { error: string
     orderBy: { urutan: "asc" },
   })
   const slot = slotSaatIni(jadwal)
+  const aksesSlot = slot
+    ? await prisma.jadwalKasir.findMany({ where: { jadwalShiftId: slot.id }, select: { kasirId: true } })
+    : []
+  const bolehAksesSlotSaatIni = !slot || aksesSlot.length === 0 || aksesSlot.some((a) => a.kasirId === kasirId)
 
   // 1. Saran uang awal dari shift sebelumnya yang sama slot & CLOSED (atau milik kasir lain tutup)
   const shiftTertutupTerakhir = await prisma.shiftKasir.findFirst({
@@ -284,6 +299,8 @@ export async function getShiftAktif(): Promise<HasilShiftAktif | { error: string
     slotSaatIni: slot
       ? { id: slot.id, nama: slot.nama, jamMulai: slot.jamMulai, jamSelesai: slot.jamSelesai }
       : null,
+    bolehAksesSlotSaatIni,
+    bisaTransaksi,
   }
 }
 
@@ -305,7 +322,14 @@ export async function bukaShift(
     } else {
       return { error: HANYA_KASIR }
     }
-    if (Number.isNaN(kasirId)) return { error: "Unauthorized" }
+    if (Number.isNaN(kasirId)) {
+      return { error: "Unauthorized" }
+    }
+
+    const bisaTransaksi = await bisaTransaksiKasir(kasirId)
+    if (!bisaTransaksi) {
+      return { error: HANYA_LIHAT }
+    }
 
     await autoCloseShifts()
 
@@ -395,6 +419,17 @@ export async function bukaShift(
     if (slotDiisi) {
       return {
         error: `Slot ${slot.nama} sedang diisi kasir ${slotDiisi.kasir.username}. Satu slot hanya boleh diisi satu kasir.`,
+      }
+    }
+
+    const akses = await prisma.jadwalKasir.findMany({
+      where: { jadwalShiftId: slot.id },
+      select: { kasirId: true },
+    })
+    if (session.user.role !== "owner" && akses.length > 0 && !akses.some((a) => a.kasirId === kasirId)) {
+      const targetUser = await prisma.users.findUnique({ where: { id: kasirId }, select: { username: true } })
+      return {
+        error: `Kasir ${targetUser?.username ?? "ini"} tidak dijadwalkan pada slot ${slot.nama}. Minta owner mengatur akses kasir.`,
       }
     }
 
@@ -872,6 +907,140 @@ async function semuaJadwal(): Promise<Array<{ id: number; jamMulai: number; jamS
 async function maxUrutan(): Promise<number> {
   const row = await prisma.jadwalShift.aggregate({ _max: { urutan: true } })
   return row._max.urutan ?? 0
+}
+
+export async function getAksesJadwalKasir(): Promise<
+  { akses: AksesJadwalKasir[] } | { error: string }
+> {
+  const session = await auth()
+  if (!session?.user || session.user.role !== "owner") return { error: "Unauthorized" }
+  const rows = await prisma.jadwalKasir.findMany({
+    select: { jadwalShiftId: true, kasirId: true },
+  })
+  const peta = new Map<number, number[]>()
+  for (const row of rows) {
+    const list = peta.get(row.jadwalShiftId) ?? []
+    list.push(row.kasirId)
+    peta.set(row.jadwalShiftId, list)
+  }
+  return { akses: Array.from(peta, ([jadwalShiftId, kasirIds]) => ({ jadwalShiftId, kasirIds })) }
+}
+
+export async function simpanAksesJadwalKasir(
+  jadwalShiftId: number,
+  kasirIds: number[]
+): Promise<{ success: true } | { error: string }> {
+  const session = await auth()
+  if (!session?.user || session.user.role !== "owner") return { error: "Unauthorized" }
+  if (!Number.isInteger(jadwalShiftId) || jadwalShiftId <= 0) return { error: "Slot jadwal tidak valid" }
+
+  const idsUnik = Array.from(new Set(kasirIds.filter((id) => Number.isInteger(id) && id > 0)))
+  const [jadwal, kasirValid] = await Promise.all([
+    prisma.jadwalShift.findUnique({ where: { id: jadwalShiftId }, select: { id: true, nama: true } }),
+    idsUnik.length === 0
+      ? Promise.resolve([])
+      : prisma.users.findMany({
+          where: { id: { in: idsUnik }, role: "cashier", status: true },
+          select: { id: true },
+        }),
+  ])
+  if (!jadwal) return { error: "Slot jadwal tidak ditemukan" }
+  if (kasirValid.length !== idsUnik.length) return { error: "Ada kasir yang tidak valid atau tidak aktif" }
+
+  await prisma.$transaction([
+    prisma.jadwalKasir.deleteMany({ where: { jadwalShiftId } }),
+    ...(idsUnik.length > 0
+      ? [prisma.jadwalKasir.createMany({ data: idsUnik.map((kasirId) => ({ jadwalShiftId, kasirId })) })]
+      : []),
+  ])
+
+  revalidatePath("/dashboard/shift")
+  await bumpVersi('shift')
+  return { success: true }
+}
+
+export type PengaturanKasirShift = {
+  id: number
+  username: string
+  bisaTransaksi: boolean
+  jadwalShiftIds: number[]
+}
+
+export async function getPengaturanKasirShift(): Promise<
+  { kasir: PengaturanKasirShift[] } | { error: string }
+> {
+  const session = await auth()
+  if (!session?.user || session.user.role !== "owner") return { error: "Unauthorized" }
+
+  const [kasir, akses, mode] = await Promise.all([
+    prisma.users.findMany({
+      where: { role: "cashier", status: true },
+      select: { id: true, username: true },
+      orderBy: { username: "asc" },
+    }),
+    prisma.jadwalKasir.findMany({ select: { kasirId: true, jadwalShiftId: true } }),
+    prisma.$queryRaw<Array<{ id: number; bisa_transaksi: boolean }>>`
+      SELECT id, bisa_transaksi FROM users WHERE role = 'cashier' AND status = true
+    `,
+  ])
+
+  const peta = new Map<number, number[]>()
+  for (const row of akses) {
+    const list = peta.get(row.kasirId) ?? []
+    list.push(row.jadwalShiftId)
+    peta.set(row.kasirId, list)
+  }
+  const modeMap = new Map(mode.map((m) => [m.id, m.bisa_transaksi]))
+
+  return {
+    kasir: kasir.map((k) => ({
+      id: k.id,
+      username: k.username,
+      bisaTransaksi: modeMap.get(k.id) !== false,
+      jadwalShiftIds: peta.get(k.id) ?? [],
+    })),
+  }
+}
+
+export async function simpanPengaturanKasirShift(
+  kasirId: number,
+  bisaTransaksi: boolean,
+  jadwalShiftIds: number[]
+): Promise<{ success: true } | { error: string }> {
+  const session = await auth()
+  if (!session?.user || session.user.role !== "owner") return { error: "Unauthorized" }
+  if (!Number.isInteger(kasirId) || kasirId <= 0) return { error: "Kasir tidak valid" }
+  if (typeof bisaTransaksi !== "boolean") return { error: "Mode kasir tidak valid" }
+
+  const idsUnik = Array.from(new Set(jadwalShiftIds.filter((id) => Number.isInteger(id) && id > 0)))
+  const [kasir, jadwalValid] = await Promise.all([
+    prisma.users.findFirst({
+      where: { id: kasirId, role: "cashier", status: true },
+      select: { id: true },
+    }),
+    idsUnik.length === 0
+      ? Promise.resolve([])
+      : prisma.jadwalShift.findMany({ where: { id: { in: idsUnik } }, select: { id: true } }),
+  ])
+  if (!kasir) return { error: "Kasir tidak ditemukan atau tidak aktif" }
+  if (jadwalValid.length !== idsUnik.length) return { error: "Ada jadwal yang tidak valid" }
+
+  await prisma.$transaction([
+    prisma.$executeRaw`UPDATE "users" SET "bisa_transaksi" = ${bisaTransaksi} WHERE "id" = ${kasirId}`,
+    prisma.jadwalKasir.deleteMany({ where: { kasirId } }),
+    ...(idsUnik.length > 0
+      ? [
+          prisma.jadwalKasir.createMany({
+            data: idsUnik.map((jadwalShiftId) => ({ jadwalShiftId, kasirId })),
+          }),
+        ]
+      : []),
+  ])
+
+  revalidatePath("/dashboard/shift")
+  await bumpVersi('users')
+  await bumpVersi('shift')
+  return { success: true }
 }
 
 // ── Kas keluar (kasir, milik shift aktif sendiri) ─────────────────────────────

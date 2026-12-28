@@ -3,7 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 export default function Loading() {
   return (
-    <DashboardPage>
+    <DashboardPage data-skeleton-page="true">
       <DashboardPageHeader title="Reservasi" description="Kelola reservasi meja secara terpisah dari kasir." />
       <div className="flex flex-wrap gap-2">
         <Skeleton className="h-9 w-24" />

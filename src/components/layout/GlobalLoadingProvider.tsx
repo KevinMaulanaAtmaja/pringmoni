@@ -6,15 +6,24 @@ import { LoadingContextProvider } from "./loading-context"
 import { cn } from "@/lib/utils"
 import { ProgressRing, tahapProgres } from "@/components/ui/loading-progress"
 
-const BATAS_TUNGGU = 90
-const MAKS_TUNGGU_MS = 2800
-const JEDA_LEPAS_MS = 600
+const BATAS_TUNGGU = 88
+const MAKS_TUNGGU_MS = 8000
+const JEDA_CUSTOMER_MS = 250
+const SELEKTOR_HALAMAN_ASLI = '[data-slot="dashboard-page"]:not([data-skeleton-page="true"])'
+
+function adalahRuteCustomer(path: string): boolean {
+  if (path === "/" || path.startsWith("/dashboard") || path.startsWith("/reservasi") || path.startsWith("/login")) {
+    return false
+  }
+  return /^\/[^/]+(\/|$)/.test(path)
+}
 
 export function GlobalLoadingProvider({ children }: { children: React.ReactNode }) {
   const [active, setActive] = React.useState(false)
   const [message, setMessage] = React.useState("Memuat halaman...")
   const [persen, setPersen] = React.useState(0)
   const pathname = usePathname()
+  const customer = adalahRuteCustomer(pathname)
 
   const activeRef = React.useRef(false)
   const targetRef = React.useRef(BATAS_TUNGGU)
@@ -22,13 +31,19 @@ export function GlobalLoadingProvider({ children }: { children: React.ReactNode 
   const frameRef = React.useRef(0)
   const lepasTimerRef = React.useRef<number | null>(null)
   const maksTimerRef = React.useRef<number | null>(null)
+  const observerRef = React.useRef<MutationObserver | null>(null)
   const pathnameRef = React.useRef(pathname)
+  const customerRef = React.useRef(customer)
 
   const hentikanTimer = React.useCallback(() => {
     if (lepasTimerRef.current !== null) window.clearTimeout(lepasTimerRef.current)
     if (maksTimerRef.current !== null) window.clearTimeout(maksTimerRef.current)
     lepasTimerRef.current = null
     maksTimerRef.current = null
+    if (observerRef.current) {
+      observerRef.current.disconnect()
+      observerRef.current = null
+    }
   }, [])
 
   const jalankan = React.useCallback(() => {
@@ -77,9 +92,38 @@ export function GlobalLoadingProvider({ children }: { children: React.ReactNode 
       window.clearTimeout(maksTimerRef.current)
       maksTimerRef.current = null
     }
+    if (observerRef.current) {
+      observerRef.current.disconnect()
+      observerRef.current = null
+    }
     targetRef.current = 100
     jalankan()
   }, [jalankan])
+
+  const tungguHalamanMuncul = React.useCallback(() => {
+    if (observerRef.current) observerRef.current.disconnect()
+
+    const cek = () => {
+      if (!activeRef.current) return false
+      if (customerRef.current) return true
+      return Boolean(document.querySelector(SELEKTOR_HALAMAN_ASLI))
+    }
+
+    if (cek()) {
+      requestAnimationFrame(() => requestAnimationFrame(lepaskan))
+      return
+    }
+
+    const observer = new MutationObserver(() => {
+      if (cek()) {
+        observer.disconnect()
+        observerRef.current = null
+        requestAnimationFrame(() => requestAnimationFrame(lepaskan))
+      }
+    })
+    observer.observe(document.body, { childList: true, subtree: true })
+    observerRef.current = observer
+  }, [lepaskan])
 
   const show = React.useCallback((msg?: string) => {
     setMessage(msg || "Memuat halaman...")
@@ -100,6 +144,23 @@ export function GlobalLoadingProvider({ children }: { children: React.ReactNode 
     lepaskan()
   }, [lepaskan])
 
+  const naikkanPersen = React.useCallback((nilai: number, msg?: string) => {
+    const dibatasi = Math.max(0, Math.min(100, nilai))
+    if (msg) setMessage(msg)
+    if (!activeRef.current) {
+      displayRef.current = 0
+      setPersen(0)
+      activeRef.current = true
+      targetRef.current = BATAS_TUNGGU
+      setActive(true)
+      jalankan()
+      maksTimerRef.current = window.setTimeout(lepaskan, MAKS_TUNGGU_MS)
+    }
+    targetRef.current = Math.max(targetRef.current, dibatasi)
+    if (dibatasi >= 100) lepaskan()
+    else jalankan()
+  }, [jalankan, lepaskan])
+
   const setLoading = React.useCallback((value: boolean, msg?: string) => {
     if (value) show(msg)
     else hide()
@@ -107,10 +168,15 @@ export function GlobalLoadingProvider({ children }: { children: React.ReactNode 
 
   React.useEffect(() => {
     pathnameRef.current = pathname
+    customerRef.current = customer
     if (!activeRef.current) return
     if (lepasTimerRef.current !== null) window.clearTimeout(lepasTimerRef.current)
-    lepasTimerRef.current = window.setTimeout(lepaskan, JEDA_LEPAS_MS)
-  }, [pathname, lepaskan])
+    if (customer) {
+      lepasTimerRef.current = window.setTimeout(lepaskan, JEDA_CUSTOMER_MS)
+    } else {
+      tungguHalamanMuncul()
+    }
+  }, [pathname, customer, lepaskan, tungguHalamanMuncul])
 
   React.useEffect(() => {
     const onClick = (event: MouseEvent) => {
@@ -144,7 +210,7 @@ export function GlobalLoadingProvider({ children }: { children: React.ReactNode 
   }, [hentikanTimer])
 
   return (
-    <LoadingContextProvider value={{ show, hide, setLoading }}>
+    <LoadingContextProvider value={{ show, hide, setLoading, naikkanPersen }}>
       {children}
       <div
         aria-hidden={!active}
@@ -153,14 +219,24 @@ export function GlobalLoadingProvider({ children }: { children: React.ReactNode 
           active ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
         )}
       >
-        <div className="flex min-w-60 flex-col items-center rounded-2xl border bg-card px-8 py-7 shadow-lg">
+        {customer ? (
           <ProgressRing
             ukuran="md"
+            tanpaBar
             persen={persen}
             label={message}
             tahapTeks={tahapProgres(persen, "halaman")}
           />
-        </div>
+        ) : (
+          <div className="flex min-w-60 flex-col items-center rounded-2xl border bg-card px-8 py-7 shadow-lg">
+            <ProgressRing
+              ukuran="md"
+              persen={persen}
+              label={message}
+              tahapTeks={tahapProgres(persen, "halaman")}
+            />
+          </div>
+        )}
       </div>
     </LoadingContextProvider>
   )

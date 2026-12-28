@@ -6,7 +6,7 @@ import {
 
 export default function Loading() {
   return (
-    <DashboardPage>
+    <DashboardPage data-skeleton-page="true">
       <PageTitle>Whitebox Testing</PageTitle>
       <CardGridSkeleton
         title={false}

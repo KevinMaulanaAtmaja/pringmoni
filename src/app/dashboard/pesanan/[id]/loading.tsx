@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 export default function Loading() {
   return (
-    <DashboardPage>
+    <DashboardPage data-skeleton-page="true">
       <div className="flex items-center gap-4">
         <Skeleton className="h-9 w-9 rounded-md" />
         <PageTitle>Detail Pesanan</PageTitle>

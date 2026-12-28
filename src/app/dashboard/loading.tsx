@@ -25,7 +25,7 @@ function StatCardSkeleton({ title }: { title: string }) {
 
 function WaiterDashboardSkeleton() {
   return (
-    <DashboardPage>
+    <DashboardPage data-skeleton-page="true">
       <PageTitle>Dashboard Waiter</PageTitle>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
         <StatCardSkeleton title="Pesanan Hari Ini" />
@@ -64,7 +64,7 @@ export default async function Loading() {
   const preset = ROLE_SKELETON[role] ?? ROLE_SKELETON.owner
 
   return (
-    <DashboardPage>
+    <DashboardPage data-skeleton-page="true">
       <PageSkeleton
         statCards={preset.statCards}
         chartCards={preset.chartCards}

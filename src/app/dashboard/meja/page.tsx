@@ -414,20 +414,6 @@ export default function MejaPage() {
       <DashboardPageHeader
         title="Kelola Meja"
         description="Kelola meja, tipe, dan kode QR."
-        action={
-          isOwner ? (
-            <div className="flex items-center gap-2">
-              <Button variant="outline" onClick={() => openTipeDialog()}>
-                <Tags className="size-4" />
-                Kelola Tipe
-              </Button>
-              <Button onClick={() => openDialog()}>
-                <Plus className="size-4" />
-                Tambah Meja
-              </Button>
-            </div>
-          ) : undefined
-        }
       />
 
       <div className="flex flex-wrap items-center gap-2">
@@ -464,11 +450,11 @@ export default function MejaPage() {
           <div className="ml-auto flex gap-2">
             <Button onClick={() => openTipeDialog()} variant="outline" className="h-8">
               <Tags className="w-4 h-4 mr-2" />
-              Tipe
+              Kelola Tipe
             </Button>
             <Button onClick={() => openDialog()} className="h-8">
               <Plus className="w-4 h-4 mr-2" />
-              Tambah
+              Tambah Meja
             </Button>
           </div>
         )}

@@ -8,6 +8,7 @@ interface LoadingProgressProps {
   label?: string
   target?: number
   mulaiDariTerakhir?: boolean
+  variant?: "kartu" | "bulat"
   className?: string
   onComplete?: () => void
 }
@@ -39,12 +40,14 @@ export function ProgressRing({
   label,
   tahapTeks,
   ukuran = "lg",
+  tanpaBar = false,
   className,
 }: {
   persen: number
   label: string
   tahapTeks?: string
   ukuran?: "lg" | "md"
+  tanpaBar?: boolean
   className?: string
 }) {
   const nilai = Math.max(0, Math.min(100, persen))
@@ -140,12 +143,14 @@ export function ProgressRing({
       </p>
       {tahapTeks ? <p className="mt-1 text-xs text-muted-foreground">{tahapTeks}</p> : null}
 
-      <div className="mt-4 h-1.5 w-48 max-w-full overflow-hidden rounded-full bg-muted">
-        <div
-          className="h-full rounded-full bg-primary transition-[width] duration-100 ease-out"
-          style={{ width: `${nilai}%` }}
-        />
-      </div>
+      {!tanpaBar && (
+        <div className="mt-4 h-1.5 w-48 max-w-full overflow-hidden rounded-full bg-muted">
+          <div
+            className="h-full rounded-full bg-primary transition-[width] duration-100 ease-out"
+            style={{ width: `${nilai}%` }}
+          />
+        </div>
+      )}
     </div>
   )
 }
@@ -155,6 +160,7 @@ export function LoadingProgress({
   label = "Memuat data pesanan",
   target = 100,
   mulaiDariTerakhir = false,
+  variant = "kartu",
   className,
   onComplete,
 }: LoadingProgressProps) {
@@ -206,16 +212,32 @@ export function LoadingProgress({
     return () => cancelAnimationFrame(frame)
   }, [target])
 
+  const ring = (
+    <ProgressRing
+      className={variant === "kartu" ? "mt-6" : undefined}
+      persen={display}
+      label={label}
+      tahapTeks={tahapProgres(display)}
+      tanpaBar={variant === "bulat"}
+    />
+  )
+
+  if (variant === "bulat") {
+    return (
+      <div
+        data-slot="loading-progress"
+        className={cn("flex min-h-[60vh] flex-col items-center justify-center text-center", className)}
+      >
+        {ring}
+      </div>
+    )
+  }
+
   return (
-    <div className={cn("mx-auto w-full max-w-6xl", className)}>
+    <div data-slot="loading-progress" className={cn("mx-auto w-full max-w-6xl", className)}>
       <div className="flex min-h-[60vh] flex-col items-center justify-center rounded-2xl border bg-card px-6 py-12 text-center shadow-sm">
         <h1 className="font-heading text-2xl font-bold text-foreground">{title}</h1>
-        <ProgressRing
-          className="mt-6"
-          persen={display}
-          label={label}
-          tahapTeks={tahapProgres(display)}
-        />
+        {ring}
       </div>
     </div>
   )

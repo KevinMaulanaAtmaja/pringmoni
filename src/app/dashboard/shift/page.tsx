@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { CardGridSkeleton, TableBodySkeleton } from "@/components/ui/page-skeleton"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogContent,
@@ -17,6 +18,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   ArrowLeft,
   ArrowRight,
@@ -31,11 +33,14 @@ import {
 import {
   getDaftarKasir,
   getJadwalShift,
+  getPengaturanKasirShift,
   getRiwayatShift,
   hapusJadwalShift,
   simpanJadwalShift,
+  simpanPengaturanKasirShift,
   updateJadwalShift,
 } from "@/app/actions/shift"
+import type { PengaturanKasirShift } from "@/app/actions/shift"
 import { formatJam, jamDariTeks } from "@/lib/jadwal"
 import type { JadwalShift, ShiftRiwayat } from "@/types"
 import { DashboardPage, DashboardPageHeader } from "@/components/ui/dashboard-page"
@@ -187,11 +192,18 @@ export default function ShiftPage() {
   const [editingId, setEditingId] = useState<number | null>(null)
   const [dialogHapus, setDialogHapus] = useState<number | null>(null)
 
-  const [period, setPeriod] = useState<"all" | "today" | "week" | "month">("all")
-  const [filterKasir, setFilterKasir] = useState("all")
-  const [daftarKasir, setDaftarKasir] = useState<string[]>([])
-  const [page, setPage] = useState(1)
-  const perPage = 10
+  const [tab, setTab] = useState<"riwayat" | "kasir" | "jadwal">("riwayat")
+
+const [period, setPeriod] = useState<"all" | "today" | "week" | "month">("all")
+const [filterKasir, setFilterKasir] = useState("all")
+const [daftarKasir, setDaftarKasir] = useState<string[]>([])
+const [page, setPage] = useState(1)
+const perPage = 10
+
+const [pengaturanKasir, setPengaturanKasir] = useState<PengaturanKasirShift[]>([])
+const [draftPengaturan, setDraftPengaturan] = useState<Record<number, { bisaTransaksi: boolean; jadwalShiftIds: number[] }>>({})
+const [simpanPengaturanId, setSimpanPengaturanId] = useState<number | null>(null)
+const [loadingPengaturan, setLoadingPengaturan] = useState(true)
 
   const fetchJadwal = useCallback(async () => {
     setLoadingJadwal(true)
@@ -233,6 +245,28 @@ export default function ShiftPage() {
       if (!("error" in hasil)) setDaftarKasir(hasil.kasir)
     })
   }, [isOwner, fetchJadwal])
+
+  const fetchPengaturan = useCallback(async () => {
+    setLoadingPengaturan(true)
+    try {
+      const hasil = await getPengaturanKasirShift()
+      if (!("error" in hasil)) {
+        setPengaturanKasir(hasil.kasir)
+        const draft: Record<number, { bisaTransaksi: boolean; jadwalShiftIds: number[] }> = {}
+        for (const item of hasil.kasir) {
+          draft[item.id] = { bisaTransaksi: item.bisaTransaksi, jadwalShiftIds: item.jadwalShiftIds.slice() }
+        }
+        setDraftPengaturan(draft)
+      }
+    } finally {
+      setLoadingPengaturan(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!isOwner) return
+    fetchPengaturan()
+  }, [isOwner, fetchPengaturan])
 
   useEffect(() => {
     setPage(1)
@@ -282,6 +316,44 @@ export default function ShiftPage() {
     setDialogJadwal(true)
   }
 
+  function toggleBisaTransaksi(kasirId: number, checked: boolean) {
+    setDraftPengaturan((prev) => {
+      const data = prev[kasirId] ?? { bisaTransaksi: true, jadwalShiftIds: [] }
+      return { ...prev, [kasirId]: { ...data, bisaTransaksi: checked } }
+    })
+  }
+
+  function toggleJadwalKasir(kasirId: number, jadwalShiftId: number, checked: boolean) {
+    setDraftPengaturan((prev) => {
+      const data = prev[kasirId] ?? { bisaTransaksi: true, jadwalShiftIds: [] }
+      const list = new Set(data.jadwalShiftIds)
+      if (checked) list.add(jadwalShiftId)
+      else list.delete(jadwalShiftId)
+      return { ...prev, [kasirId]: { ...data, jadwalShiftIds: Array.from(list).sort((a, b) => a - b) } }
+    })
+  }
+
+  async function simpanPengaturan(kasirId: number) {
+    setSimpanPengaturanId(kasirId)
+    setPesan(null)
+    try {
+      const data = draftPengaturan[kasirId] ?? { bisaTransaksi: true, jadwalShiftIds: [] }
+      const hasil = await simpanPengaturanKasirShift(kasirId, data.bisaTransaksi, data.jadwalShiftIds)
+      if ("error" in hasil) {
+        setPesan({ teks: hasil.error, tone: "error" })
+        return
+      }
+      setPengaturanKasir((prev) =>
+        prev.map((k) => (k.id === kasirId ? { ...k, ...data } : k))
+      )
+      setPesan({ teks: "Pengaturan kasir tersimpan.", tone: "sukses" })
+    } catch {
+      setPesan({ teks: "Gagal menyimpan pengaturan kasir.", tone: "error" })
+    } finally {
+      setSimpanPengaturanId(null)
+    }
+  }
+
   async function simpanForm(e: React.FormEvent) {
     e.preventDefault()
     const jamMulai = jamDariTeks(formData.jamMulai)
@@ -311,6 +383,7 @@ export default function ShiftPage() {
       tutupForm()
       setPesan({ teks: "Jadwal tersimpan.", tone: "sukses" })
       fetchJadwal()
+      fetchPengaturan()
     } catch {
       setPesan({ teks: "Gagal menyimpan jadwal.", tone: "error" })
     } finally {
@@ -331,6 +404,7 @@ export default function ShiftPage() {
       setDialogHapus(null)
       setPesan({ teks: "Jadwal dihapus.", tone: "sukses" })
       fetchJadwal()
+      fetchPengaturan()
     } catch {
       setPesan({ teks: "Gagal menghapus jadwal.", tone: "error" })
     } finally {
@@ -358,7 +432,18 @@ export default function ShiftPage() {
       />
       <PesanBox pesan={pesan} />
 
-      {isOwner && (
+      <Tabs
+        value={tab}
+        onValueChange={(nilai) => setTab(nilai as "riwayat" | "kasir" | "jadwal")}
+      >
+        <TabsList variant="line">
+          <TabsTrigger value="riwayat">Riwayat shift</TabsTrigger>
+          {isOwner && <TabsTrigger value="kasir">Jadwal per kasir</TabsTrigger>}
+          {isOwner && <TabsTrigger value="jadwal">Atur jadwal</TabsTrigger>}
+        </TabsList>
+
+        {isOwner && (
+        <TabsContent value="jadwal" className="mt-4">
         <section className="space-y-4" aria-labelledby="judul-jadwal">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -435,8 +520,89 @@ export default function ShiftPage() {
             </Table>
           </div>
         </section>
-      )}
+        </TabsContent>
+        )}
 
+        {isOwner && (
+        <TabsContent value="kasir" className="mt-4">
+        <section className="space-y-4" aria-labelledby="judul-kasir">
+          <div>
+            <h2 id="judul-kasir" className="text-lg font-semibold text-foreground">Jadwal per kasir</h2>
+            <p className="text-sm text-muted-foreground">
+              Atur mode transaksi dan slot shift tiap kasir. Kasir mode lihat saja tidak bisa membuka shift atau bertransaksi. Jika tidak ada slot dipilih, kasir bisa akses semua slot.
+            </p>
+          </div>
+
+          {loadingPengaturan || loadingJadwal ? (
+            <CardGridSkeleton title={false} cards={2} cardHeight="h-44" gridClassName="grid gap-3 md:grid-cols-2" />
+          ) : pengaturanKasir.length === 0 ? (
+            <div className="rounded-2xl bg-card py-10 text-center ring-1 ring-foreground/10">
+              <p className="text-sm text-muted-foreground">Belum ada kasir aktif.</p>
+            </div>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2">
+              {pengaturanKasir.map((kasir) => {
+                const data = draftPengaturan[kasir.id] ?? {
+                  bisaTransaksi: kasir.bisaTransaksi,
+                  jadwalShiftIds: kasir.jadwalShiftIds,
+                }
+                const tersimpan = `${kasir.bisaTransaksi}|${kasir.jadwalShiftIds.slice().sort((a, b) => a - b).join(",")}`
+                const draft = `${data.bisaTransaksi}|${data.jadwalShiftIds.slice().sort((a, b) => a - b).join(",")}`
+                const berubah = tersimpan !== draft
+                return (
+                  <div key={kasir.id} className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="font-medium">{kasir.username}</p>
+                        <p className="text-xs text-muted-foreground">{kasir.bisaTransaksi ? "Transaksional" : "Cuma lihat"}</p>
+                      </div>
+                      <Badge variant={data.bisaTransaksi ? "default" : "secondary"}>
+                        {data.bisaTransaksi ? "Bisa transaksi" : "Cuma lihat"}
+                      </Badge>
+                    </div>
+                    <div className="mt-3 space-y-2">
+                      <label className="flex items-center gap-2 text-sm">
+                        <Checkbox
+                          checked={data.bisaTransaksi}
+                          onCheckedChange={(checked) => toggleBisaTransaksi(kasir.id, checked === true)}
+                          aria-label={`Aktifkan transaksi untuk ${kasir.username}`}
+                        />
+                        <span>Bisa buka shift &amp; transaksi</span>
+                      </label>
+                      {jadwalList.length > 0 && (
+                        <div className="border-t border-foreground/10 pt-2">
+                          <p className="mb-2 text-xs font-medium text-muted-foreground">Slot shift yang diizinkan</p>
+                          <div className="space-y-2">
+                            {jadwalList.map((j) => (
+                              <label key={j.id} className="flex items-center gap-2 text-sm">
+                                <Checkbox
+                                  checked={data.jadwalShiftIds.includes(j.id)}
+                                  onCheckedChange={(checked) => toggleJadwalKasir(kasir.id, j.id, checked === true)}
+                                  aria-label={`Izinkan ${kasir.username} pada ${j.nama}`}
+                                />
+                                <span>{j.nama}</span>
+                                <span className="text-xs text-muted-foreground">{formatJam(j.jamMulai)}–{formatJam(j.jamSelesai)}</span>
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    <div className="mt-4 flex justify-end">
+                      <Button size="sm" onClick={() => simpanPengaturan(kasir.id)} disabled={!berubah || simpanPengaturanId === kasir.id}>
+                        <Save aria-hidden="true" /> Simpan pengaturan
+                      </Button>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </section>
+        </TabsContent>
+        )}
+
+        <TabsContent value="riwayat" className="mt-4">
       <section className="min-w-0 space-y-4" aria-labelledby="judul-riwayat">
         <div>
           <h2 id="judul-riwayat" className="text-lg font-semibold text-foreground">
@@ -529,6 +695,8 @@ export default function ShiftPage() {
           </div>
         )}
       </section>
+        </TabsContent>
+      </Tabs>
 
       <Dialog
         open={dialogJadwal}

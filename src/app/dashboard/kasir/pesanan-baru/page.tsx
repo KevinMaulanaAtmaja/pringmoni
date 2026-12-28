@@ -195,7 +195,7 @@ export default function PesananBaruPage() {
 
   if (loading) {
     return (
-      <div className="h-[calc(100vh-4rem)] flex flex-col">
+      <DashboardPage className="h-[calc(100vh-4rem)] max-w-none space-y-0">
         <div className="mb-4 shrink-0">
           <DashboardPageHeader title="Buat Pesanan Baru" description="Buat pesanan manual untuk pelanggan." />
         </div>
@@ -225,12 +225,12 @@ export default function PesananBaruPage() {
             </div>
           </div>
         </div>
-      </div>
+      </DashboardPage>
     )
   }
 
   return (
-    <div className="h-[calc(100vh-4rem)] flex flex-col">
+    <DashboardPage className="h-[calc(100vh-4rem)] max-w-none space-y-0">
       <div className="mb-4 shrink-0">
         <DashboardPageHeader title="Buat Pesanan Baru" description="Buat pesanan manual untuk pelanggan." />
       </div>
@@ -488,6 +488,6 @@ export default function PesananBaruPage() {
           </div>
         </div>
       </div>
-    </div>
+    </DashboardPage>
   )
 }
