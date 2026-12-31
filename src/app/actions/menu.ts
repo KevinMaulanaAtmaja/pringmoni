@@ -6,6 +6,7 @@ import { Prisma } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/auth';
 import { cachedJSON, bumpVersi } from '@/lib/cache';
+import { buatHasilHalaman, opsiHalaman, type HasilHalaman, type OpsiHalaman } from '@/lib/paginasi';
 import { deleteAllMenuFotos } from './menu-foto';
 import { createLog } from '@/lib/log';
 import { generateDeskripsiMenuGemini } from '@/lib/gemini';
@@ -62,51 +63,85 @@ export type CreateMenuInput = {
 
 export type UpdateMenuInput = Partial<CreateMenuInput> & { id: number };
 
-export async function getMenus(): Promise<MenuWithKategori[]> {
+export async function getMenus(): Promise<MenuWithKategori[]>
+export async function getMenus(halaman: OpsiHalaman): Promise<HasilHalaman<MenuWithKategori>>
+export async function getMenus(halaman?: OpsiHalaman): Promise<MenuWithKategori[] | HasilHalaman<MenuWithKategori>> {
   const session = await auth()
   if (!session?.user) {
     throw new Error("Unauthorized")
   }
   const bisaLihatFlag = session.user.role === 'owner'
+  const p = opsiHalaman(halaman)
+  const f = halaman?.filter
+  const where: Prisma.MenuWhereInput = {
+    deletedAt: null,
+    ...(f?.search
+      ? {
+          OR: [
+            { namaMenu: { contains: f.search, mode: 'insensitive' } },
+            { deskripsi: { contains: f.search, mode: 'insensitive' } },
+          ],
+        }
+      : {}),
+    ...(f?.kategoriId && f.kategoriId !== 'all' && !Number.isNaN(Number(f.kategoriId))
+      ? { kategoriId: Number(f.kategoriId) }
+      : {}),
+    ...(f?.lokasi && f.lokasi !== 'all' ? { kategori: { lokasi: f.lokasi as LokasiMenu } } : {}),
+    ...(f?.status && f.status !== 'all' ? { statusMenu: f.status as StatusMenu } : {}),
+  }
   return cachedJSON(
-    { domain: 'menu', key: `dashboard-list:${bisaLihatFlag ? 'owner' : 'staff'}`, ttl: 60 },
-    () => ambilMenus(bisaLihatFlag)
+    {
+      domain: 'menu',
+      key: halaman
+        ? `dashboard-list:${bisaLihatFlag ? 'owner' : 'staff'}:p${p.halaman}:${p.ukuran}:${JSON.stringify(f ?? {})}`
+        : `dashboard-list:${bisaLihatFlag ? 'owner' : 'staff'}`,
+      ttl: 60,
+    },
+    () => ambilMenus(bisaLihatFlag, halaman ? p : undefined, where)
   )
 }
 
-async function ambilMenus(bisaLihatFlag: boolean): Promise<MenuWithKategori[]> {
-  const menus = await prisma.menu.findMany({
-    where: { deletedAt: null },
-    select: {
-      id: true,
-      namaMenu: true,
-      deskripsi: true,
-      harga: true,
-      kategoriId: true,
-      statusMenu: true,
-      stokManual: true,
-      createdAt: true,
-      updatedAt: true,
-      deletedAt: true,
-      kategori: true,
-      detailMenu: true,
-      menuTags: {
-        select: {
-          tag: { select: { id: true, namaTag: true, slug: true, jenis: true } },
+async function ambilMenus(
+  bisaLihatFlag: boolean,
+  p?: ReturnType<typeof opsiHalaman>,
+  where: Prisma.MenuWhereInput = { deletedAt: null }
+): Promise<MenuWithKategori[] | HasilHalaman<MenuWithKategori>> {
+  const [menus, total] = await Promise.all([
+    prisma.menu.findMany({
+      where,
+      select: {
+        id: true,
+        namaMenu: true,
+        deskripsi: true,
+        harga: true,
+        kategoriId: true,
+        statusMenu: true,
+        stokManual: true,
+        createdAt: true,
+        updatedAt: true,
+        deletedAt: true,
+        kategori: true,
+        detailMenu: true,
+        menuTags: {
+          select: {
+            tag: { select: { id: true, namaTag: true, slug: true, jenis: true } },
+          },
+        },
+        menuFoto: {
+          select: {
+            id: true,
+            fotoUrl: true,
+            urutan: true,
+          },
+          orderBy: { urutan: 'asc' },
         },
       },
-      menuFoto: {
-        select: {
-          id: true,
-          fotoUrl: true,
-          urutan: true,
-        },
-        orderBy: { urutan: 'asc' },
-      },
-    },
-    orderBy: { createdAt: 'desc' },
-  });
-  return menus.map((m) => {
+      orderBy: { createdAt: 'desc' },
+      ...(p ? { skip: p.skip, take: p.take } : {}),
+    }),
+    p ? prisma.menu.count({ where }) : Promise.resolve(0),
+  ]);
+  const data = menus.map((m) => {
     const kategori: KategoriMenuCache = { ...m.kategori }
     if (!bisaLihatFlag) delete kategori.cetakCopyMinuman
     return {
@@ -124,6 +159,7 @@ async function ambilMenus(bisaLihatFlag: boolean): Promise<MenuWithKategori[]> {
       bahanPembatas: [],
     };
   });
+  return p ? buatHasilHalaman(data, total, p.halaman, p.ukuran) : data;
 }
 
 export async function getKategoriMenus(): Promise<KategoriMenuCache[]> {
@@ -646,4 +682,103 @@ export async function setAllStokMenuHarian(jumlah: number) {
 
 export async function setStokMenuHarianByKategori(kategoriId: number, jumlah: number) {
   return applyStokHarian(jumlah, kategoriId)
+}
+
+export async function beriTagOtomatisMenuTanpaTag() {
+  await requireOwner()
+  const session = await auth()
+
+  const [menuTanpaTag, tagAktif] = await Promise.all([
+    prisma.menu.findMany({
+      where: { deletedAt: null, menuTags: { none: {} } },
+      select: {
+        id: true,
+        namaMenu: true,
+        deskripsi: true,
+        detailMenu: true,
+        kategori: { select: { namaKategori: true } },
+      },
+    }),
+    prisma.tagMenu.findMany({
+      where: { aktif: true, deletedAt: null },
+      select: { id: true, namaTag: true, slug: true },
+    }),
+  ])
+
+  if (menuTanpaTag.length === 0) {
+    return { success: true, diperbarui: 0, tagBaru: 0 }
+  }
+
+  const slugKeId = new Map(tagAktif.map((t) => [t.slug, t.id]))
+  const slugFallback = new Map<number, { slug: string; namaTag: string }>()
+  let idSementara = -1
+  const pasangan: { menuId: number; tagId: number }[] = []
+
+  for (const menu of menuTanpaTag) {
+    const teks = `${menu.namaMenu} ${menu.deskripsi ?? ''} ${menu.detailMenu ?? ''} ${menu.kategori.namaKategori}`.toLowerCase()
+    const cocok = tagAktif.filter((tag) => {
+      const kata = tag.namaTag.toLowerCase().trim()
+      return kata.length >= 2 && teks.includes(kata)
+    })
+    const ids = new Set(cocok.map((tag) => tag.id))
+
+    if (ids.size === 0) {
+      const namaKategori = menu.kategori.namaKategori.trim()
+      const slug = slugTag(namaKategori)
+      if (slug && namaKategori.length <= 40) {
+        let id = slugKeId.get(slug)
+        if (id === undefined) {
+          id = idSementara--
+          slugKeId.set(slug, id)
+          slugFallback.set(id, { slug, namaTag: namaKategori })
+        }
+        ids.add(id)
+      }
+    }
+
+    for (const tagId of ids) {
+      pasangan.push({ menuId: menu.id, tagId })
+    }
+  }
+
+  await prisma.$transaction(async (tx) => {
+    const idAsli = new Map<number, number>()
+    for (const [sementara, calon] of slugFallback) {
+      const ada = await tx.tagMenu.findFirst({
+        where: { OR: [{ slug: calon.slug }, { namaTag: calon.namaTag }] },
+      })
+      if (ada) {
+        idAsli.set(sementara, ada.id)
+        if (!ada.aktif || ada.deletedAt) {
+          await tx.tagMenu.update({
+            where: { id: ada.id },
+            data: { aktif: true, deletedAt: null },
+          })
+        }
+      } else {
+        const dibuat = await tx.tagMenu.create({
+          data: { namaTag: calon.namaTag, slug: calon.slug, jenis: 'lainnya' },
+        })
+        idAsli.set(sementara, dibuat.id)
+      }
+    }
+    const data = pasangan
+      .map((p) => ({
+        menuId: p.menuId,
+        tagId: p.tagId < 0 ? (idAsli.get(p.tagId) ?? p.tagId) : p.tagId,
+      }))
+      .filter((p) => p.tagId > 0)
+    if (data.length > 0) {
+      await tx.menuTag.createMany({ data, skipDuplicates: true })
+    }
+  })
+
+  await createLog(
+    'UPDATE_ORDER_STATUS',
+    `Beri tag otomatis ke ${menuTanpaTag.length} menu tanpa tag`,
+    session?.user?.id ? parseInt(session.user.id) : undefined,
+  )
+  revalidatePath('/dashboard/menu')
+  await bumpVersi('menu', 'tag')
+  return { success: true, diperbarui: menuTanpaTag.length, tagBaru: slugFallback.size }
 }

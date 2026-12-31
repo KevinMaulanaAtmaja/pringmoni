@@ -3,6 +3,7 @@
 import prisma from "@/lib/prisma"
 import { revalidatePath } from "next/cache"
 import { cachedJSON, bumpVersi } from "@/lib/cache"
+import { opsiHalaman, type OpsiHalaman } from "@/lib/paginasi"
 import { auth } from "@/lib/auth"
 import { createLog } from "@/lib/log"
 import { getQrisStaticUrl } from "@/lib/qris-static"
@@ -151,7 +152,10 @@ async function ambilPaidOrdersForNotification() {
   }))
 }
 
-export async function getPesananRiwayatKasir(filter?: { period?: 'today' | 'week' | 'month' | 'all' }) {
+export async function getPesananRiwayatKasir(filter?: {
+  period?: 'today' | 'week' | 'month' | 'all'
+  halaman?: OpsiHalaman
+}) {
   const session = await auth()
   if (!session?.user || (session.user.role !== 'owner' && session.user.role !== 'cashier')) {
     return { error: "Unauthorized" }
@@ -162,8 +166,9 @@ export async function getPesananRiwayatKasir(filter?: { period?: 'today' | 'week
     deletedAt: null,
   }
 
+  const f = filter?.halaman?.filter
   // Date filter
-  const period = filter?.period || 'all'
+  const period = f?.period ?? filter?.period ?? 'all'
   if (period !== 'all') {
     const now = new Date()
     let startDate: Date
@@ -182,18 +187,33 @@ export async function getPesananRiwayatKasir(filter?: { period?: 'today' | 'week
     whereClause.createdAt = { gte: startDate }
   }
 
+  if (f?.search) {
+    const kata = f.search.replace(/^#/, '')
+    const angka = Number(kata)
+    whereClause.OR = [
+      ...(Number.isInteger(angka) ? [{ id: angka }] : []),
+      { meja: { nomorMeja: { contains: kata, mode: 'insensitive' as const } } },
+    ]
+  }
+
+  const p = opsiHalaman(filter?.halaman)
   return cachedJSON(
     {
       domain: 'pesanan',
-      key: `kasir:riwayat:${filter?.period ?? 'all'}`,
+      key: filter?.halaman
+        ? `kasir:riwayat:${period}:${f?.search ?? '-'}:p${p.halaman}:${p.ukuran}`
+        : `kasir:riwayat:${period}`,
       ttl: 10,
     },
-    () => ambilPesananRiwayatKasir(whereClause)
+    () => ambilPesananRiwayatKasir(whereClause, filter?.halaman ? p : undefined)
   )
 }
 
-async function ambilPesananRiwayatKasir(whereClause: Prisma.PesananWhereInput) {
-  const [pesanan, kasirUsers] = await Promise.all([
+async function ambilPesananRiwayatKasir(
+  whereClause: Prisma.PesananWhereInput,
+  p?: ReturnType<typeof opsiHalaman>
+) {
+  const [pesanan, kasirUsers, total] = await Promise.all([
     prisma.pesanan.findMany({
       where: whereClause,
       include: {
@@ -207,13 +227,15 @@ async function ambilPesananRiwayatKasir(whereClause: Prisma.PesananWhereInput) {
         },
       },
       orderBy: { createdAt: 'desc' },
-      take: 300,
+      skip: p?.skip,
+      take: p ? p.take : 300,
     }),
     prisma.users.findMany({
       where: { role: 'cashier', status: true },
       select: { username: true },
       orderBy: { username: 'asc' },
     }),
+    p ? prisma.pesanan.count({ where: whereClause }) : Promise.resolve(0),
   ])
 
   return {
@@ -247,6 +269,7 @@ async function ambilPesananRiwayatKasir(whereClause: Prisma.PesananWhereInput) {
       })),
     })),
     daftarKasir: kasirUsers.map(u => u.username),
+    ...(p ? { total, punyaLebih: p.halaman * p.ukuran < total } : {}),
   }
 }
 

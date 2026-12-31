@@ -21,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Plus, Pencil, Trash2, Ticket, Search, ToggleLeft, ToggleRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Pencil, Trash2, Ticket, Search, ToggleLeft, ToggleRight } from 'lucide-react';
 import { TableSkeleton } from '@/components/ui/page-skeleton';
 
 import {
@@ -71,6 +71,7 @@ export function VoucherManagement({ tabs }: { tabs?: ReactNode } = {}) {
   const [isOpen, setIsOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState<FormState>(formKosong);
+  const [langkah, setLangkah] = useState(1);
 
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -112,6 +113,7 @@ export function VoucherManagement({ tabs }: { tabs?: ReactNode } = {}) {
     setEditingId(null);
     setForm(formKosong);
     setError(null);
+    setLangkah(1);
     setIsOpen(true);
   };
 
@@ -128,6 +130,7 @@ export function VoucherManagement({ tabs }: { tabs?: ReactNode } = {}) {
       kategoriIds: voucher.kategoriIds,
     });
     setError(null);
+    setLangkah(1);
     setIsOpen(true);
   };
 
@@ -224,27 +227,19 @@ export function VoucherManagement({ tabs }: { tabs?: ReactNode } = {}) {
     <div className="space-y-5">
       {/* Header */}
       <div className="space-y-2">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="font-heading text-2xl font-bold flex items-center gap-2">
-              <span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <Ticket className="size-5" />
-              </span>
-              Kelola Voucher
-            </h2>
-            <p className="text-sm text-muted-foreground mt-1">
-              Buat kode voucher, atur diskon &amp; minimal belanja, dan aktifkan untuk pelanggan.
-            </p>
-          </div>
-          <Button onClick={bukaTambah} className="rounded-full">
-            <Plus className="size-4 mr-1.5" />
-            Tambah Voucher
-          </Button>
-        </div>
+        <h2 className="font-heading text-2xl font-bold flex items-center gap-2">
+          <span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <Ticket className="size-5" />
+          </span>
+          Kelola Voucher
+        </h2>
+        <p className="text-sm text-muted-foreground mt-1">
+          Buat kode voucher, atur diskon &amp; minimal belanja, dan aktifkan untuk pelanggan.
+        </p>
         {tabs}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
           <Input
@@ -260,6 +255,10 @@ export function VoucherManagement({ tabs }: { tabs?: ReactNode } = {}) {
           <span className="font-medium text-muted-foreground">{jumlahNonaktif} nonaktif</span>
           {' · '}Total penggunaan: <span className="font-medium text-foreground">{totalDipakai}x</span>
         </p>
+        <Button onClick={bukaTambah} className="ml-auto h-9 rounded-full">
+          <Plus className="size-4 mr-1.5" />
+          Tambah Voucher
+        </Button>
       </div>
 
       {error && (
@@ -397,152 +396,195 @@ export function VoucherManagement({ tabs }: { tabs?: ReactNode } = {}) {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>{editingId === null ? 'Tambah Voucher' : 'Edit Voucher'}</DialogTitle>
-            <DialogDescription>
-              Kode voucher dipakai customer saat checkout. Diskon dihitung dari persentase.
-            </DialogDescription>
+            <div className="flex items-center gap-1.5 pt-1">
+              {['Info & Kode', 'Diskon & Cakupan'].map((label, index) => {
+                const nomor = index + 1;
+                return (
+                  <div key={label} className="flex flex-1 items-center gap-1.5">
+                    <span
+                      className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
+                        langkah === nomor
+                          ? 'bg-primary text-primary-foreground'
+                          : langkah > nomor
+                            ? 'bg-primary/15 text-primary'
+                            : 'bg-muted text-muted-foreground'
+                      }`}
+                    >
+                      {langkah > nomor ? '✓' : nomor}
+                    </span>
+                    <span className={`truncate text-[10px] ${langkah === nomor ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
+                      {label}
+                    </span>
+                    {nomor < 2 && <span className="h-px flex-1 bg-border" />}
+                  </div>
+                );
+              })}
+            </div>
           </DialogHeader>
 
-          <form onSubmit={handleSubmit} className="space-y-3">
-            <div className="space-y-1">
-              <Label htmlFor="kode">Kode Voucher</Label>
-              <Input
-                id="kode"
-                value={form.kode}
-                onChange={(e) => setForm({ ...form, kode: e.target.value.toUpperCase() })}
-                placeholder="PRINGMONI10"
-                className="uppercase"
-                maxLength={30}
-              />
-            </div>
-
-            <div className="space-y-1">
-              <Label htmlFor="namaVoucher">Nama Voucher</Label>
-              <Input
-                id="namaVoucher"
-                value={form.namaVoucher}
-                onChange={(e) => setForm({ ...form, namaVoucher: e.target.value })}
-                placeholder="Diskon 10% Semua Menu"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <Label htmlFor="deskripsi">Deskripsi (opsional)</Label>
-              <Input
-                id="deskripsi"
-                value={form.deskripsi}
-                onChange={(e) => setForm({ ...form, deskripsi: e.target.value })}
-                placeholder="Berlaku untuk seluruh menu"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label htmlFor="diskonPersen">Diskon (%)</Label>
-                <Input
-                  id="diskonPersen"
-                  type="number"
-                  min={1}
-                  max={100}
-                  value={form.diskonPersen}
-                  onChange={(e) => setForm({ ...form, diskonPersen: e.target.value })}
-                  placeholder="10"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <Label htmlFor="minimalBelanja">Min. Belanja (Rp)</Label>
-                <Input
-                  id="minimalBelanja"
-                  type="number"
-                  min={0}
-                  value={form.minimalBelanja}
-                  onChange={(e) => setForm({ ...form, minimalBelanja: e.target.value })}
-                  placeholder="0"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label>Cakupan Diskon</Label>
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  variant={form.semuaKategori ? 'default' : 'outline'}
-                  size="sm"
-                  className="flex-1"
-                  onClick={() => setForm({ ...form, semuaKategori: true, kategoriIds: [] })}
-                >
-                  Semua kategori
-                </Button>
-                <Button
-                  type="button"
-                  variant={!form.semuaKategori ? 'default' : 'outline'}
-                  size="sm"
-                  className="flex-1"
-                  onClick={() => setForm({ ...form, semuaKategori: false })}
-                >
-                  Kategori tertentu
-                </Button>
-              </div>
-              {!form.semuaKategori && (
-                <div className="max-h-28 overflow-y-auto rounded-lg border p-2 grid grid-cols-2 gap-1.5">
-                  {kategoris.length === 0 && (
-                    <p className="col-span-2 text-xs text-muted-foreground">Belum ada kategori menu.</p>
-                  )}
-                  {kategoris.map((kategori) => {
-                    const aktif = form.kategoriIds.includes(kategori.id);
-                    return (
-                      <button
-                        key={kategori.id}
-                        type="button"
-                        onClick={() =>
-                          setForm({
-                            ...form,
-                            kategoriIds: aktif
-                              ? form.kategoriIds.filter((id) => id !== kategori.id)
-                              : [...form.kategoriIds, kategori.id],
-                          })
-                        }
-                        className={`rounded-md border px-2 py-1 text-left text-xs transition-colors ${
-                          aktif
-                            ? 'border-primary bg-primary/10 text-primary'
-                            : 'border-border hover:bg-muted'
-                        }`}
-                      >
-                        {kategori.namaKategori}
-                      </button>
-                    );
-                  })}
+          <form
+            onSubmit={handleSubmit}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return;
+              const target = e.target as HTMLElement;
+              if (target.tagName === 'TEXTAREA' || target.tagName === 'BUTTON') return;
+              e.preventDefault();
+              if (langkah < 2 && form.kode.trim() && form.namaVoucher.trim()) setLangkah(2);
+            }}
+            className="space-y-3"
+          >
+            {langkah === 1 && (
+              <>
+                <div className="space-y-1">
+                  <Label htmlFor="kode">Kode Voucher</Label>
+                  <Input
+                    id="kode"
+                    value={form.kode}
+                    onChange={(e) => setForm({ ...form, kode: e.target.value.toUpperCase() })}
+                    placeholder="PRINGMONI10"
+                    className="uppercase"
+                    maxLength={30}
+                    autoFocus
+                  />
+                  <p className="text-[11px] text-muted-foreground">
+                    Kode voucher dipakai customer saat checkout.
+                  </p>
                 </div>
-              )}
-              <p className="text-[11px] text-muted-foreground">
-                Diskon hanya dihitung dari item pada kategori terpilih. Item kategori lain tetap harga penuh.
-              </p>
-            </div>
 
-            <div className="space-y-1">
-              <Label htmlFor="statusVoucher">Status</Label>
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  variant={form.statusVoucher === 'aktif' ? 'default' : 'outline'}
-                  size="sm"
-                  className="flex-1"
-                  onClick={() => setForm({ ...form, statusVoucher: 'aktif' })}
-                >
-                  Aktif
-                </Button>
-                <Button
-                  type="button"
-                  variant={form.statusVoucher === 'nonaktif' ? 'default' : 'outline'}
-                  size="sm"
-                  className="flex-1"
-                  onClick={() => setForm({ ...form, statusVoucher: 'nonaktif' })}
-                >
-                  Nonaktif
-                </Button>
-              </div>
-            </div>
+                <div className="space-y-1">
+                  <Label htmlFor="namaVoucher">Nama Voucher</Label>
+                  <Input
+                    id="namaVoucher"
+                    value={form.namaVoucher}
+                    onChange={(e) => setForm({ ...form, namaVoucher: e.target.value })}
+                    placeholder="Diskon 10% Semua Menu"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <Label htmlFor="deskripsi">Deskripsi (opsional)</Label>
+                  <Input
+                    id="deskripsi"
+                    value={form.deskripsi}
+                    onChange={(e) => setForm({ ...form, deskripsi: e.target.value })}
+                    placeholder="Berlaku untuk seluruh menu"
+                  />
+                </div>
+              </>
+            )}
+
+            {langkah === 2 && (
+              <>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label htmlFor="diskonPersen">Diskon (%)</Label>
+                    <Input
+                      id="diskonPersen"
+                      type="number"
+                      min={1}
+                      max={100}
+                      value={form.diskonPersen}
+                      onChange={(e) => setForm({ ...form, diskonPersen: e.target.value })}
+                      placeholder="10"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label htmlFor="minimalBelanja">Min. Belanja (Rp)</Label>
+                    <Input
+                      id="minimalBelanja"
+                      type="number"
+                      min={0}
+                      value={form.minimalBelanja}
+                      onChange={(e) => setForm({ ...form, minimalBelanja: e.target.value })}
+                      placeholder="0"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Cakupan Diskon</Label>
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      variant={form.semuaKategori ? 'default' : 'outline'}
+                      size="sm"
+                      className="flex-1"
+                      onClick={() => setForm({ ...form, semuaKategori: true, kategoriIds: [] })}
+                    >
+                      Semua kategori
+                    </Button>
+                    <Button
+                      type="button"
+                      variant={!form.semuaKategori ? 'default' : 'outline'}
+                      size="sm"
+                      className="flex-1"
+                      onClick={() => setForm({ ...form, semuaKategori: false })}
+                    >
+                      Kategori tertentu
+                    </Button>
+                  </div>
+                  {!form.semuaKategori && (
+                    <div className="max-h-28 overflow-y-auto rounded-lg border p-2 grid grid-cols-2 gap-1.5">
+                      {kategoris.length === 0 && (
+                        <p className="col-span-2 text-xs text-muted-foreground">Belum ada kategori menu.</p>
+                      )}
+                      {kategoris.map((kategori) => {
+                        const aktif = form.kategoriIds.includes(kategori.id);
+                        return (
+                          <button
+                            key={kategori.id}
+                            type="button"
+                            onClick={() =>
+                              setForm({
+                                ...form,
+                                kategoriIds: aktif
+                                  ? form.kategoriIds.filter((id) => id !== kategori.id)
+                                  : [...form.kategoriIds, kategori.id],
+                              })
+                            }
+                            className={`rounded-md border px-2 py-1 text-left text-xs transition-colors ${
+                              aktif
+                                ? 'border-primary bg-primary/10 text-primary'
+                                : 'border-border hover:bg-muted'
+                            }`}
+                          >
+                            {kategori.namaKategori}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                  <p className="text-[11px] text-muted-foreground">
+                    Diskon hanya dihitung dari item pada kategori terpilih. Item kategori lain tetap harga penuh.
+                  </p>
+                </div>
+
+                <div className="space-y-1">
+                  <Label htmlFor="statusVoucher">Status</Label>
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      variant={form.statusVoucher === 'aktif' ? 'default' : 'outline'}
+                      size="sm"
+                      className="flex-1"
+                      onClick={() => setForm({ ...form, statusVoucher: 'aktif' })}
+                    >
+                      Aktif
+                    </Button>
+                    <Button
+                      type="button"
+                      variant={form.statusVoucher === 'nonaktif' ? 'default' : 'outline'}
+                      size="sm"
+                      className="flex-1"
+                      onClick={() => setForm({ ...form, statusVoucher: 'nonaktif' })}
+                    >
+                      Nonaktif
+                    </Button>
+                  </div>
+                </div>
+              </>
+            )}
 
             {error && <p className="text-sm text-destructive">{error}</p>}
 
@@ -550,14 +592,37 @@ export function VoucherManagement({ tabs }: { tabs?: ReactNode } = {}) {
               <Button
                 type="button"
                 variant="outline"
+                className="mr-auto"
                 onClick={() => setIsOpen(false)}
                 disabled={submitting}
               >
                 Batal
               </Button>
-              <Button type="submit" disabled={submitting}>
-                {submitting ? 'Menyimpan...' : 'Simpan'}
-              </Button>
+              {langkah > 1 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setLangkah((prev) => prev - 1)}
+                  disabled={submitting}
+                >
+                  <ChevronLeft className="mr-1 size-3.5" />
+                  Sebelumnya
+                </Button>
+              )}
+              {langkah < 2 ? (
+                <Button
+                  type="button"
+                  disabled={!form.kode.trim() || !form.namaVoucher.trim()}
+                  onClick={() => setLangkah(2)}
+                >
+                  Lanjut
+                  <ChevronRight className="ml-1 size-3.5" />
+                </Button>
+              ) : (
+                <Button type="submit" disabled={submitting}>
+                  {submitting ? 'Menyimpan...' : 'Simpan'}
+                </Button>
+              )}
             </DialogFooter>
           </form>
         </DialogContent>

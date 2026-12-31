@@ -62,7 +62,6 @@ import {
   deleteMenu,
   MenuWithKategori,
   TagMenuInfo,
-  createTagMenu,
   createKategori,
   updateKategori,
   deleteKategori,
@@ -71,6 +70,8 @@ import {
   setStokMenuHarianByKategori,
   generateDeskripsiMenu,
 } from '@/app/actions/menu';
+import { useHalaman } from '@/hooks/use-halaman';
+import { NavigasiHalaman } from '@/components/ui/navigasi-halaman';
 
 type ActionResult = { success: boolean } | { error: string };
 
@@ -139,12 +140,25 @@ function KategoriLabel({ nama, icon }: { nama: string; icon?: string | null }) {
   );
 }
 
-const ITEMS_PER_PAGE = 5;
+
 
 export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
   const { data: session } = useSession();
   const bisaKelolaTag = session?.user?.role === 'owner';
-  const [menus, setMenus] = useState<MenuWithKategori[]>([]);
+  const [search, setSearch] = useState('');
+  const [filterKategori, setFilterKategori] = useState<string>('all');
+  const [filterLokasi, setFilterLokasi] = useState<string>('all');
+  const [filterStatus, setFilterStatus] = useState<string>('all');
+  const { items: menus, loading, halaman, totalHalaman, keHalaman, muatUlang } =
+    useHalaman<MenuWithKategori>(
+      (opsi) => getMenus(opsi),
+      {
+        search,
+        kategoriId: filterKategori,
+        lokasi: filterLokasi,
+        status: filterStatus,
+      }
+    );
   const [kategoris, setKategoris] = useState<KategoriMenu[]>([]);
   const [tagMenuList, setTagMenuList] = useState<TagMenuInfo[]>([]);
 
@@ -155,8 +169,6 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
   const [editingId, setEditingId] = useState<number | null>(null);
 
 
-
-  const [loading, setLoading] = useState(true);
 
   const [form, setForm] = useState({
     namaMenu: '',
@@ -197,23 +209,8 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
   const [deleteKategoriName, setDeleteKategoriName] = useState('');
   const [isDeleteKategoriOpen, setIsDeleteKategoriOpen] = useState(false);
 
-  // Tag cepat (OWNER), seperti Tambah Kategori
-  const [isTagCepatOpen, setIsTagCepatOpen] = useState(false);
-  const [tagCepatForm, setTagCepatForm] = useState<{
-    namaTag: string;
-    jenis: JenisTagCepat;
-  }>({ namaTag: '', jenis: 'lainnya' });
-  const [tagCepatError, setTagCepatError] = useState<string | null>(null);
-  const [savingTagCepat, setSavingTagCepat] = useState(false);
   const [tagPickerOpen, setTagPickerOpen] = useState(false);
   const [cariTag, setCariTag] = useState('');
-
-  // Filter states
-  const [search, setSearch] = useState('');
-  const [filterKategori, setFilterKategori] = useState<string>('all');
-  const [filterLokasi, setFilterLokasi] = useState<string>('all');
-  const [filterStatus, setFilterStatus] = useState<string>('all');
-  const [currentPage, setCurrentPage] = useState(1);
 
   // Price formatting
   const [priceValue, setPriceValue] = useState<number | ''>('');
@@ -321,31 +318,20 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
     loadData();
   }, []);
 
-  // Reset page when filters change
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [search, filterKategori, filterLokasi, filterStatus]);
-
   async function loadData() {
-    setLoading(true);
-
+    await muatUlang();
     try {
-      const [menusData, kategorisData, tagsData] =
+      const [kategorisData, tagsData] =
         await Promise.all([
-          getMenus(),
           getKategoriMenus(),
           getTagMenus(),
         ]);
 
-      setMenus(menusData);
       setKategoris(kategorisData);
       setTagMenuList(tagsData);
     } catch {
-      setMenus([]);
       setKategoris([]);
       setTagMenuList([]);
-    } finally {
-      setLoading(false);
     }
   }
 
@@ -750,24 +736,6 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
     }
   }
 
-  async function handleTagCepatSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setSavingTagCepat(true);
-    setTagCepatError(null);
-    try {
-      const hasil = await createTagMenu(tagCepatForm);
-      if (hasil && 'error' in hasil && typeof hasil.error === 'string') {
-        setTagCepatError(hasil.error);
-        return;
-      }
-      setTagCepatForm({ namaTag: '', jenis: 'lainnya' });
-      setIsTagCepatOpen(false);
-      await loadData();
-    } finally {
-      setSavingTagCepat(false);
-    }
-  }
-
   function handleDeleteKategori(
     id: number,
     name: string
@@ -806,68 +774,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
     }).format(harga);
   }
 
-  // Filter logic
-  const filteredMenus = useMemo(() => {
-    let result = menus;
-
-    if (search) {
-      const s = search.toLowerCase();
-
-      result = result.filter(
-        (m) =>
-          m.namaMenu
-            .toLowerCase()
-            .includes(s) ||
-          (m.deskripsi &&
-            m.deskripsi
-              .toLowerCase()
-              .includes(s))
-      );
-    }
-
-    if (filterKategori !== 'all') {
-      result = result.filter(
-        (m) =>
-          m.kategoriId ===
-          parseInt(filterKategori)
-      );
-    }
-
-    if (filterLokasi !== 'all') {
-      result = result.filter(
-        (m) => m.kategori?.lokasi === filterLokasi
-      );
-    }
-
-    if (filterStatus !== 'all') {
-      result = result.filter(
-        (m) =>
-          m.statusMenu === filterStatus
-      );
-    }
-
-    return result;
-  }, [
-    menus,
-    search,
-    filterKategori,
-    filterLokasi,
-    filterStatus,
-  ]);
-
-  // Pagination
-  const totalPages = Math.ceil(
-    filteredMenus.length /
-      ITEMS_PER_PAGE
-  );
-
-  const paginatedMenus =
-    filteredMenus.slice(
-      (currentPage - 1) *
-        ITEMS_PER_PAGE,
-      currentPage *
-        ITEMS_PER_PAGE
-    );
+  const filteredMenus = menus;
 
   const tagTerpilih = tagMenuList.filter((tag) => form.tagIds.includes(tag.id));
   const tagTersaring = tagMenuList.filter((tag) =>
@@ -881,6 +788,9 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
           Kelola Menu
         </h1>
         {tabs}
+        <p className="max-w-3xl text-sm text-muted-foreground">
+          Atur daftar menu yang tampil di kiosk dan kasir: nama, harga, kategori, foto, stok harian, serta tag kata kunci untuk pemesanan lewat suara. Perubahan stok harian langsung menentukan menu tersedia atau habis.
+        </p>
       </div>
 
       {/* Filters + Tambah Button */}
@@ -1004,20 +914,6 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
             Tambah Kategori
           </Button>
 
-          {bisaKelolaTag && (
-            <Button
-              onClick={() => {
-                setTagCepatForm({ namaTag: '', jenis: 'lainnya' });
-                setTagCepatError(null);
-                setIsTagCepatOpen(true);
-              }}
-              variant="outline"
-              className="h-8"
-            >
-              <Plus className="w-4 h-4 mr-2" />
-              Tambah Tag
-            </Button>
-          )}
         </div>
       </div>
 
@@ -1068,7 +964,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
               /* FIX CONFLICT:
                  gunakan loading skeleton dari commit lokal */
               Array.from({
-                length: ITEMS_PER_PAGE,
+                length: 5,
               }).map((_, i) => (
                 <TableRow
                   key={i}
@@ -1113,7 +1009,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                   </TableCell>
                 </TableRow>
               ))
-            ) : paginatedMenus.length === 0 ? (
+            ) : filteredMenus.length === 0 ? (
               <TableRow>
                 <TableCell
                   colSpan={9}
@@ -1127,17 +1023,14 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                 </TableCell>
               </TableRow>
             ) : (
-              paginatedMenus.map(
+              filteredMenus.map(
                 (menu, index) => (
                   <TableRow
                     key={menu.id}
                     className="h-12"
                   >
                     <TableCell className="py-2">
-                      {(currentPage - 1) *
-                        ITEMS_PER_PAGE +
-                        index +
-                        1}
+                      {index + 1}
                     </TableCell>
 
                     <TableCell className="py-2">
@@ -1365,47 +1258,12 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
         </Table>
       </div>
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-7 w-7 p-0"
-            onClick={() =>
-              setCurrentPage((p) =>
-                Math.max(1, p - 1)
-              )
-            }
-            disabled={currentPage === 1}
-          >
-            <ChevronLeft className="w-3 h-3" />
-          </Button>
-
-          <span className="text-xs">
-            {currentPage}/{totalPages}
-          </span>
-
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-7 w-7 p-0"
-            onClick={() =>
-              setCurrentPage((p) =>
-                Math.min(
-                  totalPages,
-                  p + 1
-                )
-              )
-            }
-            disabled={
-              currentPage === totalPages
-            }
-          >
-            <ChevronRight className="w-3 h-3" />
-          </Button>
-        </div>
-      )}
+      <NavigasiHalaman
+        halaman={halaman}
+        totalHalaman={totalHalaman}
+        loading={loading}
+        onPindah={keHalaman}
+      />
 
       {/* Menu Dialog */}
       <Dialog
@@ -2114,66 +1972,6 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                     : 'Simpan'}
                 </Button>
               )}
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Tag cepat untuk OWNER */}
-      <Dialog open={isTagCepatOpen} onOpenChange={setIsTagCepatOpen}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Tambah Tag Menu</DialogTitle>
-            <DialogDescription>
-              Tag bisa dipilih saat membuat/edit menu dan dipakai customer saat mencari lewat suara.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleTagCepatSubmit} className="grid gap-3 py-1">
-            <div className="grid gap-1">
-              <Label htmlFor="tagCepatNama" className="text-xs">Nama Tag</Label>
-              <Input
-                id="tagCepatNama"
-                value={tagCepatForm.namaTag}
-                maxLength={40}
-                required
-                placeholder="Contoh: Petai"
-                onChange={(e) =>
-                  setTagCepatForm({ ...tagCepatForm, namaTag: e.target.value })
-                }
-              />
-            </div>
-            <div className="grid gap-1">
-              <Label className="text-xs">Jenis</Label>
-              <Select
-                value={tagCepatForm.jenis}
-                onValueChange={(value) =>
-                  setTagCepatForm({
-                    ...tagCepatForm,
-                    jenis: value as JenisTagCepat,
-                  })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="bahan">Bahan</SelectItem>
-                  <SelectItem value="rasa">Rasa</SelectItem>
-                  <SelectItem value="karakter">Karakter</SelectItem>
-                  <SelectItem value="lainnya">Lainnya</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            {tagCepatError && (
-              <p className="text-xs text-destructive">{tagCepatError}</p>
-            )}
-            <DialogFooter className="gap-2">
-              <Button type="button" variant="outline" onClick={() => setIsTagCepatOpen(false)}>
-                Batal
-              </Button>
-              <Button type="submit" disabled={savingTagCepat}>
-                {savingTagCepat ? 'Menyimpan...' : 'Simpan Tag'}
-              </Button>
             </DialogFooter>
           </form>
         </DialogContent>

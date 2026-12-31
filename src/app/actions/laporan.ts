@@ -82,7 +82,8 @@ function mapPesananToItem(p: PesananWithRelations): ItemLaporanPesanan {
 
 export async function getLaporanPendapatan(
   periode: string,
-  dateStr: string
+  dateStr: string,
+  lewatiAuth = false
 ): Promise<{
   pendapatan: {
     periode: string
@@ -97,14 +98,16 @@ export async function getLaporanPendapatan(
     detailPesanan: ItemLaporanPesanan[]
   }
 }> {
-  const session = await auth()
-  if (!session?.user || session.user.role !== "owner") {
-    return {
-      pendapatan: {
-        periode, label: "", totalPendapatan: 0, totalPesanan: 0,
-        totalItemTerjual: 0, tunai: 0, qris: 0, transfer: 0,
-        rataRataPesanan: 0, detailPesanan: [],
-      },
+  if (!lewatiAuth) {
+    const session = await auth()
+    if (!session?.user || session.user.role !== "owner") {
+      return {
+        pendapatan: {
+          periode, label: "", totalPendapatan: 0, totalPesanan: 0,
+          totalItemTerjual: 0, tunai: 0, qris: 0, transfer: 0,
+          rataRataPesanan: 0, detailPesanan: [],
+        },
+      }
     }
   }
 
@@ -165,11 +168,14 @@ export async function getLaporanPendapatan(
 
 export async function getLaporanMenuTerlaris(
   periode: string,
-  dateStr: string
+  dateStr: string,
+  lewatiAuth = false
 ): Promise<{ menus: MenuTerlaris[] }> {
-  const session = await auth()
-  if (!session?.user || session.user.role !== "owner") {
-    return { menus: [] }
+  if (!lewatiAuth) {
+    const session = await auth()
+    if (!session?.user || session.user.role !== "owner") {
+      return { menus: [] }
+    }
   }
 
   const { startDate, endDate } = getDateRange(periode, dateStr)
@@ -211,7 +217,8 @@ export async function getLaporanMenuTerlaris(
 
 export async function getLaporanKasir(
   periode: string,
-  dateStr: string
+  dateStr: string,
+  lewatiAuth = false
 ): Promise<{
   laporanKasir: {
     periode: string
@@ -227,10 +234,12 @@ export async function getLaporanKasir(
     }>
   }
 }> {
-  const session = await auth()
-  if (!session?.user || session.user.role !== "owner") {
-    return {
-      laporanKasir: { periode, label: "", daftarKasir: [] },
+  if (!lewatiAuth) {
+    const session = await auth()
+    if (!session?.user || session.user.role !== "owner") {
+      return {
+        laporanKasir: { periode, label: "", daftarKasir: [] },
+      }
     }
   }
 
@@ -347,11 +356,14 @@ function groupLabel(periode: string, d: Date): string {
 
 export async function getGrafikPendapatan(
   periode: string,
-  dateStr: string
+  dateStr: string,
+  lewatiAuth = false
 ): Promise<{ grafik: GrafikPoint[] }> {
-  const session = await auth()
-  if (!session?.user || session.user.role !== "owner") {
-    return { grafik: [] }
+  if (!lewatiAuth) {
+    const session = await auth()
+    if (!session?.user || session.user.role !== "owner") {
+      return { grafik: [] }
+    }
   }
 
   const { startDate, endDate } = getDateRange(periode, dateStr)
@@ -406,11 +418,14 @@ export async function getGrafikPendapatan(
 
 export async function getPerbandingan(
   periode: string,
-  dateStr: string
+  dateStr: string,
+  lewatiAuth = false
 ): Promise<{ perbandingan: PerbandinganData | null }> {
-  const session = await auth()
-  if (!session?.user || session.user.role !== "owner") {
-    return { perbandingan: null }
+  if (!lewatiAuth) {
+    const session = await auth()
+    if (!session?.user || session.user.role !== "owner") {
+      return { perbandingan: null }
+    }
   }
 
   const { startDate, endDate, label } = getDateRange(periode, dateStr)
@@ -485,11 +500,14 @@ export async function getPerbandingan(
 
 export async function getLaporanKategori(
   periode: string,
-  dateStr: string
+  dateStr: string,
+  lewatiAuth = false
 ): Promise<{ kategori: KategoriAnalisis[] }> {
-  const session = await auth()
-  if (!session?.user || session.user.role !== "owner") {
-    return { kategori: [] }
+  if (!lewatiAuth) {
+    const session = await auth()
+    if (!session?.user || session.user.role !== "owner") {
+      return { kategori: [] }
+    }
   }
 
   const { startDate, endDate } = getDateRange(periode, dateStr)
@@ -533,11 +551,14 @@ export async function getLaporanKategori(
 
 export async function getAnalisisTambahan(
   periode: string,
-  dateStr: string
+  dateStr: string,
+  lewatiAuth = false
 ): Promise<{ analisis: AnalisisTambahan }> {
-  const session = await auth()
-  if (!session?.user || session.user.role !== "owner") {
-    return { analisis: { cancelRate: 0, totalBatal: 0, totalPesanan: 0, rataItemPerPesanan: 0 } }
+  if (!lewatiAuth) {
+    const session = await auth()
+    if (!session?.user || session.user.role !== "owner") {
+      return { analisis: { cancelRate: 0, totalBatal: 0, totalPesanan: 0, rataItemPerPesanan: 0 } }
+    }
   }
 
   const { startDate, endDate } = getDateRange(periode, dateStr)
@@ -603,13 +624,13 @@ export async function getLaporanAll(
 
 async function ambilLaporanAll(periode: string, dateStr: string) {
   const [pendapatan, menus, kasir, grafik, perbandingan, kategori, analisis] = await Promise.all([
-    getLaporanPendapatan(periode, dateStr),
-    getLaporanMenuTerlaris(periode, dateStr),
-    getLaporanKasir(periode, dateStr),
-    getGrafikPendapatan(periode, dateStr),
-    getPerbandingan(periode, dateStr),
-    getLaporanKategori(periode, dateStr),
-    getAnalisisTambahan(periode, dateStr),
+    getLaporanPendapatan(periode, dateStr, true),
+    getLaporanMenuTerlaris(periode, dateStr, true),
+    getLaporanKasir(periode, dateStr, true),
+    getGrafikPendapatan(periode, dateStr, true),
+    getPerbandingan(periode, dateStr, true),
+    getLaporanKategori(periode, dateStr, true),
+    getAnalisisTambahan(periode, dateStr, true),
   ])
 
   return {

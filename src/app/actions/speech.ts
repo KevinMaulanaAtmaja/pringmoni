@@ -2,6 +2,7 @@
 
 import prisma from "@/lib/prisma"
 import { auth } from "@/lib/auth"
+import { opsiHalaman, type OpsiHalaman } from "@/lib/paginasi"
 
 function canViewSpeech(email?: string | null) {
   const raw = process.env.DEVELOPER_EMAILS ?? ""
@@ -13,16 +14,20 @@ function canViewSpeech(email?: string | null) {
   return allow.includes((email ?? "").toLowerCase())
 }
 
-export async function getHasilSpeech(limit = 200) {
+export async function getHasilSpeech(limit = 200, halaman?: OpsiHalaman) {
   const session = await auth()
   if (!session?.user || !canViewSpeech(session.user.email)) {
     return { error: "Unauthorized", data: [] as never[] }
   }
 
-  const data = await prisma.hasilSpeech.findMany({
-    orderBy: { createdAt: "desc" },
-    take: Math.min(Math.max(limit, 1), 500),
-  })
+  const p = opsiHalaman(halaman)
+  const [data, total] = await Promise.all([
+    prisma.hasilSpeech.findMany({
+      orderBy: { createdAt: "desc" },
+      ...(halaman ? { skip: p.skip, take: p.take } : { take: Math.min(Math.max(limit, 1), 500) }),
+    }),
+    halaman ? prisma.hasilSpeech.count() : Promise.resolve(0),
+  ])
 
   return {
     data: data.map((item) => ({
@@ -34,6 +39,7 @@ export async function getHasilSpeech(limit = 200) {
       panjangKata: item.panjangKata,
       createdAt: item.createdAt.toISOString(),
     })),
+    ...(halaman ? { total, punyaLebih: p.halaman * p.ukuran < total } : {}),
   }
 }
 

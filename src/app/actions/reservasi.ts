@@ -3,7 +3,8 @@
 import prisma from "@/lib/prisma"
 import { revalidatePath } from "next/cache"
 import { auth } from "@/lib/auth"
-import { cachedJSON, bumpVersi } from "@/lib/cache"
+import { cachedJSON, bumpVersi, type JSONSafe } from "@/lib/cache"
+import { buatHasilHalaman, opsiHalaman, type HasilHalaman, type OpsiHalaman } from "@/lib/paginasi"
 import { createLog } from "@/lib/log"
 import { expireReservasiLazy, getExpiryJam } from "@/lib/reservasi"
 import {
@@ -234,39 +235,66 @@ export async function createReservasi(data: CreateReservasiData) {
   }
 }
 
-export async function getReservasi(filters?: { status?: string }) {
-  const authResult = await requireReservasiRole()
-  if ("error" in authResult) return authResult
+type ArrayItem<T> = T extends Array<infer U> ? U : never
+type ItemReservasi = JSONSafe<ArrayItem<Awaited<ReturnType<typeof ambilReservasi>>>>
 
+export async function getReservasi(filters?: { status?: string }): Promise<ItemReservasi[] | { error: string }>
+export async function getReservasi(filters: { status?: string; halaman: OpsiHalaman }): Promise<HasilHalaman<ItemReservasi> | { error: string }>
+export async function getReservasi(filters?: { status?: string; halaman?: OpsiHalaman }): Promise<ItemReservasi[] | HasilHalaman<ItemReservasi> | { error: string }> {
+  const authResult = await requireReservasiRole()
+  if ("error" in authResult && authResult.error) return { error: authResult.error }
+
+  const p = opsiHalaman(filters?.halaman)
+  const f = filters?.halaman?.filter
   return cachedJSON(
-    { domain: 'reservasi', key: `list:${filters?.status ?? 'all'}`, ttl: 15 },
+    {
+      domain: 'reservasi',
+      key: filters?.halaman
+        ? `list:${f?.status ?? filters?.status ?? 'all'}:${f?.search ?? '-'}:p${p.halaman}:${p.ukuran}`
+        : `list:${filters?.status ?? 'all'}`,
+      ttl: 15,
+    },
     () => ambilReservasi(filters)
   )
 }
 
-async function ambilReservasi(filters?: { status?: string }) {
+async function ambilReservasi(filters?: { status?: string; halaman?: OpsiHalaman }) {
+  const f = filters?.halaman?.filter
   const where: Prisma.ReservasiWhereInput = {}
-  if (filters?.status && filters.status !== "all") {
-    where.statusReservasi = filters.status as StatusReservasi
+  const status = f?.status ?? filters?.status
+  if (status && status !== "all") {
+    where.statusReservasi = status as StatusReservasi
+  }
+  if (f?.search) {
+    where.OR = [
+      { namaPelanggan: { contains: f.search, mode: 'insensitive' } },
+      { noHp: { contains: f.search, mode: 'insensitive' } },
+      { meja: { nomorMeja: { contains: f.search, mode: 'insensitive' } } },
+    ]
   }
 
-  const reservasi = await prisma.reservasi.findMany({
-    where,
-    include: {
-      meja: { select: { nomorMeja: true } },
-      createdBy: { select: { username: true } },
-      confirmedBy: { select: { username: true } },
-      pesanan: { select: { id: true } },
-      voucher: { select: { kode: true, namaVoucher: true } },
-      detailReservasi: {
-        include: { menu: { select: { namaMenu: true } } },
+  const p = opsiHalaman(filters?.halaman)
+  const [reservasi, total] = await Promise.all([
+    prisma.reservasi.findMany({
+      where,
+      include: {
+        meja: { select: { nomorMeja: true } },
+        createdBy: { select: { username: true } },
+        confirmedBy: { select: { username: true } },
+        pesanan: { select: { id: true } },
+        voucher: { select: { kode: true, namaVoucher: true } },
+        detailReservasi: {
+          include: { menu: { select: { namaMenu: true } } },
+        },
       },
-    },
-    orderBy: { waktuKedatangan: "asc" },
-    take: 300,
-  })
+      orderBy: { waktuKedatangan: "asc" },
+      skip: filters?.halaman ? p.skip : undefined,
+      take: filters?.halaman ? p.take : 300,
+    }),
+    filters?.halaman ? prisma.reservasi.count({ where }) : Promise.resolve(0),
+  ])
 
-  return reservasi.map((r) => ({
+  const data = reservasi.map((r) => ({
     id: r.id,
     kodeReservasi: r.kodeReservasi,
     sumber: r.sumber,
@@ -315,6 +343,7 @@ async function ambilReservasi(filters?: { status?: string }) {
     dpBuktiUrl: r.dpBuktiUrl,
     alasanBatal: r.alasanBatal,
   }))
+  return filters?.halaman ? buatHasilHalaman(data, total, p.halaman, p.ukuran) : data
 }
 
 export async function confirmKedatanganReservasi(reservasiId: number) {

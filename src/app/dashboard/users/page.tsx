@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useMemo } from 'react'
+import { useState } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -28,7 +28,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { Plus, Pencil, Trash2, User as UserIcon, ChevronLeft, ChevronRight, Eye, EyeOff } from 'lucide-react'
+import { Plus, Pencil, Trash2, User as UserIcon, Eye, EyeOff } from 'lucide-react'
 import {
   getUsers,
   createUser,
@@ -38,6 +38,8 @@ import {
 } from '@/app/actions/users'
 import { RoleUser } from '@prisma/client'
 import { DashboardPage, DashboardPageHeader } from '@/components/ui/dashboard-page'
+import { useHalaman } from '@/hooks/use-halaman'
+import { NavigasiHalaman } from '@/components/ui/navigasi-halaman'
 
 const roleColors: Record<RoleUser, string> = {
   owner: 'bg-primary/10 text-primary border-primary/20',
@@ -55,13 +57,17 @@ const roleLabels: Record<RoleUser, string> = {
   gudang: 'Gudang',
 }
 
-const ITEMS_PER_PAGE = 5
-
 export default function UsersPage() {
-  const [users, setUsers] = useState<UserWithRole[]>([])
+  const [search, setSearch] = useState('')
+  const [filterRole, setFilterRole] = useState<string>('all')
+  const [filterStatus, setFilterStatus] = useState<string>('all')
+  const { items: users, loading, halaman, totalHalaman, keHalaman, muatUlang } =
+    useHalaman<UserWithRole>(
+      (opsi) => getUsers(opsi),
+      { search, role: filterRole, status: filterStatus }
+    )
   const [isOpen, setIsOpen] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
-  const [loading, setLoading] = useState(true)
   const [form, setForm] = useState({
     username: '',
     email: '',
@@ -75,33 +81,6 @@ export default function UsersPage() {
 
   // Delete confirmation states
   const [deleteId, setDeleteId] = useState<number | null>(null)
-
-  // Filter states
-  const [search, setSearch] = useState('')
-  const [filterRole, setFilterRole] = useState<string>('all')
-  const [filterStatus, setFilterStatus] = useState<string>('all')
-  const [currentPage, setCurrentPage] = useState(1)
-
-  useEffect(() => {
-    loadData()
-  }, [])
-
-  // Reset to page 1 when filters change
-  useEffect(() => {
-    setCurrentPage(1)
-  }, [search, filterRole, filterStatus])
-
-  async function loadData() {
-    setLoading(true)
-    try {
-      const usersData = await getUsers()
-      setUsers(usersData)
-    } catch {
-      setUsers([])
-    } finally {
-      setLoading(false)
-    }
-  }
 
   function openDialog(user?: UserWithRole) {
     setError(null)
@@ -159,7 +138,7 @@ export default function UsersPage() {
         }
       }
       setIsOpen(false)
-      loadData()
+      muatUlang()
     } finally {
       setSubmitting(false)
     }
@@ -178,7 +157,7 @@ export default function UsersPage() {
         return
       }
       setDeleteId(null)
-      loadData()
+      muatUlang()
     }
   }
 
@@ -186,36 +165,7 @@ export default function UsersPage() {
     setDeleteId(null)
   }
 
-  // Filter logic
-  const filteredUsers = useMemo(() => {
-    let result = users
-
-    if (search) {
-      const s = search.toLowerCase()
-      result = result.filter(u =>
-        u.username.toLowerCase().includes(s) ||
-        (u.email && u.email.toLowerCase().includes(s))
-      )
-    }
-
-    if (filterRole !== 'all') {
-      result = result.filter(u => u.role === filterRole)
-    }
-
-    if (filterStatus !== 'all') {
-      const isActive = filterStatus === 'active'
-      result = result.filter(u => u.status === isActive)
-    }
-
-    return result
-  }, [users, search, filterRole, filterStatus])
-
-  // Pagination
-  const totalPages = Math.ceil(filteredUsers.length / ITEMS_PER_PAGE)
-  const paginatedUsers = filteredUsers.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
-  )
+  const filteredUsers = users
 
   return (
     <DashboardPage>
@@ -277,7 +227,7 @@ export default function UsersPage() {
           <TableBody>
             {loading ? (
               <TableBodySkeleton columns={6} rows={6} />
-            ) : paginatedUsers.length === 0 ? (
+            ) : filteredUsers.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="text-center py-4">
                   {search || filterRole !== 'all' || filterStatus !== 'all'
@@ -286,9 +236,9 @@ export default function UsersPage() {
                 </TableCell>
               </TableRow>
             ) : (
-              paginatedUsers.map((user, index) => (
+              filteredUsers.map((user, index) => (
                 <TableRow key={user.id} className="h-12">
-                  <TableCell className="py-2">{(currentPage - 1) * ITEMS_PER_PAGE + index + 1}</TableCell>
+                  <TableCell className="py-2">{index + 1}</TableCell>
                   <TableCell className="py-2">
                     <div className="flex items-center gap-2">
                       <UserIcon className="size-3 text-muted-foreground" />
@@ -325,32 +275,12 @@ export default function UsersPage() {
         </Table>
       </div>
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-7 w-7 p-0"
-            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-            disabled={currentPage === 1}
-          >
-            <ChevronLeft className="w-3 h-3" />
-          </Button>
-          <span className="text-xs">
-            {currentPage}/{totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-7 w-7 p-0"
-            onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-            disabled={currentPage === totalPages}
-          >
-            <ChevronRight className="w-3 h-3" />
-          </Button>
-        </div>
-      )}
+      <NavigasiHalaman
+        halaman={halaman}
+        totalHalaman={totalHalaman}
+        loading={loading}
+        onPindah={keHalaman}
+      />
 
       <Dialog open={isOpen} onOpenChange={(open) => { setIsOpen(open); if (!open) setShowPassword(false) }}>
         <DialogContent>

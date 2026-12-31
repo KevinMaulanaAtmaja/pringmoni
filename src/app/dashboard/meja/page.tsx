@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect } from "react"
 import {
   Dialog,
   DialogContent,
@@ -21,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { Plus, Pencil, Trash2, QrCode, ChevronLeft, ChevronRight, RotateCcw, AlertTriangle, Tags, Printer, Download } from "lucide-react"
+import { Plus, Pencil, Trash2, QrCode, RotateCcw, AlertTriangle, Tags, Printer, Download } from "lucide-react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Checkbox } from "@/components/ui/checkbox"
 import { QRCodeSVG } from "qrcode.react"
@@ -31,6 +31,8 @@ import { getTipeMejas, createTipeMeja, updateTipeMeja, deleteTipeMeja } from "@/
 import { useUserRole } from "@/lib/user-context"
 import type { TipeMeja, Meja } from "@/types"
 import { DashboardPage, DashboardPageHeader } from "@/components/ui/dashboard-page"
+import { useHalaman } from "@/hooks/use-halaman"
+import { NavigasiHalaman } from "@/components/ui/navigasi-halaman"
 /* tipe dinamis menggantikan TipeMeja hardcode */
 
 const statusColors: Record<string, string> = {
@@ -45,19 +47,23 @@ const statusLabels: Record<string, string> = {
   dipesan: "Dipesan",
 }
 
-const ITEMS_PER_PAGE = 5
-
 export default function MejaPage() {
   const userRole = useUserRole()
   const isOwner = userRole === 'owner'
   const canKosongkan = userRole === 'owner' || userRole === 'cashier' || userRole === 'waiter'
   const showAksi = isOwner || canKosongkan
-  const [mejas, setMejas] = useState<Meja[]>([])
+  const [search, setSearch] = useState("")
+  const [filterTipe, setFilterTipe] = useState<string>("all")
+  const [filterStatus, setFilterStatus] = useState<string>("all")
+  const { items: mejas, loading, halaman, totalHalaman, keHalaman, muatUlang } =
+    useHalaman<Meja>(
+      (opsi) => getMeja(opsi) as never,
+      { search, tipe: filterTipe, status: filterStatus }
+    )
   const [isOpen, setIsOpen] = useState(false)
   const [isQROpen, setIsQROpen] = useState(false)
   const [selectedMeja, setSelectedMeja] = useState<Meja | null>(null)
   const [editingMeja, setEditingMeja] = useState<Meja | null>(null)
-  const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [nextNomorMeja, setNextNomorMeja] = useState<string>("")
   const [kapasitas, setKapasitas] = useState<string>("")
@@ -83,37 +89,21 @@ export default function MejaPage() {
   const [emptyMeja, setEmptyMeja] = useState<Meja | null>(null)
   const [emptying, setEmptying] = useState(false)
 
-  // Filter states
-  const [search, setSearch] = useState("")
-  const [filterTipe, setFilterTipe] = useState<string>("all")
-  const [filterStatus, setFilterStatus] = useState<string>("all")
-  const [currentPage, setCurrentPage] = useState(1)
-
-  const loadData = async () => {
-    setLoading(true)
-    try {
-      const [result, tipeResult] = await Promise.all([getMeja(), getTipeMejas()])
-      if ('error' in result) {
-        setError(result.error as string)
-        return
-      }
-      setMejas(result as unknown as Meja[])
-      if (!('error' in tipeResult)) setTipes(tipeResult)
-    } catch {
-      setError("Gagal memuat data meja")
-    } finally {
-      setLoading(false)
-    }
-  }
-
   useEffect(() => {
-    loadData()
+    const loadTipes = async () => {
+      try {
+        const tipeResult = await getTipeMejas()
+        if (!('error' in tipeResult)) setTipes(tipeResult)
+      } catch {
+        setError("Gagal memuat data tipe meja")
+      }
+    }
+    void loadTipes()
   }, [])
 
-  // Reset to page 1 when filters change
-  useEffect(() => {
-    setCurrentPage(1)
-  }, [search, filterTipe, filterStatus])
+  const loadData = async () => {
+    await muatUlang()
+  }
 
   const loadNextNomorMeja = async (tipeId: string) => {
     if (!tipeId) {
@@ -128,38 +118,7 @@ export default function MejaPage() {
     }
   }
 
-  // Filter logic
-  const filteredMejas = useMemo(() => {
-    let result = mejas
-
-    if (search) {
-      const s = search.toLowerCase()
-      result = result.filter(m =>
-        m.nomorMeja.toLowerCase().includes(s)
-      )
-    }
-
-    if (filterTipe !== "all") {
-      result = result.filter(m =>
-        filterTipe === "tanpa"
-          ? !m.tipeMejaId
-          : String(m.tipeMejaId) === filterTipe
-      )
-    }
-
-    if (filterStatus !== "all") {
-      result = result.filter(m => m.statusMeja === filterStatus)
-    }
-
-    return result
-  }, [mejas, search, filterTipe, filterStatus])
-
-  // Pagination
-  const totalPages = Math.ceil(filteredMejas.length / ITEMS_PER_PAGE)
-  const paginatedMejas = filteredMejas.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
-  )
+  const filteredMejas = mejas
 
   const openDialog = (meja?: Meja) => {
     if (meja) {
@@ -476,7 +435,7 @@ export default function MejaPage() {
           <TableBody>
             {loading ? (
               <TableBodySkeleton columns={showAksi ? 7 : 6} rows={6} />
-            ) : paginatedMejas.length === 0 ? (
+            ) : filteredMejas.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={showAksi ? 7 : 6} className="text-center py-4">
                   {search || filterTipe !== "all" || filterStatus !== "all"
@@ -485,9 +444,9 @@ export default function MejaPage() {
                 </TableCell>
               </TableRow>
             ) : (
-              paginatedMejas.map((meja, index) => (
+              filteredMejas.map((meja, index) => (
                 <TableRow key={meja.id} className="h-12">
-                  <TableCell className="py-2">{(currentPage - 1) * ITEMS_PER_PAGE + index + 1}</TableCell>
+                  <TableCell className="py-2">{index + 1}</TableCell>
                   <TableCell className="font-medium py-2">{meja.nomorMeja}</TableCell>
                   <TableCell className="py-2">
                     <Badge variant="outline" className="text-xs">
@@ -548,32 +507,12 @@ export default function MejaPage() {
         </Table>
       </div>
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-7 w-7 p-0"
-            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-            disabled={currentPage === 1}
-          >
-            <ChevronLeft className="w-3 h-3" />
-          </Button>
-          <span className="text-xs">
-            {currentPage}/{totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-7 w-7 p-0"
-            onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-            disabled={currentPage === totalPages}
-          >
-            <ChevronRight className="w-3 h-3" />
-          </Button>
-        </div>
-      )}
+      <NavigasiHalaman
+        halaman={halaman}
+        totalHalaman={totalHalaman}
+        loading={loading}
+        onPindah={keHalaman}
+      />
 
       <Dialog open={isQROpen} onOpenChange={setIsQROpen}>
         <DialogContent className="qr-print-dialog max-w-xl gap-4 p-5">

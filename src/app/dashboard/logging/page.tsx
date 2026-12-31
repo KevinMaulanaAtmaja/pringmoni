@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import {
@@ -19,10 +19,11 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import { TableBodySkeleton } from '@/components/ui/page-skeleton'
-import { Search, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
+import { Search, RefreshCw } from 'lucide-react'
 import { getLogs, getUniqueUsers, getLogCount, type LogItem } from '@/app/actions/logs'
+import { useHalaman } from '@/hooks/use-halaman'
+import { NavigasiHalaman } from '@/components/ui/navigasi-halaman'
 import { useOrdersRealtime } from '@/hooks/use-orders-realtime'
 import { DashboardPage, DashboardPageHeader } from '@/components/ui/dashboard-page'
 
@@ -74,26 +75,35 @@ const aksiKategori: Record<string, JenisAksi[]> = {
 }
 
 export default function LoggingPage() {
-  const [logs, setLogs] = useState<LogItem[]>([])
-  const [uniqueUsers, setUniqueUsers] = useState<string[]>([])
-  const [totalCount, setTotalCount] = useState(0)
-  const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [filterUser, setFilterUser] = useState<string>('all')
   const [filterKategori, setFilterKategori] = useState<string>('Semua')
-  const [currentPage, setCurrentPage] = useState(1)
+  const { items: logs, loading, halaman, totalHalaman, keHalaman, muatUlang } =
+    useHalaman<LogItem>(
+      async (opsi) => {
+        const res = await getLogs({ halaman: opsi })
+        if (res.error) return { error: res.error }
+        return {
+          items: res.data,
+          total: res.total ?? res.data.length,
+          halaman: opsi.halaman ?? 1,
+          punyaLebih: res.punyaLebih ?? false,
+        }
+      },
+      { search, userName: filterUser, kategori: filterKategori }
+    )
+  const [uniqueUsers, setUniqueUsers] = useState<string[]>([])
+  const [totalCount, setTotalCount] = useState(0)
 
   const fetchData = useCallback(async () => {
-    const [logsRes, usersRes, countRes] = await Promise.all([
-      getLogs(),
+    const [usersRes, countRes] = await Promise.all([
       getUniqueUsers(),
       getLogCount(),
     ])
-    if (!logsRes.error) setLogs(logsRes.data)
+    await muatUlang()
     setUniqueUsers(usersRes)
     setTotalCount(countRes)
-    setLoading(false)
-  }, [])
+  }, [muatUlang])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -104,43 +114,7 @@ export default function LoggingPage() {
 
   useOrdersRealtime(fetchData)
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setCurrentPage(1)
-  }, [search, filterUser, filterKategori])
-
-  const filteredLogs = useMemo(() => {
-    let result = logs
-
-    if (search) {
-      const q = search.toLowerCase()
-      result = result.filter(
-        (log) =>
-          log.userName.toLowerCase().includes(q) ||
-          (log.keterangan?.toLowerCase() ?? '').includes(q) ||
-          (log.ipAddress?.toLowerCase() ?? '').includes(q)
-      )
-    }
-
-    if (filterUser !== 'all') {
-      result = result.filter((log) => log.userName === filterUser)
-    }
-
-    if (filterKategori !== 'Semua') {
-      const selectedAksis = aksiKategori[filterKategori]
-      if (selectedAksis) {
-        result = result.filter((log) => selectedAksis.includes(log.aksi as JenisAksi))
-      }
-    }
-
-    return result
-  }, [search, filterUser, filterKategori, logs])
-
-  const totalPages = Math.ceil(filteredLogs.length / 10)
-  const paginatedLogs = filteredLogs.slice(
-    (currentPage - 1) * 10,
-    currentPage * 10
-  )
+  const filteredLogs = logs
 
   return (
     <DashboardPage>
@@ -207,14 +181,14 @@ export default function LoggingPage() {
           <TableBody>
             {loading ? (
               <TableBodySkeleton columns={6} rows={6} />
-            ) : paginatedLogs.length === 0 ? (
+            ) : filteredLogs.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="py-12 text-center text-muted-foreground">
                   Tidak ada log yang ditemukan
                 </TableCell>
               </TableRow>
             ) : (
-              paginatedLogs.map((log) => (
+              filteredLogs.map((log) => (
                 <TableRow key={log.id}>
                   <TableCell className="font-mono text-xs text-muted-foreground">{log.id}</TableCell>
                   <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{log.createdAt}</TableCell>
@@ -233,33 +207,12 @@ export default function LoggingPage() {
         </Table>
       </div>
 
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-4 pt-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-            disabled={currentPage === 1}
-            className="h-9"
-          >
-            <ChevronLeft className="w-4 h-4" />
-            Prev
-          </Button>
-          <span className="text-sm text-muted-foreground">
-            {currentPage} / {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-            disabled={currentPage === totalPages}
-            className="h-9"
-          >
-            Next
-            <ChevronRight className="w-4 h-4" />
-          </Button>
-        </div>
-      )}
+      <NavigasiHalaman
+        halaman={halaman}
+        totalHalaman={totalHalaman}
+        loading={loading}
+        onPindah={keHalaman}
+      />
     </DashboardPage>
   )
 }

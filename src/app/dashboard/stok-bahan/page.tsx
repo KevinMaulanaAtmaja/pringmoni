@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useMemo } from 'react'
+import { useState, useEffect } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -38,8 +38,7 @@ import {
   Plus,
   Pencil,
   Trash2,
-  ChevronLeft,
-  ChevronRight,
+
   PackagePlus,
   History,
   AlertTriangle,
@@ -78,6 +77,7 @@ import {
 import { cn } from '@/lib/utils'
 import {
   getStokBahanList,
+  getStokBahanRingkasan,
   createStokBahan,
   updateStokBahan,
   deleteStokBahan,
@@ -89,6 +89,8 @@ import {
 } from '@/app/actions/stok-bahan'
 import { TransferDapurDialog } from '@/components/dashboard/transfer-dapur-dialog'
 import { KategoriBahan, SatuanStok, StatusStok, LokasiStok } from '@prisma/client'
+import { useHalaman } from '@/hooks/use-halaman'
+import { NavigasiHalaman } from '@/components/ui/navigasi-halaman'
 
 const kategoriLabels: Record<KategoriBahan, string> = {
   bahan_utama: 'Bahan Utama',
@@ -134,8 +136,6 @@ const jenisPerubahanLabels = {
   otomatis: 'Otomatis',
   transfer: 'Transfer',
 } as const
-
-const ITEMS_PER_PAGE = 8
 
 type BahanLogoConfig = {
   icon: React.ComponentType<{ className?: string }>
@@ -654,8 +654,21 @@ const emptyForm = {
 export default function StokBahanPage() {
   const [activeTipe, setActiveTipe] = useState<LokasiStok>('gudang')
   const [activeKategori, setActiveKategori] = useState<'bahan_utama' | 'bumbu' | 'kondimen'>('bahan_utama')
-  const [items, setItems] = useState<StokBahanWithType[]>([])
-  const [loading, setLoading] = useState(true)
+  const [search, setSearch] = useState('')
+  const [filterKategori, setFilterKategori] = useState<string>('all')
+  const [filterStatus, setFilterStatus] = useState<string>('all')
+  const { items: semuaItem, loading, halaman, totalHalaman, keHalaman, muatUlang } =
+    useHalaman<StokBahanWithType>(
+      (opsi) => getStokBahanList(activeTipe, opsi),
+      {
+        tipe: activeTipe,
+        kategori: filterKategori !== 'all' ? filterKategori : activeKategori,
+        search,
+        status: filterStatus,
+      }
+    )
+  const items = semuaItem
+  const [ringkasan, setRingkasan] = useState({ tersedia: 0, menipis: 0, habis: 0 })
 
   // Form dialog
   const [isOpen, setIsOpen] = useState(false)
@@ -688,31 +701,18 @@ export default function StokBahanPage() {
   const [isResetOpen, setIsResetOpen] = useState(false)
   const [resetting, setResetting] = useState(false)
 
-  // Filters
-  const [search, setSearch] = useState('')
-  const [filterKategori, setFilterKategori] = useState<string>('all')
-  const [filterStatus, setFilterStatus] = useState<string>('all')
-  const [currentPage, setCurrentPage] = useState(1)
-
-  useEffect(() => {
-    loadData()
-  }, [activeTipe, activeKategori])
-
-  useEffect(() => {
-    setCurrentPage(1)
-  }, [search, filterKategori, filterStatus])
-
-  async function loadData() {
-    setLoading(true)
-    try {
-      const data = await getStokBahanList(activeTipe)
-      setItems(data.filter((s: StokBahanWithType) => s.kategori === activeKategori && s.tipe === activeTipe))
-    } catch {
-      setItems([])
-    } finally {
-      setLoading(false)
-    }
+  const kategoriAktif = (filterKategori !== 'all' ? filterKategori : activeKategori) as KategoriBahan
+  const loadData = async () => {
+    const [r] = await Promise.all([
+      getStokBahanRingkasan(activeTipe, kategoriAktif),
+      muatUlang(),
+    ])
+    setRingkasan(r)
   }
+
+  useEffect(() => {
+    getStokBahanRingkasan(activeTipe, kategoriAktif).then(setRingkasan)
+  }, [activeTipe, kategoriAktif])
 
   function openDialog(item?: StokBahanWithType) {
     setError(null)
@@ -820,9 +820,6 @@ export default function StokBahanPage() {
         return
       }
       setDeleteId(null)
-      if (paginatedItems.length === 1 && currentPage > 1) {
-        setCurrentPage((p) => p - 1)
-      }
       loadData()
     } finally {
       setDeleting(false)
@@ -838,46 +835,16 @@ export default function StokBahanPage() {
         return
       }
       setIsResetOpen(false)
-      setCurrentPage(1)
       loadData()
     } finally {
       setResetting(false)
     }
   }
 
-  const filteredItems = useMemo(() => {
-    let result = items
-    if (search) {
-      const s = search.toLowerCase()
-      result = result.filter((i) => i.namaBahan.toLowerCase().includes(s))
-    }
-    if (filterKategori !== 'all') {
-      result = result.filter((i) => i.kategori === filterKategori)
-    }
-    if (filterStatus !== 'all') {
-      result = result.filter((i) => i.statusStok === filterStatus)
-    }
-    return result
-  }, [items, search, filterKategori, filterStatus])
-
-  const totalPages = Math.ceil(filteredItems.length / ITEMS_PER_PAGE) || 1
-  const paginatedItems = filteredItems.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
-  )
-
-  const countHab = useMemo(
-    () => items.filter((i) => i.statusStok === 'habis').length,
-    [items]
-  )
-  const countMenipis = useMemo(
-    () => items.filter((i) => i.statusStok === 'menipis').length,
-    [items]
-  )
-  const countTersedia = useMemo(
-    () => items.filter((i) => i.statusStok === 'tersedia').length,
-    [items]
-  )
+  const filteredItems = items
+  const countHab = ringkasan.habis
+  const countMenipis = ringkasan.menipis
+  const countTersedia = ringkasan.tersedia
 
   return (
     <DashboardPage size="wide">
@@ -1017,7 +984,7 @@ export default function StokBahanPage() {
             <TableBody>
               {loading ? (
                 <TableBodySkeleton columns={8} rows={6} />
-              ) : paginatedItems.length === 0 ? (
+              ) : filteredItems.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
                     {search || filterKategori !== 'all' || filterStatus !== 'all'
@@ -1026,10 +993,10 @@ export default function StokBahanPage() {
                   </TableCell>
                 </TableRow>
               ) : (
-                paginatedItems.map((item, index) => (
+                filteredItems.map((item, index) => (
                   <TableRow key={item.id} className="h-12 hover:bg-muted/70 transition-colors group">
                     <TableCell className="py-2 text-center text-xs text-muted-foreground">
-                      {(currentPage - 1) * ITEMS_PER_PAGE + index + 1}
+                      {index + 1}
                     </TableCell>
                     <TableCell className="py-2">
                       <div className="flex items-center gap-2.5">
@@ -1137,14 +1104,14 @@ export default function StokBahanPage() {
             cardHeight="h-40"
             gridClassName="grid grid-cols-1 gap-3"
           />
-        ) : paginatedItems.length === 0 ? (
+        ) : filteredItems.length === 0 ? (
           <div className="text-center py-8 bg-card rounded-lg border text-muted-foreground text-sm">
             {search || filterKategori !== 'all' || filterStatus !== 'all'
               ? 'Tidak ada bahan yang sesuai filter'
               : 'Belum ada data stok bahan (Total: 0)'}
           </div>
         ) : (
-          paginatedItems.map((item, index) => (
+          filteredItems.map((item, index) => (
             <div
               key={item.id}
               className="bg-card border rounded-xl p-3.5 shadow-xs space-y-3 transition-all"
@@ -1159,7 +1126,7 @@ export default function StokBahanPage() {
                         {item.namaBahan}
                       </span>
                       <span className="text-xs text-muted-foreground font-mono">
-                        #{(currentPage - 1) * ITEMS_PER_PAGE + index + 1}
+                        #{index + 1}
                       </span>
                     </div>
                     <span className="text-[11px] text-muted-foreground block">
@@ -1267,32 +1234,12 @@ export default function StokBahanPage() {
         )}
       </div>
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2 pt-2">
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-8 w-8 p-0"
-            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-            disabled={currentPage === 1}
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </Button>
-          <span className="text-xs text-muted-foreground">
-            Halaman {currentPage} dari {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-8 w-8 p-0"
-            onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-            disabled={currentPage === totalPages}
-          >
-            <ChevronRight className="w-4 h-4" />
-          </Button>
-        </div>
-      )}
+      <NavigasiHalaman
+        halaman={halaman}
+        totalHalaman={totalHalaman}
+        loading={loading}
+        onPindah={keHalaman}
+      />
 
       {/* Add / Edit Dialog */}
       <Dialog open={isOpen} onOpenChange={setIsOpen}>

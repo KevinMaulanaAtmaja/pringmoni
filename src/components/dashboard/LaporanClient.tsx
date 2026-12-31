@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useCallback, useRef } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -23,6 +23,8 @@ import { GrafikPeakHours } from "@/components/laporan/GrafikPeakHours"
 import { PieKategori } from "@/components/laporan/PieKategori"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
 import { useOrdersRealtime } from "@/hooks/use-orders-realtime"
+import { NavigasiHalaman } from "@/components/ui/navigasi-halaman"
+import { UKURAN_HALAMAN } from "@/lib/paginasi"
 
 interface LaporanKasirItem {
   username: string
@@ -123,15 +125,20 @@ export function LaporanClient() {
   const [banding2, setBanding2] = useState(thisMonth())
   const [dataBanding, setDataBanding] = useState<{ periode1: BandingData; periode2: BandingData } | null>(null)
   const [loadingBanding, setLoadingBanding] = useState(false)
+  const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [halKasir, setHalKasir] = useState(1)
+  const [halMenu, setHalMenu] = useState(1)
 
   const fetchData = useCallback(async (autoPoll?: boolean) => {
     if (activeTab === "bandingkan") {
       setLoadingBanding(true)
+      setErrorMsg(null)
       try {
         const result = await getLaporanBanding("bulanan", banding1 + "-01", banding2 + "-01")
         setDataBanding(result)
       } catch (err) {
         console.error("Error fetching banding:", err)
+        setErrorMsg("Gagal memuat perbandingan laporan.")
       } finally {
         setLoadingBanding(false)
       }
@@ -139,6 +146,7 @@ export function LaporanClient() {
     }
 
     if (!autoPoll) setLoading(true)
+    setErrorMsg(null)
     try {
       let periode = activeTab
       let dateStr = selectedDate
@@ -154,6 +162,7 @@ export function LaporanClient() {
       setData(result)
     } catch (err) {
       console.error("Error fetching laporan:", err)
+      setErrorMsg("Gagal memuat laporan. Coba muat ulang.")
     } finally {
       setLoading(false)
     }
@@ -172,6 +181,11 @@ export function LaporanClient() {
   useOrdersRealtime(() => {
     if (activeTab !== "bandingkan") fetchData(true)
   })
+
+  useEffect(() => {
+    setHalKasir(1)
+    setHalMenu(1)
+  }, [activeTab, selectedDate, selectedMonth, selectedYear])
 
   const { pendapatan, menuTerlaris, laporanKasir, grafik, perbandingan, kategori, analisis } = data
 
@@ -274,6 +288,11 @@ export function LaporanClient() {
           </Button>
         </div>
       </div>
+      {errorMsg && (
+        <div className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+          {errorMsg}
+        </div>
+      )}
 
       {activeTab === "harian" && (
         <TabHarian
@@ -331,6 +350,8 @@ export function LaporanClient() {
           kategori={kategori}
           pendapatan={pendapatan}
           loading={loading}
+          halaman={halMenu}
+          onPindahHalaman={setHalMenu}
         />
       )}
       {activeTab === "kasir" && (
@@ -339,6 +360,8 @@ export function LaporanClient() {
           setSelectedMonth={setSelectedMonth}
           laporanKasir={laporanKasir}
           loading={loading}
+          halaman={halKasir}
+          onPindahHalaman={setHalKasir}
         />
       )}
       {activeTab === "bandingkan" && (
@@ -607,6 +630,8 @@ function TabMenu({
   kategori,
   pendapatan,
   loading,
+  halaman,
+  onPindahHalaman,
 }: {
   selectedMonth: string
   setSelectedMonth: (v: string) => void
@@ -614,8 +639,14 @@ function TabMenu({
   kategori: KategoriAnalisis[]
   pendapatan: typeof loadingState.pendapatan
   loading: boolean
+  halaman: number
+  onPindahHalaman: (h: number) => void
 }) {
   if (loading) return <TabSkeleton />
+  const totalHalaman = Math.max(1, Math.ceil(menuTerlaris.length / UKURAN_HALAMAN))
+  const halamanAman = Math.min(halaman, totalHalaman)
+  const mulai = (halamanAman - 1) * UKURAN_HALAMAN
+  const menuSepi = [...menuTerlaris].reverse().slice(mulai, mulai + UKURAN_HALAMAN)
   return (
     <div className="space-y-4">
       <FilterPeriode
@@ -648,9 +679,8 @@ function TabMenu({
                 <>
                   <h3 className="text-sm font-semibold mb-3">Menu Paling Sepi</h3>
                   <div className="space-y-1">
-                  {menuTerlaris.slice(-6).reverse().map((menu, i) => {
-                    const bottomMenus = menuTerlaris.slice(-6)
-                    const rank = menuTerlaris.length - bottomMenus.length + (bottomMenus.length - 1 - i) + 1
+                  {menuSepi.map((menu, i) => {
+                    const rank = menuTerlaris.length - (mulai + i)
                     return (
                       <div key={menu.namaMenu} className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-muted transition-colors">
                         <div className="flex items-center gap-3 min-w-0">
@@ -666,6 +696,7 @@ function TabMenu({
                       Dari {menuTerlaris.length} menu yang terjual
                     </p>
                   </div>
+                  <NavigasiHalaman halaman={halamanAman} totalHalaman={totalHalaman} loading={false} onPindah={onPindahHalaman} />
                 </div>
                 </>
               )}
@@ -685,17 +716,25 @@ function TabKasir({
   setSelectedMonth,
   laporanKasir,
   loading,
+  halaman,
+  onPindahHalaman,
 }: {
   selectedMonth: string
   setSelectedMonth: (v: string) => void
   laporanKasir: { periode: string; label: string; daftarKasir: LaporanKasirItem[] }
   loading: boolean
+  halaman: number
+  onPindahHalaman: (h: number) => void
 }) {
   if (loading) return <TabSkeleton />
   const daftarKasir = laporanKasir.daftarKasir
   const totalTransaksi = daftarKasir.reduce((s, k) => s + k.totalTransaksi, 0)
   const totalPendapatan = daftarKasir.reduce((s, k) => s + k.totalPendapatan, 0)
   const rataRata = daftarKasir.length > 0 ? Math.round(totalPendapatan / daftarKasir.length) : 0
+  const totalHalaman = Math.max(1, Math.ceil(daftarKasir.length / UKURAN_HALAMAN))
+  const halamanAman = Math.min(halaman, totalHalaman)
+  const mulai = (halamanAman - 1) * UKURAN_HALAMAN
+  const daftarTampil = daftarKasir.slice(mulai, mulai + UKURAN_HALAMAN)
 
   return (
     <div className="space-y-4">
@@ -754,17 +793,18 @@ function TabKasir({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {daftarKasir.map((k, i) => {
+                  {daftarTampil.map((k, i) => {
+                    const rank = mulai + i
                     return (
                       <TableRow key={k.username}>
                         <TableCell className="text-xs">
                           <div className="flex items-center gap-1">
-                            <span className={`text-[10px] font-bold ${i === 0 ? "text-yellow-500" : i === 1 ? "text-muted-foreground" : i === 2 ? "text-amber-600" : "text-muted-foreground/40"}`}>#{i + 1}</span>
-                            {i === 0 ? (
+                            <span className={`text-[10px] font-bold ${rank === 0 ? "text-yellow-500" : rank === 1 ? "text-muted-foreground" : rank === 2 ? "text-amber-600" : "text-muted-foreground/40"}`}>#{rank + 1}</span>
+                            {rank === 0 ? (
                               <Trophy className="w-4 h-4 text-yellow-500" />
-                            ) : i === 1 ? (
+                            ) : rank === 1 ? (
                               <Award className="w-4 h-4 text-muted-foreground" />
-                            ) : i === 2 ? (
+                            ) : rank === 2 ? (
                               <Star className="w-4 h-4 text-amber-600" />
                             ) : null}
                           </div>
@@ -793,6 +833,7 @@ function TabKasir({
                   })}
                 </TableBody>
               </Table>
+              <NavigasiHalaman halaman={halamanAman} totalHalaman={totalHalaman} loading={false} onPindah={onPindahHalaman} />
             </CardContent>
           </Card>
         </>

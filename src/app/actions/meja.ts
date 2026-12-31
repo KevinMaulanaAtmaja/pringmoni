@@ -6,7 +6,8 @@ import { auth } from "@/lib/auth"
 import { cachedJSON, bumpVersi } from "@/lib/cache"
 import { createLog } from "@/lib/log"
 import { MejaReservasiAktif } from "@/types"
-import { StatusReservasi } from "@prisma/client"
+import { Prisma, StatusReservasi } from "@prisma/client"
+import { buatHasilHalaman, opsiHalaman, type HasilHalaman, type OpsiHalaman } from "@/lib/paginasi"
 
 export type MejaResult = {
   id: number
@@ -27,19 +28,45 @@ export type MejaResult = {
   reservasiAktif: MejaReservasiAktif | null
 }
 
-export async function getMeja() {
+export async function getMeja(): Promise<MejaResult[] | { error: string }>
+export async function getMeja(halaman: OpsiHalaman): Promise<HasilHalaman<MejaResult> | { error: string }>
+export async function getMeja(halaman?: OpsiHalaman): Promise<MejaResult[] | HasilHalaman<MejaResult> | { error: string }> {
   const session = await auth()
   if (!session?.user) {
     return { error: "Unauthorized" }
   }
 
+  const p = opsiHalaman(halaman)
+  const f = halaman?.filter
+  const kondisi: Prisma.Sql[] = []
+  if (f?.search) {
+    const pola = `%${f.search}%`
+    kondisi.push(Prisma.sql`(m.nomor_meja ILIKE ${pola} OR COALESCE(k.nama_tipe, '') ILIKE ${pola})`)
+  }
+  if (f?.tipe && f.tipe !== 'all') {
+    if (f.tipe === 'tanpa') {
+      kondisi.push(Prisma.sql`m.tipe_meja_id IS NULL`)
+    } else if (!Number.isNaN(Number(f.tipe))) {
+      kondisi.push(Prisma.sql`m.tipe_meja_id = ${Number(f.tipe)}`)
+    }
+  }
+  if (f?.status && f.status !== 'all') {
+    kondisi.push(Prisma.sql`m.status_meja = ${f.status}`)
+  }
+  const whereExtra = kondisi.length
+    ? Prisma.sql`AND ${Prisma.join(kondisi, ' AND ')}`
+    : Prisma.empty
   return cachedJSON(
-    { domain: 'meja', key: 'list', ttl: 15 },
-    ambilMeja
+    {
+      domain: 'meja',
+      key: halaman ? `list:p${p.halaman}:${p.ukuran}:${JSON.stringify(f ?? {})}` : 'list',
+      ttl: 15,
+    },
+    () => ambilMeja(halaman ? p : undefined, whereExtra)
   )
 }
 
-async function ambilMeja() {
+async function ambilMeja(p?: ReturnType<typeof opsiHalaman>, whereExtra: Prisma.Sql = Prisma.empty) {
   const meja = await prisma.$queryRaw<MejaResult[]>`
     SELECT
       m.id,
@@ -60,7 +87,9 @@ async function ambilMeja() {
     FROM meja m
     LEFT JOIN tipe_meja k ON k.id = m.tipe_meja_id AND k.deleted_at IS NULL
     WHERE m.deleted_at IS NULL
+    ${whereExtra}
     ORDER BY m.nomor_meja ASC
+    ${p ? Prisma.sql`LIMIT ${p.take} OFFSET ${p.skip}` : Prisma.empty}
   `
 
   const mejaIds = meja.map((m) => m.id)
@@ -93,7 +122,16 @@ async function ambilMeja() {
     reservasiAktif: reservasiAktifMap.get(m.id) ?? null,
   }))
 
-  return data
+  if (!p) return data
+  const totalRows = await prisma.$queryRaw<Array<{ total: bigint }>>`
+    SELECT COUNT(*)::bigint AS total
+    FROM meja m
+    LEFT JOIN tipe_meja k ON k.id = m.tipe_meja_id AND k.deleted_at IS NULL
+    WHERE m.deleted_at IS NULL
+    ${whereExtra}
+  `
+  const total = Number(totalRows[0]?.total ?? 0)
+  return buatHasilHalaman(data, total, p.halaman, p.ukuran)
 }
 
 async function generateNomorMeja(tipeMejaId: number): Promise<string> {

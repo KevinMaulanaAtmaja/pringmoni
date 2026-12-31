@@ -12,6 +12,7 @@ import {
 import { revalidatePath } from "next/cache"
 import { auth } from "@/lib/auth"
 import { cachedJSON, bumpVersi } from "@/lib/cache"
+import { buatHasilHalaman, opsiHalaman, type HasilHalaman, type OpsiHalaman } from "@/lib/paginasi"
 
 
 export type StokBahanWithType = {
@@ -55,20 +56,78 @@ function hitungStatus(stokQty: number, stokMinimum: number): StatusStok {
   return "tersedia"
 }
 
-export async function getStokBahanList(tipe: LokasiStok): Promise<StokBahanWithType[]> {
+export async function getStokBahanList(tipe: LokasiStok): Promise<StokBahanWithType[]>
+export async function getStokBahanList(tipe: LokasiStok, halaman: OpsiHalaman): Promise<HasilHalaman<StokBahanWithType>>
+export async function getStokBahanList(tipe: LokasiStok, halaman?: OpsiHalaman): Promise<StokBahanWithType[] | HasilHalaman<StokBahanWithType>> {
   await requireGudang()
+  const p = opsiHalaman(halaman)
+  const f = halaman?.filter
+  const min = prisma.stokBahan.fields.stokMinimum
+  const statusWhere =
+    f?.status === "habis"
+      ? { stokQty: { lte: 0 } }
+      : f?.status === "menipis"
+        ? { stokQty: { gt: 0, lte: min } }
+        : f?.status === "tersedia"
+          ? { stokQty: { gt: min } }
+          : {}
+  const where: Prisma.StokBahanWhereInput = {
+    tipe,
+    deletedAt: null,
+    ...(f?.kategori && f.kategori !== "all"
+      ? { kategori: f.kategori as KategoriBahan }
+      : {}),
+    ...(f?.search
+      ? { namaBahan: { contains: f.search, mode: "insensitive" } }
+      : {}),
+    ...statusWhere,
+  }
   return cachedJSON(
-    { domain: "stok", key: `list:${tipe}`, ttl: 30 },
-    () => ambilStokBahanList(tipe)
+    {
+      domain: "stok",
+      key: halaman
+        ? `list:${tipe}:p${p.halaman}:${p.ukuran}:${JSON.stringify(f ?? {})}`
+        : `list:${tipe}`,
+      ttl: 30,
+    },
+    () => ambilStokBahanList(where, halaman ? p : undefined)
   )
 }
 
-async function ambilStokBahanList(tipe: LokasiStok): Promise<StokBahanWithType[]> {
-  const items = await prisma.stokBahan.findMany({
-    where: { tipe, deletedAt: null },
-    orderBy: { createdAt: "desc" },
-  })
-  return items.map((item) => ({
+export async function getStokBahanRingkasan(
+  tipe: LokasiStok,
+  kategori?: KategoriBahan
+): Promise<{ tersedia: number; menipis: number; habis: number }> {
+  await requireGudang()
+  return cachedJSON(
+    { domain: "stok", key: `ringkasan:${tipe}:${kategori ?? 'all'}`, ttl: 30 },
+    async () => {
+      const rows = await prisma.stokBahan.findMany({
+        where: { tipe, ...(kategori ? { kategori } : {}), deletedAt: null },
+        select: { stokQty: true, stokMinimum: true },
+      })
+      const hasil = { tersedia: 0, menipis: 0, habis: 0 }
+      for (const r of rows) {
+        hasil[hitungStatus(Number(r.stokQty), Number(r.stokMinimum))]++
+      }
+      return hasil
+    }
+  )
+}
+
+async function ambilStokBahanList(
+  where: Prisma.StokBahanWhereInput,
+  p?: ReturnType<typeof opsiHalaman>
+): Promise<StokBahanWithType[] | HasilHalaman<StokBahanWithType>> {
+  const [items, total] = await Promise.all([
+    prisma.stokBahan.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      ...(p ? { skip: p.skip, take: p.take } : {}),
+    }),
+    p ? prisma.stokBahan.count({ where }) : Promise.resolve(0),
+  ])
+  const data = items.map((item) => ({
     id: item.id,
     namaBahan: item.namaBahan,
     tipe: item.tipe,
@@ -81,6 +140,7 @@ async function ambilStokBahanList(tipe: LokasiStok): Promise<StokBahanWithType[]
     keterangan: item.keterangan,
     createdAt: item.createdAt,
   }))
+  return p ? buatHasilHalaman(data, total, p.halaman, p.ukuran) : data
 }
 
 export async function createStokBahan(data: {

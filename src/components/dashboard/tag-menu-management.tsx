@@ -1,8 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { JenisTagMenu } from '@prisma/client';
 import {
+  beriTagOtomatisMenuTanpaTag,
   createTagMenu,
   deleteTagMenu,
   getTagMenus,
@@ -83,6 +84,45 @@ const JENIS_OPSI: OpsiJenis[] = [
   },
 ];
 
+function KepanjanganChips({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [terbuka, setTerbuka] = useState(false);
+  const [overflow, setOverflow] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const cek = () => setOverflow(el.scrollHeight > el.clientHeight + 2);
+    cek();
+    const ro = new ResizeObserver(cek);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [children]);
+
+  return (
+    <div className="mt-3">
+      <div ref={ref} className={className} style={terbuka ? undefined : { maxHeight: '6.5rem', overflow: 'hidden' }}>
+        {children}
+      </div>
+      {(overflow || terbuka) && (
+        <button
+          type="button"
+          className="mt-2 text-xs font-medium text-primary hover:underline"
+          onClick={() => setTerbuka((v) => !v)}
+        >
+          {terbuka ? 'Sembunyikan' : 'Lihat selengkapnya'}
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function TagMenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
   const [tags, setTags] = useState<TagMenuInfo[]>([]);
   const [open, setOpen] = useState(false);
@@ -94,6 +134,8 @@ export function TagMenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [autoTag, setAutoTag] = useState(false);
+  const [notifikasi, setNotifikasi] = useState<string | null>(null);
 
   const muat = useCallback(async () => {
     setLoading(true);
@@ -139,6 +181,25 @@ export function TagMenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
     }
   }
 
+  async function jalankanTagOtomatis() {
+    if (!window.confirm('Beri tag otomatis ke semua menu yang belum punya tag sama sekali? Tag dibuat dari kecocokan nama/deskripsi/kategori menu dengan tag aktif.')) return;
+    setAutoTag(true);
+    setError(null);
+    setNotifikasi(null);
+    try {
+      const hasil = await beriTagOtomatisMenuTanpaTag();
+      if (hasil && 'error' in hasil && typeof hasil.error === 'string') {
+        setError(hasil.error);
+        return;
+      }
+      setNotifikasi(`${hasil.diperbarui} menu diberi tag otomatis${hasil.tagBaru > 0 ? ` (${hasil.tagBaru} tag baru dibuat)` : ''}.`);
+    } catch {
+      setError('Gagal memberi tag otomatis. Coba lagi.');
+    } finally {
+      setAutoTag(false);
+    }
+  }
+
   async function hapus(tag: TagMenuInfo) {
     if (!window.confirm(`Nonaktifkan tag "${tag.namaTag}"? Menu yang memakainya tidak dihapus.`)) return;
     const hasil = await deleteTagMenu(tag.id);
@@ -150,43 +211,38 @@ export function TagMenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
   }
 
   return (
-    <div className="space-y-4">
-      {tabs}
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <h1 className="font-heading text-2xl font-bold text-foreground">
+          Kelola Tag Menu
+        </h1>
+        {tabs}
+        <p className="max-w-3xl text-sm text-muted-foreground">
+          Tag adalah kata kunci menu yang dipakai customer saat memesan lewat suara. Pilih tag di form <strong>Tambah/Edit Menu</strong>, lalu sistem rekomendasi akan mengenalinya. Total <strong>{tags.length}</strong> tag aktif.
+        </p>
+      </div>
 
-      <section className="overflow-hidden rounded-2xl border bg-card p-4 shadow-sm">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-              <Tags className="size-5" />
-            </span>
-            <div>
-              <h2 className="font-heading text-xl font-semibold">Tag Menu</h2>
-              <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-                Tag adalah kata kunci menu yang dipakai customer saat memesan lewat suara. Pilih tag di form <strong>Tambah/Edit Menu</strong>, lalu sistem rekomendasi akan mengenalinya.
-              </p>
-            </div>
-          </div>
-          <Button className="rounded-full shadow-sm" onClick={() => bukaDialog()}>
-            <Plus className="size-4" />
-            <span className="ml-1.5">Tambah Tag</span>
-          </Button>
-        </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          variant="outline"
+          className="h-8"
+          onClick={jalankanTagOtomatis}
+          disabled={autoTag}
+        >
+          <Sparkles className="mr-2 size-4" />
+          {autoTag ? 'Memberi tag...' : 'Beri Tag Otomatis'}
+        </Button>
+        <Button className="ml-auto h-8" onClick={() => bukaDialog()}>
+          <Plus className="size-4" />
+          <span className="ml-1.5">Tambah Tag</span>
+        </Button>
+      </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <div className="rounded-xl border bg-card/80 px-3 py-2">
-            <p className="text-[11px] text-muted-foreground">Total tag</p>
-            <p className="font-heading text-xl font-semibold">{tags.length}</p>
-          </div>
-          {JENIS_OPSI.slice(0, 3).map((opsi) => (
-            <div key={opsi.value} className="rounded-xl border bg-card/80 px-3 py-2">
-              <p className="text-[11px] text-muted-foreground">{opsi.label}</p>
-              <p className="font-heading text-xl font-semibold">
-                {tags.filter((tag) => tag.jenis === opsi.value).length}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
+      {notifikasi && (
+        <p className="text-xs border border-primary/30 bg-primary/5 text-primary rounded-md px-3 py-2">
+          {notifikasi}
+        </p>
+      )}
 
       {error && (
         <p className="text-xs text-destructive border border-destructive/30 bg-destructive/5 rounded-md px-3 py-2">
@@ -235,7 +291,7 @@ export function TagMenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                 </div>
 
                 {daftar.length > 0 ? (
-                  <div className="mt-3 flex flex-wrap gap-1.5">
+                  <KepanjanganChips className="flex flex-wrap gap-1.5">
                     {daftar.map((tag) => (
                       <div
                         key={tag.id}
@@ -260,7 +316,7 @@ export function TagMenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                         </button>
                       </div>
                     ))}
-                  </div>
+                  </KepanjanganChips>
                 ) : (
                   <p className="mt-3 text-xs text-muted-foreground">
                     Belum ada tag untuk jenis ini.

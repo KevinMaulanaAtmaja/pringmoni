@@ -980,3 +980,43 @@ pm run graph:update: dijalankan setelah perubahan kode.
 - Flag kategori diatur OWNER di `src/components/dashboard/menu-management.tsx`; server actions `createKategori`/`updateKategori` menyimpan flag dan payload non-owner/customer disanitasi.
 - Flag diteruskan dari detail pesanan/kasir ke `printStruk` tanpa mengubah payload customer.
 - Verifikasi: `npx tsc --noEmit --pretty false` bersih, eslint targeted bersih.
+
+## 2026-12-29 - Lazy load / pagination server-side untuk daftar dashboard
+- Fondasi: `src/lib/paginasi.ts` (`UKURAN_HALAMAN = 20`, `OpsiHalaman`, `HasilHalaman<T>`, `HasilHalamanOpsional<T>`, `opsiHalaman()`, `buatHasilHalaman()`), `src/hooks/use-lazy-list.ts` (akumulasi halaman + guard stale response `urutanRef`), `src/components/ui/lazy-load-more.tsx` (tombol `"Muat lebih banyak"`).
+- Semua action daftar besar kini menerima `halaman?: OpsiHalaman` dengan `skip/take` + `count` (tanpa `halaman` tetap perilaku lama agar caller/test kompatibel): `getUsers`, `getMeja`, `getStokBahanList`, `getLogs`, `getMenus`, `getPesananForDashboard` (overload + `PesananDashboardItem`), `getPesananRiwayatKasir`, `getReservasi` (overload + `ItemReservasi`), `getRiwayatShift`, `getHasilSpeech`.
+- Integrasi `useLazyList` + `LazyLoadMore`: `users`, `meja`, `stok-bahan`, `logging`, `menu-management`, `reservasi`, `shift`, `kasir` (tab riwayat), `pesanan` (aktif & riwayat, fetch/polling/realtime/refund pakai `muatUlang()` agar tidak duplikat), serta developer speech (`speech/page.tsx` + `speech-table.tsx`).
+- Migration additive `20261229000000_seed_kondimen_tambahan`: seed `Tahu`, `Tempe`, `Hiasan Cabe` (`ON CONFLICT DO NOTHING`); melengkapi seed kondimen `Timun`, `Bawang Goreng`, `Daun Kemangi`.
+- Verifikasi: `npx tsc --noEmit --pretty false` bersih; `npm run lint -- --quiet` 0 error (warning lama); `npm run graph:update` OK. Belum: smoke visual manual butuh dev server user; migrasi baru perlu diterapkan user ke DB.
+
+## 2026-12-30 - Sliding pagination on-demand + perbaikan Tag Menu Management
+- Feedback user: ganti pola `"Muat lebih banyak"` (akumulasi) menjadi pagination geser (`<` `halaman/totalHalaman` `>`) yang hanya memuat 1 halaman aktif dengan loading saat pindah; filter/search tetap mencakup seluruh data (server-side).
+- Fondasi baru: `src/lib/paginasi.ts` (`UKURAN_HALAMAN = 10`, `FilterHalaman`, `OpsiHalaman.filter`), `src/hooks/use-halaman.ts` (single-page, guard `urutanRef`, reset ke halaman 1 saat `filter` berubah), `src/components/ui/navigasi-halaman.tsx`. Hapus `src/hooks/use-lazy-list.ts` & `src/components/ui/lazy-load-more.tsx`.
+- Filter server-side ditambahkan ke `getUsers`, `getMeja` (raw SQL + COUNT), `getMenus`, `getLogs` (+`KATEGORI_AKSI`, cari username/ip/keterangan), `getStokBahanList` (+`getStokBahanRingkasan`, status via `prisma.stokBahan.fields.stokMinimum`), `getReservasi`, `getPesananForDashboard` (`kategori` aktif/riwayat + window 24 jam di server, status/search/period), `getPesananRiwayatKasir` (period/search).
+- Semua call site dimigrasi: `users`, `meja`, `menu-management`, `logging`, `stok-bahan` (+ringkasan terpisah mengikuti `activeTipe`/kategori aktif), `shift`, `reservasi`, `pesanan` (2 instance aktif & riwayat), `kasir` (tab riwayat), `developer/speech/speech-table.tsx`.
+- `src/components/dashboard/tag-menu-management.tsx`: tombol `"Tambah Tag"` dipindah ke kanan atas sejajar tabs; tiap kotak jenis tag dibatasi ~3 baris chip + toggle `"Lihat selengkapnya/Sembunyikan"` (`KepanjanganChips`, ResizeObserver).
+- Feedback anotasi #1 (`my8umvj8-95t62e`, teks `"PM02"`, "2 slide karena kepanjangan") sudah direply untuk klarifikasi dialog yang dimaksud; belum dikerjakan sampai user menjawab.
+- Verifikasi: `npx tsc --noEmit --pretty false` bersih; `npx eslint --quiet src` 0 error; `npm run graph:update` OK.
+
+## 2026-12-30 - Anotasi #1: dialog tambah/edit Tag Menu & Voucher jadi 2 slide
+- Klarifikasi user: dialog Tag Menu dan Promo/Voucher saat edit/tambah kode dibuat 2 slide supaya tidak kepanjangan (menyerupai wizard 4 langkah pada form Menu).
+- `src/components/dashboard/tag-menu-management.tsx`: state `langkah` (1 Nama Tag ? 2 Jenis), indikator langkah, tombol Sebelumnya/Lanjut/Simpan, reset ke langkah 1 saat buka dialog, Enter untuk lanjut.
+- `src/components/dashboard/voucher-management.tsx`: state `langkah` (1 Info & Kode ? 2 Diskon & Cakupan), indikator langkah, tombol Sebelumnya/Lanjut/Simpan, reset ke langkah 1 saat tambah/edit, Enter untuk lanjut; validasi penuh tetap di `handleSubmit`.
+- Verifikasi: `npx tsc --noEmit --pretty false` bersih, `npx eslint --quiet` pada kedua file bersih.
+- koreksi: dialog Tag Menu dikembalikan ke 1 slide (sudah sederhana); hanya dialog Voucher/Promo yang tetap 2 slide.
+
+## 2026-12-30 - Feedback page /dashboard/menu (4 poin)
+- #1: hapus tombol `"Tambah Tag"` beserta state/handler/dialog `"Tag cepat untuk OWNER"` dan import `createTagMenu` dari `src/components/dashboard/menu-management.tsx` (tag tetap dikelola di tab Tag Menu).
+- #2: `src/components/dashboard/voucher-management.tsx`: tombol `"Tambah Voucher"` dipindah ke baris search/kode voucher (`ml-auto h-9`), sejajar dengan kolom kode, bukan di header atas.
+- #3: `src/components/dashboard/menu-management.tsx`: tambah keterangan di bawah `{tabs}` menjelaskan fungsi tab Kelola Menu.
+- #4: `src/components/dashboard/tag-menu-management.tsx`: layout disamakan dengan tab Menu (judul + tabs + deskripsi + baris aksi); tambah tombol `"Beri Tag Otomatis"`.
+- Server action baru `beriTagOtomatisMenuTanpaTag()` di `src/app/actions/menu.ts` (OWNER only): cari menu aktif tanpa `menuTags`, cocokkan nama/deskripsi/detail/kategori terhadap tag aktif, fallback buat tag dari nama kategori bila tak ada kecocokan, tulis `menuTag` dengan `skipDuplicates`, catat log + bump versi cache.
+- Verifikasi: `npx tsc --noEmit --pretty false` bersih, `npx eslint --quiet src` 0 error, `npm run graph:update` OK.
+
+## 2026-12-31 - Batas 5 item/halaman + perbaikan laporan
+- src/lib/paginasi.ts: UKURAN_HALAMAN diturunkan ke 5; semua daftar yang memakai opsiHalaman()/useHalaman() (menu, meja, akun, logging, stok-bahan, shift, reservasi, pesanan, kasir riwayat, speech dev) otomatis 5 item/halaman dan data halaman lain diambil saat pindah halaman.
+- src/app/actions/laporan.ts: perbaikan data laporan kosong/error — sub-query laporan tidak lagi memanggil uth() di dalam scope cachedJSON/unstable_cache (Next melarang akses cookies/headers di cache). Auth owner dicek sekali di level getLaporanAll/sub-action; agregasi internal memakai parameter lewatiAuth.
+- src/components/dashboard/LaporanClient.tsx: tambah banner error fetch, pagination on-demand 5 item untuk tabel Kasir dan daftar "Menu Paling Sepi" (reset halaman saat tab/periode berubah); ringkasan/grafik tetap agregat.
+- Verifikasi: 
+px tsc --noEmit --pretty false bersih, 
+px eslint --quiet src 0 error, 
+pm run graph:update OK. Cek runtime /dashboard/laporan sebagai akun owner tetap disarankan (butuh dev server user + data DB).

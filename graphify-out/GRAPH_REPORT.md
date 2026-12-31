@@ -1,25 +1,25 @@
-# Graph Report - pringmoni  (2026-12-28)
+# Graph Report - pringmoni  (2026-12-31)
 
 ## Corpus Check
-- 456 files · ~648,061 words
+- 461 files · ~650,768 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 3901 nodes · 7694 edges · 296 communities (199 shown, 53 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 41 edges (avg confidence: 0.88)
+- 3931 nodes · 7842 edges · 293 communities (198 shown, 50 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 40 edges (avg confidence: 0.88)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `4ef5d35c`
+- Built from commit: `116603eb`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- test_core_data_quality.py
-- actions/shift.ts
+- rekomendasi/route.ts
+- lib/shift.ts
 - page-skeleton.tsx
 - compilerOptions
-- reservasi-customer.ts
+- kasir/page.tsx
 - src/types/index.ts
 - LaporanClient.tsx
 - types/index.ts
@@ -33,31 +33,31 @@
 - devDependencies
 - ui/BankIcon.tsx
 - laporan.ts
-- StaleNotificationBell.tsx
+- display_width
 - OWASP Top 10 Focus Areas
 - Whitebox Testing Plan - Pringmoni
-- fixtures.ts
+- meja.ts
 - DashboardCharts.tsx
-- actions/voucher.ts
-- cache.ts
-- cn
+- StaleNotificationBell.tsx
+- test_core_data_quality.py
+- [kodeAkses]/page.tsx
 - Debugging Methodology
-- menu.ts
+- bumpVersi
 - pesanan.ts
 - testing/page.tsx
-- [tokenMeja]/page.tsx
+- .generate
 - Workflow Baku
-- prisma.ts
+- reservasi-customer.ts
 - scripts
 - scripts.js
-- nav-items.ts
+- DashboardClient.tsx
 - ShiftKasirPanel.tsx
 - components/BankIcon.tsx
 - PieMetode.tsx
 - cbf.ts
 - 20260327055635_init/migration.sql
 - security-scan.ts
-- bumpVersi
+- createLog
 - ARCHITECTURE - Pringmoni
 - story.mjs
 - README.md
@@ -65,7 +65,7 @@
 - parallel-guard.ts
 - verification.ts
 - category-icon.tsx
-- rekomendasi/route.ts
+- users.ts
 - dependencies
 - eslint.config.mjs
 - stok-bahan.ts
@@ -73,14 +73,14 @@
 - Plan: Migrasi Cron Vercel → cron-job.org
 - card.tsx
 - refresh-similarity.ts
-- menu-management.tsx
+- shift/page.tsx
 - actions/refund.ts
 - 20260930000001_add_shift_kasir/migration.sql
 - login.ts
-- dashboard/pesanan/page.tsx
-- test_design_system_mode.py
-- users.ts
-- KasirPage
+- kategori-icon.ts
+- _style_is_dark_primary
+- cachedJSON
+- print-struk.ts
 - PROGRESS.md
 - export-laporan.ts
 - graphify.js
@@ -88,15 +88,15 @@
 - export-laporan.test.ts
 - core.py
 - format_preview_html
-- parse_decision_rules
+- scoring.ts
 - next.config.ts
 - test_data_contracts.py
 - OFFLINE CACHE PLAN — Pringmoni
 - Legal Audit A5 - UU PDP
 - 3. Acceptance Criteria
 - Tester Agent
-- lib/shift.ts
-- live-cache.ts
+- actions/shift.test.ts
+- auth.ts
 - design_system.py
 - vercel.json
 - seed-historical.ts
@@ -105,8 +105,8 @@
 - prisma
 - seed-resep.ts
 - PROGRESS - Sesi 2026-11-23 (Meja QR kosong di reservasi + rule test)
-- format_ascii_box
-- jadwal.ts
+- test_design_system_mode.py
+- cf.ts
 - zod
 - Rencana Integration Testing - Pringmoni
 - Unslop
@@ -128,7 +128,7 @@
 - Backend Developer Agent
 - Phase 2: Multi-Perspective Analysis
 - search
-- auth.ts
+- actions/shift.ts
 - Alur Kerja Wajib (Anti-Churn)
 - Debugging Protocol
 - Parallel Execution Command
@@ -157,15 +157,15 @@
 - seed-menu.ts
 - PROGRESS - Sesi 2026-11-28 (Searchbar HP ringkas, UX voucher, lanjutan tag Panas/Dingin)
 - PROGRESS - Sesi 2026-11-05 (Whitebox Testing S0)
-- ReservasiCustomerPage
-- kasir/page.tsx
+- status-badge.ts
+- reservasi/page.tsx
 - next-auth
-- DashboardClient.tsx
+- pesanan-baru/[id]/page.tsx
 - DesignSystemGenerator
 - Penjelasan Test Operasi Database — `meja-operasi.test.ts`
 - Implementasi Reservasi (PBI-7.1)
 - seed.ts
-- 20260408053831_init_all_schema/migration.sql
+- TestStyleTaxonomy
 - testPrisma.ts
 - @prisma/adapter-pg
 - BM25
@@ -176,16 +176,16 @@
 - UI/UX Pro Max - Design Intelligence
 - seed-2025.ts
 - @uploadthing/react
-- status-badge.ts
-- notifikasi.ts
+- parse_decision_rules
+- dashboard.ts
 - PROGRESS - Sesi 2026-11-06 (Whitebox Testing S1-S3 lanjutan)
-- mood-fallback.ts
+- actions/voucher.ts
 - PROGRESS - Sesi 2026-11-05 (Whitebox Testing S3-S6)
 - PROGRESS - Sesi 2026-11-16 (Skeleton page reusable + fix enum usang)
 - PROGRESS - Sesi 2026-11-08 (Rencana integration testing)
 - TestThresholdGate
 - PROGRESS - Sesi 2026-09-02
-- GrafikMenu.tsx
+- fixtures.ts
 - PROGRESS - Sesi 2026-11-07 (Whitebox: rencana ke depan + commit unit test S0-S6)
 - PROGRESS - Sesi 2026-11-15 (Refund & Polish Reservasi)
 - PROGRESS - Sesi 2026-11-04
@@ -196,10 +196,10 @@
 - "tipe_meja"
 - PROGRESS - Sesi 2026-11-17 (Feedback halaman Reservasi Berhasil)
 - @hugeicons/react
-- gemini.ts
-- reservasi/page.tsx
-- cf.ts
-- actions/shift.test.ts
+- TestAmbientMotionPresets
+- mood-fallback.ts
+- KasirPage
+- jadwal.ts
 - detect_domain
 - Common Rules for Professional UI + Pre-Delivery Checklist
 - Right to left
@@ -207,13 +207,12 @@
 - Quick Reference
 - PROGRESS - Sesi 2026-11-05 (Whitebox Testing S1)
 - unslop/SKILL.md
-- ShiftSidebarStatus.tsx
-- apakahErrorJaringan
+- PieKategori.tsx
+- fee.ts
 - app/layout.tsx
 - PROGRESS - Sesi 2026-12-05 (Health check + probe cache L2/L3)
 - Effects
 - Visuals
-- kategori-icon.ts
 - tmp-cek-meja.ts
 - tmp-cek-prisma.ts
 - Korean, Japanese and Chinese
@@ -227,20 +226,20 @@
 - PROGRESS - Sesi 2026-11-19 (Popup koneksi terputus global)
 - PROGRESS - Sesi 2026-11-10 (Latihan uji operasi DB di file terpisah)
 - PROGRESS - Sesi 2026-12-08 (Agentation tidak tampil di production)
-- TestAmbientMotionPresets
+- pisahCatatanItem
 - GrafikPeakHours.tsx
-- PesananBaruPage
+- cn
 - xlsx
 - "tipe_meja"
 - _select_palette_for_mode
 - test_rtl_support.py
 - TestSearchCliOptions
-- PieKategori.tsx
+- actions/reservasi.ts
 - test_design_system_preview.py
 - PROGRESS - Sesi 2026-11-17 (Akses kasir /dashboard/reservasi)
 - test_text_layout_resilience.py
 - TestFormErrorHandling
-- speech.ts
+- useOrdersRealtime
 - test_chinese_script_locale.py
 - TestMapGuidance
 - search.py
@@ -261,21 +260,18 @@
 - @upstash/redis
 - uuid
 - PROGRESS - Sesi 2026-11-17 (Badge status meja)
-- reservasi-hasil.ts
-- "jadwal_kasir"
-- KoneksiErrorFallback
-- agentation-toolbar.tsx
-- "resep_menu"
-- "menu_tag"
+- gemini.ts
+- PerbandinganCard.tsx
+- ClockDisplay.tsx
 
 ## God Nodes (most connected - your core abstractions)
 1. `cn()` - 115 edges
-2. `bumpVersi()` - 96 edges
+2. `bumpVersi()` - 97 edges
 3. `search()` - 74 edges
-4. `cachedJSON()` - 62 edges
-5. `createLog()` - 61 edges
+4. `cachedJSON()` - 64 edges
+5. `createLog()` - 62 edges
 6. `DesignSystemGenerator` - 59 edges
-7. `Button()` - 45 edges
+7. `Button()` - 46 edges
 8. `search_stack()` - 36 edges
 9. `generate_design_system()` - 33 edges
 10. `DashboardPage()` - 33 edges
@@ -283,43 +279,43 @@
 ## Surprising Connections (you probably didn't know these)
 - `bukaDialogTutup()` --indirect_call--> `uangHarapAkhir()`  [INFERRED]
   src/components/kasir/ShiftKasirPanel.tsx → src/lib/shift.ts
+- `TestCjkProductSearchAliases` --uses--> `BM25`  [INFERRED]
+  .opencode/skill/ui-ux-pro-max/scripts/tests/test_cjk_search_aliases.py → .opencode/skill/ui-ux-pro-max/scripts/core.py
 - `TestChineseTypographySelection` --uses--> `DesignSystemGenerator`  [INFERRED]
   .opencode/skill/ui-ux-pro-max/scripts/tests/test_chinese_script_locale.py → .opencode/skill/ui-ux-pro-max/scripts/design_system.py
 - `TestReasoningContract` --uses--> `DesignSystemGenerator`  [INFERRED]
   .opencode/skill/ui-ux-pro-max/scripts/tests/test_data_contracts.py → .opencode/skill/ui-ux-pro-max/scripts/design_system.py
 - `TestDensityAndAppShellCoherence` --uses--> `DesignSystemGenerator`  [INFERRED]
   .opencode/skill/ui-ux-pro-max/scripts/tests/test_design_system_density.py → .opencode/skill/ui-ux-pro-max/scripts/design_system.py
-- `TestLightResultOutputCoherence` --uses--> `DesignSystemGenerator`  [INFERRED]
-  .opencode/skill/ui-ux-pro-max/scripts/tests/test_design_system_mode.py → .opencode/skill/ui-ux-pro-max/scripts/design_system.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (296 total, 53 thin omitted)
+## Communities (293 total, 50 thin omitted)
 
-### Community 1 - "test_core_data_quality.py"
-Cohesion: 0.14
-Nodes (13): read_rows(), TestAccessibilityGuidance, TestChartsTypographyAndIcons, TestCurrentReactGuidance, TestSemanticColors, _check_typography_contract(), _configured_font_names(), contrast_ratio() (+5 more)
+### Community 1 - "rekomendasi/route.ts"
+Cohesion: 0.22
+Nodes (14): getTagMenus(), ambilMenusForCustomer(), getMenusForCustomer(), analisaTranskrip(), dynamic, keMenuPenilaian(), PayloadValid, POST() (+6 more)
 
-### Community 2 - "actions/shift.ts"
-Cohesion: 0.11
-Nodes (20): AksesJadwalKasir, ambilJadwalShift(), ambilRiwayatShift(), getJadwalShift(), getRiwayatShift(), HasilBukaShift, HasilShiftAktif, HasilTutupShift (+12 more)
+### Community 2 - "lib/shift.ts"
+Cohesion: 0.21
+Nodes (18): ambilShiftRow(), autoCloseShifts(), getShiftAktif(), tutupShift(), submitTutup(), JamJadwal, bisaTransaksiKasir(), HANYA_KASIR (+10 more)
 
 ### Community 3 - "page-skeleton.tsx"
 Cohesion: 0.06
-Nodes (28): ROLE_SKELETON, DashboardPage(), DashboardPageHeader(), CardGridSkeleton(), CardGridSkeletonProps, ChartBlockSkeleton(), ChartBlockSkeletonProps, ChartCardsSkeleton() (+20 more)
+Nodes (32): SpeechTable(), LaporanPage(), ROLE_SKELETON, DashboardPage(), DashboardPageHeader(), CardGridSkeleton(), CardGridSkeletonProps, ChartBlockSkeleton() (+24 more)
 
 ### Community 4 - "compilerOptions"
 Cohesion: 0.06
 Nodes (30): dom, dom.iterable, esnext, **/*.mts, .next/dev/types/**/*.ts, next-env.d.ts, .next/types/**/*.ts, node (+22 more)
 
-### Community 5 - "reservasi-customer.ts"
-Cohesion: 0.08
-Nodes (50): ref_crypto, activeReservationStatuses(), ALLOWED_ROLES, ambilMejaUntukReservasi(), ambilReservasi(), cancelReservasi(), createReservasi(), CreateReservasiData (+42 more)
+### Community 5 - "kasir/page.tsx"
+Cohesion: 0.15
+Nodes (14): metodeColors, metodeIcons, metodeLabels, Pesanan, PesananItem, statusBayarColors, statusBayarLabels, MenuTabs() (+6 more)
 
 ### Community 6 - "src/types/index.ts"
 Cohesion: 0.05
-Nodes (40): formatRupiah(), PerbandinganCard(), AnalisisTambahan, CreateStokBahanInput, CreateUserInput, DashboardStats, DetailPesananItem, HasilSpeech (+32 more)
+Nodes (37): AnalisisTambahan, CreateStokBahanInput, CreateUserInput, DashboardStats, DetailPesananItem, HasilSpeech, JenisPerubahanStok, KategoriBahan (+29 more)
 
 ### Community 7 - "LaporanClient.tsx"
 Cohesion: 0.13
@@ -343,15 +339,15 @@ Nodes (32): _catalog_date(), _check_app_interface_contract(), _check_catalog_con
 
 ### Community 12 - "button.tsx"
 Cohesion: 0.13
-Nodes (31): initialState, LoginPage(), PembayaranInfo, ReservasiTampilan, Menu, MenuCardProps, MenuFoto, satuanLabels (+23 more)
+Nodes (31): initialState, metodeConfig, PesananData, StatusPesanan, Menu, MenuCardProps, MenuFoto, URUTAN_TAG_UTAMA (+23 more)
 
 ### Community 13 - "ReservasiPage"
-Cohesion: 0.09
-Nodes (19): formatKategoriNama(), ReservasiPage(), handleConfirmCancel(), handleConfirmKedatangan(), handleCreateReservasi(), handleLanjutTampilanDp(), handleNextStep(), handleVerifikasiDp() (+11 more)
+Cohesion: 0.11
+Nodes (14): formatKategoriNama(), ReservasiPage(), handleConfirmCancel(), handleConfirmKedatangan(), handleCreateReservasi(), handleLanjutTampilanDp(), handleNextStep(), handleVerifikasiDp() (+6 more)
 
 ### Community 14 - "use-voice-input.ts"
 Cohesion: 0.08
-Nodes (25): izinMikrofonDiberikan(), persen(), sudahKonfirmasiMic(), tandaiKonfirmasiMic(), VoiceOrderSheet(), lanjutkanIzinMic(), didukungDiClient(), HasilAudioTranscribe (+17 more)
+Nodes (27): izinMikrofonDiberikan(), persen(), sudahKonfirmasiMic(), tandaiKonfirmasiMic(), VoiceOrderSheet(), lanjutkanIzinMic(), VoiceSearchButton(), VoiceSearchButtonProps (+19 more)
 
 ### Community 15 - "Rencana UI/UX Uniformity + Unslop — Dashboard Owner/Kasir/Waiter & Ikon Kategori "Semua""
 Cohesion: 0.04
@@ -362,12 +358,12 @@ Cohesion: 0.05
 Nodes (43): agentation, agentation-mcp, babel-plugin-react-compiler, eslint, eslint-config-next, devDependencies, agentation, agentation-mcp (+35 more)
 
 ### Community 18 - "laporan.ts"
-Cohesion: 0.24
-Nodes (18): ambilLaporanAll(), ambilLaporanBanding(), getAnalisisTambahan(), getDateRange(), getGrafikPendapatan(), getLaporanAll(), getLaporanBanding(), getLaporanKasir() (+10 more)
+Cohesion: 0.23
+Nodes (19): ambilLaporanAll(), ambilLaporanBanding(), getAnalisisTambahan(), getDateRange(), getGrafikPendapatan(), getLaporanAll(), getLaporanBanding(), getLaporanKasir() (+11 more)
 
-### Community 19 - "StaleNotificationBell.tsx"
-Cohesion: 0.05
-Nodes (42): NotifikasiItem, NotifikasiKind, DashboardRealtimeRefresh(), NotifOrder, PaidOrder, soundedConfirmedOrders, soundedPaidOrders, ToastData (+34 more)
+### Community 19 - "display_width"
+Cohesion: 0.18
+Nodes (11): ansi_ljust(), _char_display_width(), display_width(), Split a long word into display-width-bounded chunks without breaking combining…, Return terminal display column width for a single Unicode character., Measure terminal display columns, ignoring ANSI escapes and combining marks., Pad string with spaces to terminal display width, ignoring ANSI escapes., Create a Unicode section separator: ├─── NAME ───...┤ (+3 more)
 
 ### Community 20 - "OWASP Top 10 Focus Areas"
 Cohesion: 0.07
@@ -377,53 +373,53 @@ Nodes (26): 10. SSRF, 1. Broken Access Control, 1. Map Attack Surface, 2. Analyz
 Cohesion: 0.05
 Nodes (38): 10. Risiko & Mitigasi, 11. Progress Tracker, 12. Riwayat Perubahan, 1. Tujuan & Ruang Lingkup, 2.1 Library tersedia, 2.2 Test yang sudah berjalan (27 file, 526 test), 2.3 Gap yang harus ditutup di Fase 0, 2. Baseline Library & Kondisi Saat Ini (+30 more)
 
-### Community 22 - "fixtures.ts"
-Cohesion: 0.04
-Nodes (65): ambilMeja(), createMeja(), deleteMeja(), generateNomorMeja(), getMeja(), getNextNomorMeja(), kosongkanMeja(), MejaResult (+57 more)
+### Community 22 - "meja.ts"
+Cohesion: 0.08
+Nodes (34): ambilMeja(), createMeja(), deleteMeja(), generateNomorMeja(), getMeja(), getNextNomorMeja(), kosongkanMeja(), MejaResult (+26 more)
 
 ### Community 23 - "DashboardCharts.tsx"
 Cohesion: 0.19
 Nodes (12): ChartItem, ChartTooltip(), DashboardChartData, DashboardCharts(), ensureData(), ensureMetode(), formatRupiah(), MejaData (+4 more)
 
-### Community 24 - "actions/voucher.ts"
+### Community 24 - "StaleNotificationBell.tsx"
 Cohesion: 0.10
-Nodes (36): createVoucher(), deleteVoucher(), getVoucherAktif(), getVoucherList(), HasilValidasiVoucher, normalisasiKode(), requireOwner(), setStatusVoucher() (+28 more)
+Nodes (20): NotifikasiItem, NotifikasiKind, buildSubtext(), formatDurasi(), formatRupiah(), KIND_META, KindMeta, labelStatus() (+12 more)
 
-### Community 25 - "cache.ts"
-Cohesion: 0.12
-Nodes (18): dynamic, GET(), runtime, tidakDitemukan(), bacaVersi(), DEPENDENSI_DOMAIN, getRedis(), getStatistikCache() (+10 more)
+### Community 25 - "test_core_data_quality.py"
+Cohesion: 0.14
+Nodes (13): read_rows(), TestAccessibilityGuidance, TestChartsTypographyAndIcons, TestCurrentReactGuidance, TestSemanticColors, _check_typography_contract(), _configured_font_names(), contrast_ratio() (+5 more)
 
-### Community 26 - "cn"
-Cohesion: 0.07
-Nodes (38): LANGKAH, MejaInfo, MenuItem, pad2(), PERIODE_RESERVASI, SARAN_CATATAN, TipeInfo, toTanggalInputValue() (+30 more)
+### Community 26 - "[kodeAkses]/page.tsx"
+Cohesion: 0.06
+Nodes (44): CekReservasiPage(), handleCek(), formatRupiah(), formatWaktu(), labelStatus(), ReservasiTampilan, formatRupiah(), formatTanggalPanjang() (+36 more)
 
 ### Community 27 - "Debugging Methodology"
 Cohesion: 0.08
 Nodes (25): 1. Race Conditions, 2. Null/Undefined References, 3. Off-by-One Errors, 4. State Mutations, 5. Environment Mismatches, 6. Dependency Conflicts, Common Bug Patterns, Core Philosophy (+17 more)
 
-### Community 28 - "menu.ts"
-Cohesion: 0.07
-Nodes (48): ambilMenus(), applyStokHarian(), createKategori(), createMenu(), CreateMenuInput, createTagMenu(), deleteKategori(), deleteMenu() (+40 more)
+### Community 28 - "bumpVersi"
+Cohesion: 0.08
+Nodes (50): ambilMenus(), applyStokHarian(), beriTagOtomatisMenuTanpaTag(), createKategori(), createMenu(), CreateMenuInput, createTagMenu(), deleteKategori() (+42 more)
 
 ### Community 29 - "pesanan.ts"
-Cohesion: 0.10
-Nodes (40): ambilLogs(), clearLogs(), getLogCount(), getLogs(), getUniqueUsers(), LogItem, VALID_AKSI, getKategoriMenus() (+32 more)
+Cohesion: 0.09
+Nodes (42): getKategoriMenus(), ambilActivePesananByToken(), ambilCustomerPaymentStatus(), ambilPesananById(), ambilPesananByTokenAndId(), ambilPesananDashboard(), ambilPesananForCheckout(), ambilStatusPesananAktifMeja() (+34 more)
 
 ### Community 30 - "testing/page.tsx"
 Cohesion: 0.09
 Nodes (31): BarisTest(), formatDurasi(), formatWaktu(), gayaStatusFase, gayaStatusTest, labelStatusFase, labelStatusTest, TestingPage() (+23 more)
 
-### Community 31 - "[tokenMeja]/page.tsx"
-Cohesion: 0.17
-Nodes (19): Menu, metodeConfig, PesananData, StatusPesanan, CartSheet(), CartSheetProps, getItemKey(), KeranjangItem (+11 more)
+### Community 31 - ".generate"
+Cohesion: 0.10
+Nodes (15): _collect_dial_conflicts(), _pattern_is_landing(), Bucket a 1-10 dial value into its tier config. Returns None if value is None., Return True when a style relies on glass/blur translucency unsuitable for dense…, Return True when a pattern row describes a marketing/landing structure., Report any remaining tension between requested dials and the resolved style., Return the typography.csv row with this Font Pairing Name ({} if absent)., Execute searches across multiple domains. (+7 more)
 
 ### Community 32 - "Workflow Baku"
 Cohesion: 0.12
 Nodes (16): 1) Persiapan, 2) Pencarian & Verifikasi, 3) Ekstraksi Pasal Relevan, 4) Pemetaan ke Kodebase & Graphify, 5) Rekomendasi Stack (Model/Hosting/STT/Dashboard), 6) Penyusunan Output, Auditing Regulations (UU PDP), Checklist Kualitas (+8 more)
 
-### Community 33 - "prisma.ts"
-Cohesion: 0.13
-Nodes (11): forgotPasswordAction(), resetPasswordConfirmAction(), resetPasswordAction(), ForgotPasswordPage(), ResetPasswordPage(), sendResetPasswordEmail(), transporter, globalForPrisma (+3 more)
+### Community 33 - "reservasi-customer.ts"
+Cohesion: 0.09
+Nodes (40): cekDanCatatRate(), cekStatusReservasi(), createReservasiCustomer(), CreateReservasiCustomerInput, getIp(), getReservasiCustomer(), globalStore, ItemReservasiInput (+32 more)
 
 ### Community 34 - "scripts"
 Cohesion: 0.14
@@ -433,13 +429,13 @@ Nodes (14): scripts, build, cache:health, dev, graph:update, lint, seed-2025, se
 Cohesion: 0.32
 Nodes (14): addSimReplay(), advanceSimOnSlide(), beginSimStream(), beginSimThink(), escapeHtml(), finishSim(), go(), initSims() (+6 more)
 
-### Community 36 - "nav-items.ts"
-Cohesion: 0.15
-Nodes (12): buatPesanan, dashboard, kasir, meja, menu, NAV_BY_ROLE, NavItem, pesanan (+4 more)
+### Community 36 - "DashboardClient.tsx"
+Cohesion: 0.05
+Nodes (47): "detail_pesanan", "kategori_menu", "logs", "meja", "menu", "menu_foto", "pesanan", "users" (+39 more)
 
 ### Community 37 - "ShiftKasirPanel.tsx"
-Cohesion: 0.14
-Nodes (15): SaranUangAwalSendiri, ShiftLainAktif, bacaRingkasanTersimpan(), durasiLabel(), formatUangInput(), HasilShiftAktif, jamLabel(), RingkasanTutupShift (+7 more)
+Cohesion: 0.15
+Nodes (14): SaranUangAwalSendiri, ShiftLainAktif, bacaRingkasanTersimpan(), durasiLabel(), formatUangInput(), HasilShiftAktif, jamLabel(), RingkasanTutupShift (+6 more)
 
 ### Community 39 - "PieMetode.tsx"
 Cohesion: 0.33
@@ -447,15 +443,15 @@ Nodes (5): COLORS, formatRupiah(), PieMetode(), PieMetodeProps, PieTooltipPayloa
 
 ### Community 40 - "cbf.ts"
 Cohesion: 0.16
-Nodes (18): buildVektorKriteria(), buildVektorMenu(), CacheKatalog, cosineSimilarity(), GlobalStore, globalThisStore, HasilRekomendasi, INDIKATOR_SUHU (+10 more)
+Nodes (17): buildVektorKriteria(), buildVektorMenu(), CacheKatalog, cosineSimilarity(), GlobalStore, globalThisStore, HasilRekomendasi, INDIKATOR_SUHU (+9 more)
 
 ### Community 42 - "security-scan.ts"
 Cohesion: 0.67
 Nodes (3): isSensitiveFile(), SecurityScanPlugin(), SENSITIVE_FILES
 
-### Community 43 - "bumpVersi"
-Cohesion: 0.11
-Nodes (44): autoCancelStaleUnpaid(), accPesanan(), ambilPaidOrdersForNotification(), ambilPesananBelumBayar(), ambilPesananRiwayatKasir(), batalkanPesananKasir(), confirmQrisPayment(), generateQRISCode() (+36 more)
+### Community 43 - "createLog"
+Cohesion: 0.10
+Nodes (39): accPesanan(), ambilPaidOrdersForNotification(), ambilPesananBelumBayar(), ambilPesananRiwayatKasir(), batalkanPesananKasir(), confirmQrisPayment(), generateQRISCode(), getPaidOrdersForNotification() (+31 more)
 
 ### Community 44 - "ARCHITECTURE - Pringmoni"
 Cohesion: 0.11
@@ -469,17 +465,17 @@ Nodes (20): args, chrome, file, frame, frames, [frameX, frameY, frameWidth], htm
 Cohesion: 0.50
 Nodes (3): Deploy on Vercel, Getting Started, Learn More
 
-### Community 51 - "rekomendasi/route.ts"
-Cohesion: 0.14
-Nodes (25): analisaTranskrip(), dynamic, keMenuPenilaian(), PayloadValid, POST(), runtime, validasiPayload(), MenuBahanData (+17 more)
+### Community 51 - "users.ts"
+Cohesion: 0.17
+Nodes (16): createUser(), deleteUser(), getKasirUsers(), getUsers(), requireOwner(), toggleUserStatus(), updateUser(), UserWithRole (+8 more)
 
 ### Community 54 - "dependencies"
 Cohesion: 0.05
 Nodes (43): animejs, bcryptjs, class-variance-authority, exceljs, @hugeicons/core-free-icons, jspdf, lucide-react, nodemailer (+35 more)
 
 ### Community 64 - "stok-bahan.ts"
-Cohesion: 0.16
-Nodes (26): ambilBahanDapurList(), ambilStokBahanList(), createStokBahan(), deleteStokBahan(), getBahanDapurList(), getRiwayatStok(), getStokBahanList(), hapusResepBahan() (+18 more)
+Cohesion: 0.14
+Nodes (28): ambilBahanDapurList(), ambilStokBahanList(), createStokBahan(), deleteStokBahan(), getBahanDapurList(), getRiwayatStok(), getStokBahanList(), getStokBahanRingkasan() (+20 more)
 
 ### Community 65 - "8. Rencana: Pengaturan Jam Reservasi oleh Owner"
 Cohesion: 0.08
@@ -490,48 +486,48 @@ Cohesion: 0.10
 Nodes (20): 10. Checklist eksekusi, 10b. Aksi manual dari Anda (key & cara), 11. Risiko & mitigasi, 1. Ringkasan keputusan, 2. Baseline saat ini (yang ada di repo), 3.1 `vercel.json` — hapus cron Vercel, 3.2 `src/app/api/cron/route.ts` — kembalikan jadi ringan, 3.3 `src/app/api/cron/similarity/route.ts` — tetap, jadwal dipindah ke cron-job.org (+12 more)
 
 ### Community 67 - "card.tsx"
-Cohesion: 0.18
-Nodes (15): initialState, initialState, PengaturanFormProps, Pesan, CafeSpotlightProps, StatCardProps, KoneksiErrorFallbackProps, Card() (+7 more)
+Cohesion: 0.13
+Nodes (18): resetPasswordConfirmAction(), initialState, initialState, ResetPasswordPage(), PengaturanFormProps, Pesan, CafeSpotlightProps, StatCardProps (+10 more)
 
 ### Community 69 - "refresh-similarity.ts"
 Cohesion: 0.16
 Nodes (17): main(), prisma, dynamic, handler(), maxDuration, runtime, terotentikasi(), hitungMatriksSimilarity() (+9 more)
 
-### Community 70 - "menu-management.tsx"
-Cohesion: 0.08
-Nodes (53): MenuWithKategori, TagMenuInfo, StokBahanWithType, CartItem, KategoriMenuState, aksiColors, aksiKategori, aksiLabels (+45 more)
+### Community 70 - "shift/page.tsx"
+Cohesion: 0.06
+Nodes (80): MenuWithKategori, TagMenuInfo, Item, CartItem, KategoriMenuState, aksiColors, aksiKategori, aksiLabels (+72 more)
 
 ### Community 71 - "actions/refund.ts"
-Cohesion: 0.18
-Nodes (18): ajukanRefund(), ambilRefundInfo(), deleteRefundBukti(), getRefundInfo(), getRefundPendingForOwner(), parseRefundStatus(), putuskanRefund(), RefundBuktiInput (+10 more)
+Cohesion: 0.12
+Nodes (24): ajukanRefund(), ambilRefundInfo(), deleteRefundBukti(), getRefundInfo(), getRefundPendingForOwner(), parseRefundStatus(), putuskanRefund(), RefundBuktiInput (+16 more)
 
 ### Community 73 - "login.ts"
 Cohesion: 0.05
-Nodes (50): HasilValidasi, loginAction(), LoginState, STATE_AWAL, validasiKredensial(), bersihkanTeks(), dynamic, HasilTranskrip (+42 more)
+Nodes (49): HasilValidasi, loginAction(), LoginState, STATE_AWAL, validasiKredensial(), bersihkanTeks(), dynamic, HasilTranskrip (+41 more)
 
-### Community 74 - "dashboard/pesanan/page.tsx"
-Cohesion: 0.10
-Nodes (19): PesananDetail, PesananItem, statusBayarColors, statusColors, StrukData, VoiceSearchButton(), VoiceSearchButtonProps, adalahRuteCustomer() (+11 more)
+### Community 74 - "kategori-icon.ts"
+Cohesion: 0.31
+Nodes (8): KategoriLabel(), CATEGORY_ICON_MAP, CATEGORY_ICON_OPTIONS, EXTRA_CATEGORY_ICONS, getKategoriIcon(), KategoriIconOption, LEGACY_ICON_ALIASES, suggestKategoriIcon()
 
-### Community 75 - "test_design_system_mode.py"
+### Community 75 - "_style_is_dark_primary"
+Cohesion: 0.18
+Nodes (8): _query_wants_dark(), True when a styles.csv row describes itself as dark-first., True when the query explicitly asks for a dark theme., Resolve the mode the rest of the output has to agree with., _resolve_color_mode(), _style_is_dark_primary(), _style_suits_light_mode(), TestModeResolution
+
+### Community 76 - "cachedJSON"
 Cohesion: 0.09
-Nodes (18): _filter_anti_patterns_for_mode(), hex_to_ansi(), _light_mode_search_query(), _query_wants_dark(), True when a styles.csv row describes itself as dark-first., True when the query explicitly asks for a dark theme., Separate an explicit light-only request from the product search terms., Resolve the mode the rest of the output has to agree with. (+10 more)
+Nodes (31): ambilLogs(), clearLogs(), getLogCount(), getLogs(), getUniqueUsers(), KATEGORI_AKSI, LogItem, VALID_AKSI (+23 more)
 
-### Community 76 - "users.ts"
-Cohesion: 0.22
-Nodes (13): createUser(), deleteUser(), getKasirUsers(), getUsers(), requireOwner(), toggleUserStatus(), updateUser(), UserWithRole (+5 more)
-
-### Community 77 - "KasirPage"
-Cohesion: 0.07
-Nodes (30): KasirPage(), getGrandTotal(), handleBatalFinal(), handleBayarTunaiStep(), handleMethodWarningProceed(), muatDanCetakStruk(), useShiftAktif(), gabungCatatanItem() (+22 more)
+### Community 77 - "print-struk.ts"
+Cohesion: 0.20
+Nodes (14): centerText(), CopyType, formatRupiah(), garisPemisah(), nomorPesanan(), printStruk58(), renderAllPages(), renderDoc() (+6 more)
 
 ### Community 78 - "PROGRESS.md"
 Cohesion: 0.15
 Nodes (12): ⏳ BELUM, Berikutnya, PROGRESS - Sesi 2026-11-04 (Reservasi PBI-7.1), PROGRESS - Sesi 2026-11-17 (Skeleton dashboard per role), PROGRESS - Sesi 2026-11-17 (Status awal reservasi customer), PROGRESS - Sesi 2026-11-28 (Agentation berbasis branch), SELESAI, Selesai (+4 more)
 
 ### Community 79 - "export-laporan.ts"
-Cohesion: 0.36
-Nodes (9): centerText(), exportLaporanPDF(), footerLaporan(), formatRupiah(), headerLaporan(), KasirExport, MonthPDFData, renderRingkasanPDF() (+1 more)
+Cohesion: 0.20
+Nodes (13): COLORS, GrafikMenu(), TooltipPayload, centerText(), exportLaporanPDF(), footerLaporan(), formatRupiah(), headerLaporan() (+5 more)
 
 ### Community 81 - "graphify.js"
 Cohesion: 0.32
@@ -547,15 +543,15 @@ Nodes (10): clickMock, createElementMock, createObjectUrlMock, excelState, FakeJ
 
 ### Community 84 - "core.py"
 Cohesion: 0.08
-Nodes (43): _contains_phrase(), _domain_keywords(), _exact_match_diagnostic(), _exact_row_identity(), _file_signature(), _get_bm25(), _legacy_successor_guidance(), _load_csv() (+35 more)
+Nodes (37): _contains_phrase(), _domain_keywords(), _exact_match_diagnostic(), _exact_row_identity(), _file_signature(), _get_bm25(), _load_csv(), _load_csv_snapshot() (+29 more)
 
 ### Community 85 - "format_preview_html"
 Cohesion: 0.08
-Nodes (24): _button_outline_text_color(), _contrast_ratio(), format_master_md(), Slugify a name into a single safe path segment. Only [a-z0-9_-] survives; every…, Format design system as MASTER.md with hierarchical override logic., WCAG contrast ratio for two hex colors, or None if either is invalid., Primary for outline-button text when it is readable, else the foreground., safe_slug() (+16 more)
+Nodes (24): _button_outline_text_color(), _contrast_ratio(), Slugify a name into a single safe path segment. Only [a-z0-9_-] survives; every…, WCAG contrast ratio for two hex colors, or None if either is invalid., Primary for outline-button text when it is readable, else the foreground., Resolve preview language and direction; only letters count for inference., resolve_preview_locale(), safe_slug() (+16 more)
 
-### Community 86 - "parse_decision_rules"
+### Community 86 - "scoring.ts"
 Cohesion: 0.21
-Nodes (7): apply_decision_rules(), _object_without_duplicates(), parse_decision_rules(), Return deterministic mutations and an audit trail; never execute data., Parse the canonical condition -> action-array representation., _validate_action(), _check_reasoning_contract()
+Nodes (15): MenuBahanData, alasanMenu(), BOBOT_CBF_SAJA, BOBOT_HYBRID, BobotHybrid, clamp01(), lolosGate(), MenuPenilaian (+7 more)
 
 ### Community 88 - "test_data_contracts.py"
 Cohesion: 0.11
@@ -577,17 +573,17 @@ Nodes (14): 1. Keputusan Produk, 2. Matriks Role, 3. Acceptance Criteria, 4. Tah
 Cohesion: 0.18
 Nodes (10): Component Test, Priority Test, Project Context, Role & Folder Access, Rules, Test Examples, Tester Agent, Tester Logic (BE Tester) (+2 more)
 
-### Community 93 - "lib/shift.ts"
-Cohesion: 0.21
-Nodes (19): ambilShiftRow(), autoCloseShifts(), bukaShift(), getShiftAktif(), tutupShift(), hitungUangHarap(), JamJadwal, bisaTransaksiKasir() (+11 more)
+### Community 93 - "actions/shift.test.ts"
+Cohesion: 0.10
+Nodes (24): ambilJadwalShift(), getAksesJadwalKasir(), getDaftarKasir(), getDaftarKasirLengkap(), getJadwalShift(), getKasKeluarAktif(), getPengaturanKasirShift(), getSisaPesanan() (+16 more)
 
-### Community 94 - "live-cache.ts"
-Cohesion: 0.27
-Nodes (10): PesananSelesaiPage(), loadData(), handleOpenChange(), OpsiLiveAction, useLiveAction(), bacaCache(), EntriCache, hapusCache() (+2 more)
+### Community 94 - "auth.ts"
+Cohesion: 0.06
+Nodes (30): logoutAction(), ambilNilaiPengaturan(), getJamOperasional(), getPengaturan(), KUNCI_JAM, setPengaturan(), sweepMejaIstirahat(), updateExpiryJam() (+22 more)
 
 ### Community 95 - "design_system.py"
-Cohesion: 0.06
-Nodes (40): _char_display_width(), _collect_dial_conflicts(), _css_font_family(), _detect_page_type(), _flatten_tokens(), format_page_override_md(), _generate_intelligent_overrides(), _is_negated_dark() (+32 more)
+Cohesion: 0.10
+Nodes (25): _css_font_family(), _detect_page_type(), _flatten_tokens(), format_page_override_md(), _generate_intelligent_overrides(), _is_negated_dark(), _matches_phrase(), _query_wants_app_shell() (+17 more)
 
 ### Community 98 - "seed-historical.ts"
 Cohesion: 0.60
@@ -609,13 +605,13 @@ Nodes (5): butuhBumbu(), DRY_RUN, main(), prisma, upsertBahan()
 Cohesion: 0.50
 Nodes (4): Follow-up: error halaman /dashboard/meja owner, PROGRESS - Sesi 2026-11-23 (Meja QR kosong di reservasi + rule test), Selesai, Verifikasi
 
-### Community 105 - "format_ascii_box"
-Cohesion: 0.09
-Nodes (16): ansi_ljust(), display_width(), format_ascii_box(), format_markdown(), _mode_support_labels(), Format design system as Unicode box with ANSI color swatches., Format design system as markdown., Light/dark support labels that agree with the product's anti-patterns. A light… (+8 more)
+### Community 105 - "test_design_system_mode.py"
+Cohesion: 0.07
+Nodes (21): _filter_anti_patterns_for_mode(), format_ascii_box(), format_markdown(), format_master_md(), hex_to_ansi(), _light_mode_search_query(), _mode_support_labels(), Format design system as Unicode box with ANSI color swatches. (+13 more)
 
-### Community 106 - "jadwal.ts"
-Cohesion: 0.27
-Nodes (12): updateJamOperasional(), validasiJadwal(), PengaturanForm(), handleJamSubmit(), handleSubmit(), cariSlot(), deskripsiJadwal(), formatJam() (+4 more)
+### Community 106 - "cf.ts"
+Cohesion: 0.24
+Nodes (14): src_data_menu_similarity, ambilSimilarity(), BOBOT_RANK, bobotRank(), buatPetaSimilarity(), hitungSkorSosial(), kunciPasangan(), matriksRef (+6 more)
 
 ### Community 108 - "Rencana Integration Testing - Pringmoni"
 Cohesion: 0.12
@@ -682,12 +678,12 @@ Cohesion: 0.17
 Nodes (11): Correctness Review, Maintainability Review, Output Format, Performance Review, Phase 1: Gather Context, Phase 2: Multi-Perspective Analysis, Phase 3: Synthesize Findings, Review Mode - Comprehensive Code Review (+3 more)
 
 ### Community 130 - "search"
-Cohesion: 0.07
-Nodes (14): _normalize_rtl_level(), Resolve a deprecated in-domain alias, or expose a cross-domain redirect., Validate an rtl request. Returns None when RTL filtering is off., Row predicate for a validated rtl level ('all' accepts every level)., Main search function with auto-domain detection. rtl: None (off) or one of…, _rtl_row_filter(), search(), _style_search_destination() (+6 more)
+Cohesion: 0.09
+Nodes (12): _normalize_rtl_level(), Resolve a deprecated in-domain alias, or expose a cross-domain redirect., Validate an rtl request. Returns None when RTL filtering is off., Main search function with auto-domain detection. rtl: None (off) or one of…, search(), _style_search_destination(), TestTraditionalChineseAliases, TestSearchDomains (+4 more)
 
-### Community 131 - "auth.ts"
-Cohesion: 0.06
-Nodes (38): ambilPaidStaleWarnings(), cekAutoCancelOtomatis(), getDashboardCharts(), getDashboardStats(), getPaidStaleWarnings(), hitungDashboardCharts(), hitungDashboardStats(), PaidStaleOrder (+30 more)
+### Community 131 - "actions/shift.ts"
+Cohesion: 0.12
+Nodes (17): AksesJadwalKasir, ambilRiwayatShift(), HasilBukaShift, HasilShiftAktif, HasilTutupShift, InputJadwal, keShiftAktif(), PengaturanKasirShift (+9 more)
 
 ### Community 132 - "Alur Kerja Wajib (Anti-Churn)"
 Cohesion: 0.11
@@ -793,21 +789,21 @@ Nodes (4): BELUM, PROGRESS - Sesi 2026-11-28 (Searchbar HP ringkas, UX voucher, 
 Cohesion: 0.50
 Nodes (4): Berikutnya, Catatan, PROGRESS - Sesi 2026-11-05 (Whitebox Testing S0), Selesai
 
-### Community 160 - "ReservasiCustomerPage"
-Cohesion: 0.23
-Nodes (10): formatRupiah(), formatTanggalPanjang(), formatWaktu(), ReservasiCustomerPage(), lanjut(), pilihTanggal(), unduhQris(), sesiTersediaUntukTanggal() (+2 more)
+### Community 160 - "status-badge.ts"
+Cohesion: 0.15
+Nodes (12): BadgeVariant, getStatusBadge(), MAPS, MEJA, MENU, PEMBAYARAN, PESANAN, PRIMARY (+4 more)
 
-### Community 161 - "kasir/page.tsx"
-Cohesion: 0.10
-Nodes (28): metodeColors, metodeIcons, metodeLabels, Pesanan, PesananItem, statusBayarColors, statusBayarLabels, LaporanPage() (+20 more)
+### Community 161 - "reservasi/page.tsx"
+Cohesion: 0.13
+Nodes (19): ALASAN_CEPAT, MejaRow, MenuRow, METODE_DP_LABEL, ReservasiItemDraft, ReservasiItemRow, ReservasiRow, STATUS_LABEL (+11 more)
 
-### Community 163 - "DashboardClient.tsx"
-Cohesion: 0.42
-Nodes (9): DashboardClient(), DashboardClientProps, SidebarMobile(), useMediaQuery(), getNavItems(), isNavActive(), normalizeRole(), Sidebar() (+1 more)
+### Community 163 - "pesanan-baru/[id]/page.tsx"
+Cohesion: 0.24
+Nodes (11): PembayaranInfo, PesananSelesaiPage(), loadData(), PindahMejaSheet(), handleOpenChange(), handlePindah(), bacaCache(), EntriCache (+3 more)
 
 ### Community 164 - "DesignSystemGenerator"
-Cohesion: 0.07
-Nodes (17): DesignSystemGenerator, _palette_is_dark(), WCAG relative luminance of a #RRGGBB string, or None if unparseable., True when a colors.csv row's Background is a dark surface., Generates design system recommendations from aggregated searches., Load reasoning rules from CSV., Return the typography.csv row with this Font Pairing Name ({} if absent)., Execute searches across multiple domains. (+9 more)
+Cohesion: 0.11
+Nodes (11): DesignSystemGenerator, _palette_is_dark(), WCAG relative luminance of a #RRGGBB string, or None if unparseable., True when a colors.csv row's Background is a dark surface., Generates design system recommendations from aggregated searches., Load reasoning rules from CSV., _relative_luminance(), TestReasoningMatch (+3 more)
 
 ### Community 165 - "Penjelasan Test Operasi Database — `meja-operasi.test.ts`"
 Cohesion: 0.22
@@ -817,13 +813,9 @@ Nodes (8): Konsep Dasar (mengapa ada `describe`, `it`, `expect`, mock), Penjelas
 Cohesion: 0.10
 Nodes (19): 1. Ringkasan, 2. Perubahan Database, 3. Server Actions, 4. UI, 5. Integrasi, 6. Verifikasi, 7. Checklist Uji Manual, 8. Batasan yang Diketahui (+11 more)
 
-### Community 169 - "20260408053831_init_all_schema/migration.sql"
-Cohesion: 0.19
-Nodes (12): "detail_pesanan", "kategori_menu", "logs", "meja", "menu", "menu_foto", "pesanan", "users" (+4 more)
-
 ### Community 173 - "BM25"
-Cohesion: 0.09
-Nodes (10): BM25, BM25 ranking algorithm for text search, Lowercase, normalize synonyms, split, remove punctuation, filter stopwords, Build BM25 index from documents, Score all documents against query, All indexed terms, for suggestion/typo-recovery purposes., TestCjkProductSearchAliases, TestBm25CoreBehavior (+2 more)
+Cohesion: 0.11
+Nodes (9): BM25, BM25 ranking algorithm for text search, Lowercase, normalize synonyms, split, remove punctuation, filter stopwords, Build BM25 index from documents, Score all documents against query, All indexed terms, for suggestion/typo-recovery purposes., TestBm25CoreBehavior, TestDiagnosticsContracts (+1 more)
 
 ### Community 178 - "UI/UX Motion + Unslop Plan (Pringmoni)"
 Cohesion: 0.09
@@ -837,21 +829,21 @@ Nodes (18): Before Delivering App UI, Example Workflow, If a search returns 0 re
 Cohesion: 0.60
 Nodes (5): main(), prisma, randomInt(), randomItem(), randomTime()
 
-### Community 190 - "status-badge.ts"
-Cohesion: 0.15
-Nodes (12): BadgeVariant, getStatusBadge(), MAPS, MEJA, MENU, PEMBAYARAN, PESANAN, PRIMARY (+4 more)
+### Community 190 - "parse_decision_rules"
+Cohesion: 0.21
+Nodes (7): apply_decision_rules(), _object_without_duplicates(), parse_decision_rules(), Return deterministic mutations and an audit trail; never execute data., Parse the canonical condition -> action-array representation., _validate_action(), _check_reasoning_contract()
 
-### Community 191 - "notifikasi.ts"
-Cohesion: 0.11
-Nodes (19): getStaleOrders(), awalHari(), getNotifikasiDashboard(), getNotifikasiTerlambat(), KIND_PER_ROLE, klasifikasiPesanan(), NotifikasiPesananTerlambat, PesananNotifikasi (+11 more)
+### Community 191 - "dashboard.ts"
+Cohesion: 0.07
+Nodes (34): ambilPaidStaleWarnings(), autoCancelStaleUnpaid(), cekAutoCancelOtomatis(), getDashboardCharts(), getDashboardStats(), getPaidStaleWarnings(), getStaleOrders(), hitungDashboardCharts() (+26 more)
 
 ### Community 192 - "PROGRESS - Sesi 2026-11-06 (Whitebox Testing S1-S3 lanjutan)"
 Cohesion: 0.40
 Nodes (5): Berikutnya, Catatan, Hasil verifikasi, PROGRESS - Sesi 2026-11-06 (Whitebox Testing S1-S3 lanjutan), Selesai
 
-### Community 193 - "mood-fallback.ts"
+### Community 193 - "actions/voucher.ts"
 Cohesion: 0.21
-Nodes (11): HasilAnalisisGemini, analisaMoodFallback(), ATURAN, AturanMood, HasilFallbackMood, KriteriaSaran, PREFIXES, stem() (+3 more)
+Nodes (17): createVoucher(), deleteVoucher(), getVoucherList(), HasilValidasiVoucher, normalisasiKode(), requireOwner(), setStatusVoucher(), updateVoucher() (+9 more)
 
 ### Community 194 - "PROGRESS - Sesi 2026-11-05 (Whitebox Testing S3-S6)"
 Cohesion: 0.40
@@ -870,12 +862,12 @@ Cohesion: 0.13
 Nodes (3): TestFixtureValidation, TestMetricMath, TestThresholdGate
 
 ### Community 198 - "PROGRESS - Sesi 2026-09-02"
-Cohesion: 0.05
-Nodes (41): 1. Teks "Coret item" → "Tandai item", 2026-11-30 — Revisi feedback `/dashboard/shift`, 2026-11-30 — UI/UX Jadwal & Riwayat Shift, 2026-12-03 - Caching server actions (L1/L2/L3), 2026-12-13 - UI/UX Motion + Unslop Fase B�D, 2026-12-13 - UI/UX Unslop Fase 1/2/5 (lanjutan plan lama), 2026-12-13 - UI/UX Unslop Fase 6 (animasi CSS ringan), 2026-12-20 - Mega perbaikan Stage 2 (database) (+33 more)
+Cohesion: 0.04
+Nodes (45): 1. Teks "Coret item" → "Tandai item", 2026-11-30 — Revisi feedback `/dashboard/shift`, 2026-11-30 — UI/UX Jadwal & Riwayat Shift, 2026-12-03 - Caching server actions (L1/L2/L3), 2026-12-13 - UI/UX Motion + Unslop Fase B�D, 2026-12-13 - UI/UX Unslop Fase 1/2/5 (lanjutan plan lama), 2026-12-13 - UI/UX Unslop Fase 6 (animasi CSS ringan), 2026-12-20 - Mega perbaikan Stage 2 (database) (+37 more)
 
-### Community 199 - "GrafikMenu.tsx"
-Cohesion: 0.40
-Nodes (4): COLORS, GrafikMenu(), TooltipPayload, MenuTerlaris
+### Community 199 - "fixtures.ts"
+Cohesion: 0.07
+Nodes (28): forgotPasswordAction(), resetPasswordAction(), ForgotPasswordPage(), sendResetPasswordEmail(), transporter, hitungStatus(), potongStokDapur(), detailPesananFixture (+20 more)
 
 ### Community 200 - "PROGRESS - Sesi 2026-11-07 (Whitebox: rencana ke depan + commit unit test S0-S6)"
 Cohesion: 0.40
@@ -905,25 +897,21 @@ Nodes (4): BELUM, PROGRESS - Sesi 2026-12-05 (Fase 1–2 cache L1–L3; offline 
 Cohesion: 0.50
 Nodes (4): BELUM, PROGRESS - Sesi 2026-11-17 (Feedback halaman Reservasi Berhasil), SELESAI, VERIFIKASI
 
-### Community 211 - "gemini.ts"
+### Community 212 - "mood-fallback.ts"
+Cohesion: 0.19
+Nodes (12): HasilAnalisisGemini, analisaMoodFallback(), ATURAN, AturanMood, HasilFallbackMood, KriteriaSaran, tokenUnik(), PREFIXES (+4 more)
+
+### Community 213 - "KasirPage"
+Cohesion: 0.15
+Nodes (6): KasirPage(), getGrandTotal(), handleBatalFinal(), handleBayarTunaiStep(), handleMethodWarningProceed(), useShiftAktif()
+
+### Community 214 - "jadwal.ts"
 Cohesion: 0.25
-Nodes (10): analisaKriteriaGemini(), BahanDeskripsiMenu, clamp01(), daftarString(), GeminiError, GeminiResponse, generateDeskripsiMenuGemini(), panggilGemini() (+2 more)
-
-### Community 212 - "reservasi/page.tsx"
-Cohesion: 0.13
-Nodes (19): ALASAN_CEPAT, MejaRow, MenuRow, METODE_DP_LABEL, ReservasiItemDraft, ReservasiItemRow, ReservasiRow, STATUS_LABEL (+11 more)
-
-### Community 213 - "cf.ts"
-Cohesion: 0.23
-Nodes (14): src_data_menu_similarity, ambilSimilarity(), BOBOT_RANK, bobotRank(), buatPetaSimilarity(), hitungSkorSosial(), kunciPasangan(), matriksRef (+6 more)
-
-### Community 214 - "actions/shift.test.ts"
-Cohesion: 0.11
-Nodes (22): getAksesJadwalKasir(), getDaftarKasir(), getDaftarKasirLengkap(), getKasKeluarAktif(), getPengaturanKasirShift(), getSisaPesanan(), hapusJadwalShift(), maxUrutan() (+14 more)
+Nodes (14): updateJamOperasional(), bukaShift(), validasiJadwal(), PengaturanForm(), handleJamSubmit(), handleSubmit(), cariSlot(), deskripsiJadwal() (+6 more)
 
 ### Community 215 - "detect_domain"
-Cohesion: 0.23
-Nodes (3): detect_domain(), Auto-detect the most relevant domain from query. Matches are weighted by…, TestDomainDetection
+Cohesion: 0.10
+Nodes (12): detect_domain(), _legacy_successor_guidance(), _normalize(), Whether a stack query explicitly targets an older framework generation., Choose one coherent applicability generation for stack retrieval., Prefer the explicit successor row for a brand-new app on legacy-only stacks., Apply Arabic diacritic stripping and longest-first synonym substitution at…, Auto-detect the most relevant domain from query. Matches are weighted by… (+4 more)
 
 ### Community 216 - "Common Rules for Professional UI + Pre-Delivery Checklist"
 Cohesion: 0.14
@@ -945,17 +933,17 @@ Nodes (13): 10. Charts & Data (LOW), 1. Accessibility (CRITICAL), 2. Touch & Int
 Cohesion: 0.50
 Nodes (4): Berikutnya, Catatan, PROGRESS - Sesi 2026-11-05 (Whitebox Testing S1), Selesai
 
-### Community 222 - "ShiftSidebarStatus.tsx"
-Cohesion: 0.83
-Nodes (3): jamLabel(), rupiah(), ShiftSidebarStatus()
+### Community 222 - "PieKategori.tsx"
+Cohesion: 0.33
+Nodes (4): CATEGORY_COLORS, PieKategori(), PieTooltipPayload, KategoriAnalisis
 
-### Community 223 - "apakahErrorJaringan"
-Cohesion: 0.36
-Nodes (8): handleCek(), handleSubmit(), handleUpload(), load(), ConnectionGuard(), apakahErrorJaringan(), laporkanKoneksiPutus(), simpanHasilReservasi()
+### Community 223 - "fee.ts"
+Cohesion: 0.46
+Nodes (6): ADMIN_FEE_QRIS_PERSEN, ADMIN_FEE_TRANSFER, EXPIRY_QRIS_MENIT, EXPIRY_TRANSFER_MENIT, hitungAdminFee(), hitungExpiryMenit()
 
 ### Community 224 - "app/layout.tsx"
-Cohesion: 0.20
-Nodes (9): src_app_globals, geistMono, geistMonoHeading, geistSans, inter, metadata, RootLayout(), Providers() (+1 more)
+Cohesion: 0.09
+Nodes (22): src_app_globals, geistMono, geistMonoHeading, geistSans, inter, metadata, RootLayout(), Providers() (+14 more)
 
 ### Community 225 - "PROGRESS - Sesi 2026-12-05 (Health check + probe cache L2/L3)"
 Cohesion: 0.67
@@ -968,10 +956,6 @@ Nodes (7): Dithering, Duotone, Effects, Glyphs, Halftone dots, Implementation, P
 ### Community 227 - "Visuals"
 Cohesion: 0.29
 Nodes (7): Decide what the visual is, Generate it, Objects for moments, Prompt recipe, Put it on the page, Styles that work, Visuals
-
-### Community 230 - "kategori-icon.ts"
-Cohesion: 0.31
-Nodes (8): KategoriLabel(), CATEGORY_ICON_MAP, CATEGORY_ICON_OPTIONS, EXTRA_CATEGORY_ICONS, getKategoriIcon(), KategoriIconOption, LEGACY_ICON_ALIASES, suggestKategoriIcon()
 
 ### Community 234 - "Korean, Japanese and Chinese"
 Cohesion: 0.33
@@ -1013,9 +997,17 @@ Nodes (4): Berikutnya, Hasil verifikasi, PROGRESS - Sesi 2026-11-10 (Latihan uji
 Cohesion: 0.67
 Nodes (3): PROGRESS - Sesi 2026-12-08 (Agentation tidak tampil di production), SELESAI, VERIFIKASI
 
+### Community 249 - "pisahCatatanItem"
+Cohesion: 0.60
+Nodes (3): DetailPesananPage(), gabungCatatanItem(), pisahCatatanItem()
+
 ### Community 250 - "GrafikPeakHours.tsx"
 Cohesion: 0.23
 Nodes (7): amberGradient(), calcTicks(), GrafikPeakHours(), TooltipPayload, GrafikPendapatan(), TooltipPayload, GrafikPoint
+
+### Community 251 - "cn"
+Cohesion: 0.06
+Nodes (56): MejaTersediaPindah, validateVoucher(), LoginPage(), CheckoutData, CheckoutPage(), CreatePesananResult, metodeOptions, CustomerMenuPage() (+48 more)
 
 ### Community 258 - "_select_palette_for_mode"
 Cohesion: 0.23
@@ -1025,9 +1017,9 @@ Nodes (7): _derive_dark_palette(), _derive_light_palette(), Keep product brand t
 Cohesion: 0.24
 Nodes (3): read_rows(), RtlCliTest, RtlDataContractTest
 
-### Community 261 - "PieKategori.tsx"
-Cohesion: 0.33
-Nodes (4): CATEGORY_COLORS, PieKategori(), PieTooltipPayload, KategoriAnalisis
+### Community 261 - "actions/reservasi.ts"
+Cohesion: 0.13
+Nodes (22): ref_crypto, activeReservationStatuses(), ALLOWED_ROLES, ambilMejaUntukReservasi(), ambilReservasi(), ArrayItem, cancelReservasi(), createReservasi() (+14 more)
 
 ### Community 262 - "test_design_system_preview.py"
 Cohesion: 0.09
@@ -1045,13 +1037,13 @@ Nodes (3): read_rows(), TestTextLayoutDataContracts, TestTextLayoutRetrieval
 Cohesion: 0.28
 Nodes (3): Retrieve the form error-handling guidelines and keep generic queries on generic…, TestFormErrorHandling, ux_rows()
 
-### Community 266 - "speech.ts"
-Cohesion: 0.70
-Nodes (4): canAccessSpeech(), canViewSpeech(), getHasilSpeech(), SpeechDeveloperPage()
+### Community 266 - "useOrdersRealtime"
+Cohesion: 0.39
+Nodes (6): DashboardRealtimeRefresh(), lepasPusher(), listeners, pasangPusher(), PESANAN_EVENTS, useOrdersRealtime()
 
 ### Community 267 - "test_chinese_script_locale.py"
-Cohesion: 0.15
-Nodes (8): _chinese_script(), _infer_chinese_lang(), Return zh-Hant, zh-Hans or zh for Chinese text, None otherwise. Japanese (kana)…, Map a BCP 47 tag to "hant" / "hans" (None when not a scripted Chinese tag)., Resolve preview language and direction; only letters count for inference., resolve_preview_locale(), TestChineseScriptInference, TestChineseTypographySelection
+Cohesion: 0.16
+Nodes (6): _chinese_script(), _infer_chinese_lang(), Return zh-Hant, zh-Hans or zh for Chinese text, None otherwise. Japanese (kana)…, Map a BCP 47 tag to "hant" / "hans" (None when not a scripted Chinese tag)., TestChineseScriptInference, TestChineseTypographySelection
 
 ### Community 269 - "search.py"
 Cohesion: 0.33
@@ -1081,37 +1073,37 @@ Nodes (3): BELUM, PROGRESS - Sesi 2026-11-15 (Link Reservasi Umum + Window 7 Har
 Cohesion: 0.67
 Nodes (3): PROGRESS - Sesi 2026-11-17 (Badge status meja), SELESAI, VERIFIKASI
 
-### Community 287 - "reservasi-hasil.ts"
-Cohesion: 0.17
-Nodes (10): CekReservasiPage(), formatRupiah(), formatWaktu(), labelStatus(), ambilHasilReservasi(), HASIL_STORAGE_KEY, HASIL_STORAGE_TTL_MS, HasilReservasi (+2 more)
+### Community 287 - "gemini.ts"
+Cohesion: 0.25
+Nodes (10): analisaKriteriaGemini(), BahanDeskripsiMenu, clamp01(), daftarString(), GeminiError, GeminiResponse, generateDeskripsiMenuGemini(), panggilGemini() (+2 more)
 
-### Community 291 - ""jadwal_kasir""
-Cohesion: 0.40
-Nodes (3): "jadwal_shift", "kas_keluar", "jadwal_kasir"
+### Community 288 - "PerbandinganCard.tsx"
+Cohesion: 0.67
+Nodes (3): formatRupiah(), PerbandinganCard(), PerbandinganData
 
-### Community 293 - "agentation-toolbar.tsx"
-Cohesion: 0.70
-Nodes (4): AgentationToolbar(), getEndpoint(), getServerEndpoint(), subscribe()
+### Community 290 - "ClockDisplay.tsx"
+Cohesion: 0.60
+Nodes (5): ClockDisplay(), getServerSnapshot(), getSnapshot(), pad(), subscribe()
 
 ## Knowledge Gaps
-- **1410 isolated node(s):** `$schema`, `@opencode-ai/plugin`, `recentTaskCalls`, `SENSITIVE_FILES`, `editedFiles` (+1405 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1872 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **53 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **1421 isolated node(s):** `$schema`, `@opencode-ai/plugin`, `recentTaskCalls`, `SENSITIVE_FILES`, `editedFiles` (+1416 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1885 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **50 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `reservasi` connect `20260408053831_init_all_schema/migration.sql` to `nav-items.ts`?**
-  _High betweenness centrality (0.012) - this node is a cross-community bridge._
-- **Why does `"users"` connect `20260408053831_init_all_schema/migration.sql` to `"jadwal_kasir"`?**
-  _High betweenness centrality (0.011) - this node is a cross-community bridge._
-- **Why does `cn()` connect `cn` to `app/layout.tsx`, `kasir/page.tsx`, `DashboardClient.tsx`, `card.tsx`, `page-skeleton.tsx`, `menu-management.tsx`, `dashboard/pesanan/page.tsx`, `button.tsx`, `StaleNotificationBell.tsx`, `reservasi/page.tsx`, `actions/voucher.ts`, `[tokenMeja]/page.tsx`?**
-  _High betweenness centrality (0.011) - this node is a cross-community bridge._
+- **Why does `search()` connect `search` to `test_rtl_support.py`, `test_text_layout_resilience.py`, `TestFormErrorHandling`, `TestStyleTaxonomy`, `test_chinese_script_locale.py`, `TestMapGuidance`, `search.py`, `BM25`, `TestAmbientMotionPresets`, `core.py`, `test_ime_composition.py`, `format_preview_html`, `detect_domain`, `test_core_data_quality.py`, `search_stack`, `design_system.py`, `.generate`?**
+  _High betweenness centrality (0.009) - this node is a cross-community bridge._
 - **What connects `$schema`, `@opencode-ai/plugin`, `recentTaskCalls` to the rest of the system?**
-  _1410 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `test_core_data_quality.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.14130434782608695 - nodes in this community are weakly interconnected._
-- **Should `actions/shift.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.11428571428571428 - nodes in this community are weakly interconnected._
+  _1421 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `page-skeleton.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.061072261072261075 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.055533199195171024 - nodes in this community are weakly interconnected._
+- **Should `compilerOptions` be split into smaller, more focused modules?**
+  _Cohesion score 0.06451612903225806 - nodes in this community are weakly interconnected._
+- **Should `src/types/index.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.05128205128205128 - nodes in this community are weakly interconnected._
+- **Should `LaporanClient.tsx` be split into smaller, more focused modules?**
+  _Cohesion score 0.12681159420289856 - nodes in this community are weakly interconnected._
+- **Should `types/index.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.08 - nodes in this community are weakly interconnected._

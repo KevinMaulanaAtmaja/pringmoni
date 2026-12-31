@@ -27,6 +27,8 @@ import {
 import { getMenusForCustomer } from "@/app/actions/pesanan"
 import { getKategoriMenus } from "@/app/actions/menu"
 import { hitungRincianDp, DP_PERSEN } from "@/lib/dp"
+import { useHalaman } from "@/hooks/use-halaman"
+import { NavigasiHalaman } from "@/components/ui/navigasi-halaman"
 import {
   ACARA_RESERVASI,
   gabungCatatanReservasi,
@@ -145,7 +147,13 @@ export default function ReservasiPage() {
   const role = rawRole === "kasir" ? "cashier" : rawRole
   const canReservasi = role === "cashier"
 
-  const [reservasiList, setReservasiList] = useState<ReservasiRow[]>([])
+  const [filterText, setFilterText] = useState("")
+  const [filterStatus, setFilterStatus] = useState<StatusFilter>("all")
+  const { items: reservasiList, loading: loadingList, halaman, totalHalaman, keHalaman, muatUlang } =
+    useHalaman<ReservasiRow>(
+      (opsi) => getReservasi({ status: "all", halaman: opsi }) as never,
+      canReservasi ? { search: filterText, status: filterStatus } : undefined
+    )
   const [mejaReservasi, setMejaReservasi] = useState<MejaRow[]>([])
   const [menusReservasi, setMenusReservasi] = useState<MenuRow[]>([])
   const [kategorisReservasi, setKategorisReservasi] = useState<{ id: number; namaKategori: string }[]>([])
@@ -167,8 +175,6 @@ export default function ReservasiPage() {
   const [activeKategori, setActiveKategori] = useState("Semua")
   const [reservasiStep, setReservasiStep] = useState<1 | 2 | 3>(1)
   const [submittingReservasi, setSubmittingReservasi] = useState(false)
-  const [filterText, setFilterText] = useState("")
-  const [filterStatus, setFilterStatus] = useState<StatusFilter>("all")
   const [cancelTarget, setCancelTarget] = useState<ReservasiRow | null>(null)
   const [cancelAlasan, setCancelAlasan] = useState("")
   const [submittingCancel, setSubmittingCancel] = useState(false)
@@ -207,20 +213,18 @@ export default function ReservasiPage() {
       } catch (e) {
         console.error(e)
       }
-      const [resSettled, mejaSettled, menuSettled, kategoriSettled] = await Promise.allSettled([
-        getReservasi({ status: "all" }),
+      const [mejaSettled, menuSettled, kategoriSettled] = await Promise.allSettled([
         getMejaUntukReservasi(),
         getMenusForCustomer(),
         getKategoriMenus(),
       ])
-      const resResult = resSettled.status === "fulfilled" ? resSettled.value : undefined
+      await muatUlang()
       const mejaResult = mejaSettled.status === "fulfilled" ? mejaSettled.value : undefined
       const menuResult = menuSettled.status === "fulfilled" ? menuSettled.value : undefined
       const kategoriResult = kategoriSettled.status === "fulfilled" ? kategoriSettled.value : undefined
-      for (const settled of [resSettled, mejaSettled, menuSettled, kategoriSettled]) {
+      for (const settled of [mejaSettled, menuSettled, kategoriSettled]) {
         if (settled.status === "rejected") console.error(settled.reason)
       }
-      if (Array.isArray(resResult)) setReservasiList(resResult as ReservasiRow[])
       if (Array.isArray(mejaResult)) setMejaReservasi(mejaResult as MejaRow[])
       setMenusReservasi(Array.isArray(menuResult) ? (menuResult as MenuRow[]) : [])
       setKategorisReservasi(
@@ -234,23 +238,13 @@ export default function ReservasiPage() {
       setLoadingReservasi(false)
       setLoading(false)
     }
-  }, [canReservasi])
+  }, [canReservasi, muatUlang])
 
   useEffect(() => {
     fetchReservasiData()
   }, [fetchReservasiData])
 
-  const filteredReservasi = reservasiList.filter((r) => {
-    if (filterStatus !== "all" && r.statusReservasi !== filterStatus) return false
-    if (filterText) {
-      const q = filterText.toLowerCase()
-      const matchNama = r.namaPelanggan.toLowerCase().includes(q)
-      const matchMeja = r.nomorMeja.toLowerCase().includes(q)
-      const matchHp = r.noHp?.toLowerCase().includes(q) ?? false
-      if (!matchNama && !matchMeja && !matchHp) return false
-    }
-    return true
-  })
+  const filteredReservasi = reservasiList
 
   const kategoriMenu = useMemo(
     () => ["Semua", ...kategorisReservasi.map((k) => k.namaKategori)],
@@ -706,6 +700,13 @@ export default function ReservasiPage() {
           ))}
         </StaggerGroup>
       )}
+
+      <NavigasiHalaman
+        halaman={halaman}
+        totalHalaman={totalHalaman}
+        loading={loadingList}
+        onPindah={keHalaman}
+      />
 
       <Dialog
         open={isCreateOpen}

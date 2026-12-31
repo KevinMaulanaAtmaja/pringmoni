@@ -6,6 +6,7 @@ import bcrypt from 'bcryptjs'
 import { revalidatePath } from 'next/cache'
 import { auth } from '@/lib/auth'
 import { cachedJSON, bumpVersi } from '@/lib/cache'
+import { buatHasilHalaman, opsiHalaman, type HasilHalaman, type OpsiHalaman } from '@/lib/paginasi'
 
 export type UserWithRole = {
   id: number
@@ -23,24 +24,50 @@ async function requireOwner() {
   }
 }
 
-export async function getUsers(): Promise<UserWithRole[]> {
+export async function getUsers(): Promise<UserWithRole[]>
+export async function getUsers(halaman: OpsiHalaman): Promise<HasilHalaman<UserWithRole>>
+export async function getUsers(halaman?: OpsiHalaman): Promise<UserWithRole[] | HasilHalaman<UserWithRole>> {
   await requireOwner()
+  const p = opsiHalaman(halaman)
+  const f = halaman?.filter
+  const where = {
+    ...(f?.search
+      ? {
+          OR: [
+            { username: { contains: f.search, mode: 'insensitive' as const } },
+            { email: { contains: f.search, mode: 'insensitive' as const } },
+          ],
+        }
+      : {}),
+    ...(f?.role && f.role !== 'all' ? { role: f.role as RoleUser } : {}),
+    ...(f?.status && f.status !== 'all' ? { status: f.status === 'active' } : {}),
+  }
   return cachedJSON(
-    { domain: 'users', key: 'list', ttl: 120 },
+    {
+      domain: 'users',
+      key: halaman
+        ? `list:p${p.halaman}:${p.ukuran}:${JSON.stringify(f ?? {})}`
+        : 'list',
+      ttl: 120,
+    },
     async () => {
-      const users = await prisma.users.findMany({
-        select: {
-          id: true,
-          username: true,
-          email: true,
-          role: true,
-          status: true,
-          createdAt: true,
-          password: false,
-        },
-        orderBy: { createdAt: 'desc' },
-      })
-      return users
+      const select = {
+        id: true,
+        username: true,
+        email: true,
+        role: true,
+        status: true,
+        createdAt: true,
+        password: false,
+      }
+      if (!halaman) {
+        return prisma.users.findMany({ where, select, orderBy: { createdAt: 'desc' } })
+      }
+      const [users, total] = await Promise.all([
+        prisma.users.findMany({ where, select, orderBy: { createdAt: 'desc' }, skip: p.skip, take: p.take }),
+        prisma.users.count({ where }),
+      ])
+      return buatHasilHalaman(users, total, p.halaman, p.ukuran)
     }
   )
 }

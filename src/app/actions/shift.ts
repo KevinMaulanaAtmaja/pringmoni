@@ -4,6 +4,7 @@ import prisma from "@/lib/prisma"
 import { revalidatePath } from "next/cache"
 import { auth } from "@/lib/auth"
 import { cachedJSON, bumpVersi } from "@/lib/cache"
+import { opsiHalaman, type OpsiHalaman } from "@/lib/paginasi"
 import { createLog } from "@/lib/log"
 import {
   HANYA_KASIR,
@@ -649,7 +650,8 @@ export async function tutupShift(
 export async function getRiwayatShift(filter?: {
   period?: "today" | "week" | "month" | "all"
   kasirUsername?: string
-}): Promise<{ shifts: ShiftRiwayat[] } | { error: string }> {
+  halaman?: OpsiHalaman
+}): Promise<{ shifts: ShiftRiwayat[]; total?: number; punyaLebih?: boolean } | { error: string }> {
   const session = await auth()
   if (!session?.user) return { error: "Unauthorized" }
   if (session.user.role !== "owner" && session.user.role !== "cashier") {
@@ -687,27 +689,37 @@ export async function getRiwayatShift(filter?: {
     where.waktuMasuk = { gte: start }
   }
 
+  const p = opsiHalaman(filter?.halaman)
   return cachedJSON(
     {
       domain: 'shift',
-      key: `riwayat:${session.user.role}:${isOwner ? (filter?.kasirUsername ?? 'all') : session.user.id}:${period}`,
+      key: filter?.halaman
+        ? `riwayat:${session.user.role}:${isOwner ? (filter?.kasirUsername ?? 'all') : session.user.id}:${period}:p${p.halaman}:${p.ukuran}`
+        : `riwayat:${session.user.role}:${isOwner ? (filter?.kasirUsername ?? 'all') : session.user.id}:${period}`,
       ttl: 60,
     },
-    () => ambilRiwayatShift(where)
+    () => ambilRiwayatShift(where, filter?.halaman ? p : undefined)
   )
 }
 
-async function ambilRiwayatShift(where: Record<string, unknown>) {
-  const rows = await prisma.shiftKasir.findMany({
-    where,
-    select: {
-      ...selectShift,
-      ...relasiShift,
-      sumberShift: { select: { id: true, kasir: { select: { username: true } } } },
-    },
-    orderBy: [{ statusShift: "asc" }, { waktuMasuk: "desc" }],
-    take: 200,
-  })
+async function ambilRiwayatShift(
+  where: Record<string, unknown>,
+  p?: ReturnType<typeof opsiHalaman>
+) {
+  const [rows, total] = await Promise.all([
+    prisma.shiftKasir.findMany({
+      where,
+      select: {
+        ...selectShift,
+        ...relasiShift,
+        sumberShift: { select: { id: true, kasir: { select: { username: true } } } },
+      },
+      orderBy: [{ statusShift: "asc" }, { waktuMasuk: "desc" }],
+      skip: p?.skip,
+      take: p ? p.take : 200,
+    }),
+    p ? prisma.shiftKasir.count({ where }) : Promise.resolve(0),
+  ])
 
   return {
     shifts: rows.map((row) => {
@@ -723,6 +735,7 @@ async function ambilRiwayatShift(where: Record<string, unknown>) {
         sumberShiftKasir: row.sumberShift?.kasir.username ?? null,
       }
     }),
+    ...(p ? { total, punyaLebih: p.halaman * p.ukuran < total } : {}),
   }
 }
 

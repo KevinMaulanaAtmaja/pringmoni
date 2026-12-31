@@ -7,6 +7,7 @@ import { after } from "next/server"
 import { cache } from "react"
 import { auth } from "@/lib/auth"
 import { cachedJSON, bumpVersi } from "@/lib/cache"
+import { buatHasilHalaman, opsiHalaman, type HasilHalaman, type OpsiHalaman } from "@/lib/paginasi"
 import { createLog } from "@/lib/log"
 import { requireShiftAktif, shiftAktifSlotSekarang } from "@/lib/shift"
 import { triggerPusher, ORDERS_CHANNEL, PESANAN_EVENTS } from "@/lib/pusher"
@@ -383,16 +384,32 @@ export async function createPesanan(data: CreatePesananData) {
   return { success: true, orderId: pesanan.midtransOrderId, id: pesanan.id }
 }
 
+type ArrayItem<T> = T extends Array<infer U> ? U : never
+type PesananDashboardItem = ArrayItem<Awaited<ReturnType<typeof ambilPesananDashboard>>>
+
 export async function getPesananForDashboard(filters?: {
   status?: string
   tanggal?: string
   mejaId?: number
-}) {
+}): Promise<PesananDashboardItem[] | { error: string }>
+export async function getPesananForDashboard(filters: {
+  status?: string
+  tanggal?: string
+  mejaId?: number
+  halaman: OpsiHalaman
+}): Promise<HasilHalaman<PesananDashboardItem> | { error: string }>
+export async function getPesananForDashboard(filters?: {
+  status?: string
+  tanggal?: string
+  mejaId?: number
+  halaman?: OpsiHalaman
+}): Promise<PesananDashboardItem[] | HasilHalaman<PesananDashboardItem> | { error: string }> {
   const session = await auth()
   if (!session?.user) {
     return { error: "Unauthorized" }
   }
 
+  const f = filters?.halaman?.filter
   const whereClause: Prisma.PesananWhereInput = {
     deletedAt: null,
     meja: { statusMeja: { in: Object.values(StatusMeja) } },
@@ -406,52 +423,97 @@ export async function getPesananForDashboard(filters?: {
     ...(filters?.mejaId ? { mejaId: filters.mejaId } : {}),
   }
 
+  if (f?.status && f.status !== 'all') {
+    whereClause.statusPesanan = f.status as StatusPesanan
+  }
+  if (f?.search) {
+    const kata = f.search.replace(/^#/, '')
+    const angka = Number(kata)
+    whereClause.OR = [
+      ...(Number.isInteger(angka) ? [{ id: angka }] : []),
+      { meja: { nomorMeja: { contains: kata, mode: 'insensitive' as const } } },
+    ]
+  }
+  if (f?.kategori === 'aktif') {
+    if (!f.status || f.status === 'all') {
+      whereClause.statusPesanan = {
+        in: [StatusPesanan.menunggu, StatusPesanan.diproses],
+      }
+      whereClause.createdAt = { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) }
+    }
+  } else if (f?.kategori === 'riwayat') {
+    whereClause.statusPesanan = { notIn: [StatusPesanan.menunggu, StatusPesanan.diproses] }
+    if (f.period && f.period !== 'all') {
+      const now = new Date()
+      let startDate: Date
+      if (f.period === 'today') {
+        startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+      } else if (f.period === 'week') {
+        startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+        startDate.setDate(startDate.getDate() - ((startDate.getDay() + 6) % 7))
+      } else {
+        startDate = new Date(now.getFullYear(), now.getMonth(), 1)
+      }
+      whereClause.createdAt = { gte: startDate }
+    }
+  }
+
+  const p = opsiHalaman(filters?.halaman)
   return cachedJSON(
     {
       domain: 'pesanan',
-      key: `dashboard:${session.user.role ?? 'unknown'}:${filters?.status ?? 'all'}:${filters?.tanggal ?? 'all'}:${filters?.mejaId ?? 'all'}`,
+      key: filters?.halaman
+        ? `dashboard:${session.user.role ?? 'unknown'}:${filters?.status ?? 'all'}:${filters?.tanggal ?? 'all'}:${filters?.mejaId ?? 'all'}:${JSON.stringify(f ?? {})}:p${p.halaman}:${p.ukuran}`
+        : `dashboard:${session.user.role ?? 'unknown'}:${filters?.status ?? 'all'}:${filters?.tanggal ?? 'all'}:${filters?.mejaId ?? 'all'}`,
       ttl: 10,
     },
-    () => ambilPesananDashboard(whereClause)
+    () => ambilPesananDashboard(whereClause, filters?.halaman ? p : undefined)
   )
 }
 
-async function ambilPesananDashboard(whereClause: Prisma.PesananWhereInput) {
-  const pesanan = await prisma.pesanan.findMany({
-    where: whereClause,
-    select: {
-      id: true,
-      mejaId: true,
-      statusPesanan: true,
-      statusPembayaran: true,
-      refundCatatan: true,
-      refundedAt: true,
-      metodePembayaran: true,
-      totalHarga: true,
-      dpNominal: true,
-      createdAt: true,
-      updatedAt: true,
-      namaPelanggan: true,
-      meja: {
-        select: {
-          nomorMeja: true,
-          tipeMeja: { select: { namaTipe: true } },
+async function ambilPesananDashboard(
+  whereClause: Prisma.PesananWhereInput,
+  p?: ReturnType<typeof opsiHalaman>
+) {
+  const [pesanan, total] = await Promise.all([
+    prisma.pesanan.findMany({
+      where: whereClause,
+      select: {
+        id: true,
+        mejaId: true,
+        statusPesanan: true,
+        statusPembayaran: true,
+        refundCatatan: true,
+        refundedAt: true,
+        metodePembayaran: true,
+        totalHarga: true,
+        dpNominal: true,
+        createdAt: true,
+        updatedAt: true,
+        namaPelanggan: true,
+        meja: {
+          select: {
+            nomorMeja: true,
+            tipeMeja: { select: { namaTipe: true } },
+          },
+        },
+        waiter: { select: { username: true } },
+        kasir: { select: { username: true } },
+        _count: { select: { detailPesanan: true } },
+        detailPesanan: {
+          take: 3,
+          orderBy: { id: 'asc' },
+          select: { menu: { select: { namaMenu: true } } },
         },
       },
-      waiter: { select: { username: true } },
-      kasir: { select: { username: true } },
-      _count: { select: { detailPesanan: true } },
-      detailPesanan: {
-        take: 3,
-        orderBy: { id: 'asc' },
-        select: { menu: { select: { namaMenu: true } } },
-      },
-    },
-    orderBy: { createdAt: 'desc' },
-    take: 100,
-  })
+      orderBy: { createdAt: 'desc' },
+      skip: p?.skip,
+      take: p ? p.take : 100,
+    }),
+    p ? prisma.pesanan.count({ where: whereClause }) : Promise.resolve(0),
+  ])
 
-  return pesanan.map(p => ({
+  const data = pesanan.map(p => ({
     id: p.id,
     mejaId: p.mejaId,
     meja: p.meja.nomorMeja,
@@ -472,6 +534,84 @@ async function ambilPesananDashboard(whereClause: Prisma.PesananWhereInput) {
     kasirUsername: p.kasir?.username || null,
     namaPelanggan: p.namaPelanggan || null,
   }))
+  return p ? buatHasilHalaman(data, total, p.halaman, p.ukuran) : data
+}
+
+export interface RingkasanRiwayatPesanan {
+  totalPendapatan: number
+  jumlahSelesai: number
+  jumlahDibatalkan: number
+  jumlahLunas: number
+}
+
+export async function getRingkasanRiwayatPesanan(filters?: {
+  search?: string
+  period?: 'all' | 'today' | 'week' | 'month'
+}): Promise<RingkasanRiwayatPesanan | { error: string }> {
+  const session = await auth()
+  if (!session?.user) {
+    return { error: "Unauthorized" }
+  }
+
+  const whereClause: Prisma.PesananWhereInput = {
+    deletedAt: null,
+    meja: { statusMeja: { in: Object.values(StatusMeja) } },
+    statusPesanan: { notIn: [StatusPesanan.menunggu, StatusPesanan.diproses] },
+  }
+
+  if (filters?.search) {
+    const kata = filters.search.replace(/^#/, '')
+    const angka = Number(kata)
+    whereClause.OR = [
+      ...(Number.isInteger(angka) ? [{ id: angka }] : []),
+      { meja: { nomorMeja: { contains: kata, mode: 'insensitive' as const } } },
+    ]
+  }
+
+  if (filters?.period && filters.period !== 'all') {
+    const now = new Date()
+    let startDate: Date
+    if (filters.period === 'today') {
+      startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    } else if (filters.period === 'week') {
+      startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+      startDate.setDate(startDate.getDate() - ((startDate.getDay() + 6) % 7))
+    } else {
+      startDate = new Date(now.getFullYear(), now.getMonth(), 1)
+    }
+    whereClause.createdAt = { gte: startDate }
+  }
+
+  return cachedJSON(
+    {
+      domain: 'pesanan',
+      key: `riwayat-ringkasan:${session.user.role ?? 'unknown'}:${filters?.search ?? ''}:${filters?.period ?? 'all'}`,
+      ttl: 10,
+    },
+    async () => {
+      const [pendapatanAgg, jumlahSelesai, jumlahDibatalkan, jumlahLunas] = await Promise.all([
+        prisma.pesanan.aggregate({
+          where: { ...whereClause, statusPembayaran: StatusBayar.berhasil },
+          _sum: { totalHarga: true },
+        }),
+        prisma.pesanan.count({
+          where: { ...whereClause, statusPesanan: StatusPesanan.selesai },
+        }),
+        prisma.pesanan.count({
+          where: { ...whereClause, statusPesanan: StatusPesanan.dibatalkan },
+        }),
+        prisma.pesanan.count({
+          where: { ...whereClause, statusPembayaran: StatusBayar.berhasil },
+        }),
+      ])
+      return {
+        totalPendapatan: Number(pendapatanAgg._sum.totalHarga ?? 0),
+        jumlahSelesai,
+        jumlahDibatalkan,
+        jumlahLunas,
+      }
+    }
+  )
 }
 
 export async function updatePembayaran(

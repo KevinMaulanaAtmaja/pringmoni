@@ -15,9 +15,9 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { LoadingProgress, ambilProgresTerakhir } from "@/components/ui/loading-progress"
-import { getPesananForDashboard, updateStatusPesanan, markPesananSelesai, getPesananById, markItemDiantar } from "@/app/actions/pesanan"
+import { getPesananForDashboard, getRingkasanRiwayatPesanan, updateStatusPesanan, markPesananSelesai, getPesananById, markItemDiantar } from "@/app/actions/pesanan"
 import { StatusPesanan } from "@prisma/client"
-import { Eye, Printer, CheckCircle, SearchX, Inbox, XCircle, ChevronLeft, ChevronRight, Clock, ArrowRightLeft, Undo2 } from "lucide-react"
+import { Eye, Printer, CheckCircle, SearchX, Inbox, XCircle, Clock, ArrowRightLeft, Undo2 } from "lucide-react"
 import { Checkbox } from "@/components/ui/checkbox"
 import Link from "next/link"
 import {
@@ -41,6 +41,8 @@ import { pisahCatatanItem } from "@/lib/catatan-item"
 import { VarianBadge } from "@/components/ui/varian-badge"
 import { useNotification } from "@/hooks/use-notification"
 import { useOrdersRealtime } from "@/hooks/use-orders-realtime"
+import { useHalaman } from "@/hooks/use-halaman"
+import { NavigasiHalaman } from "@/components/ui/navigasi-halaman"
 import { StaggerGroup } from "@/components/motion/stagger-group"
 import { RefundDialog } from "@/components/pesanan/refund-dialog"
 import { RefundApprovalCard } from "@/components/pesanan/refund-approval-card"
@@ -64,7 +66,7 @@ const statusBayarColors: Record<string, string> = {
   refund: "bg-violet-500/10 text-violet-700 dark:text-violet-400",
 }
 
-const ACTIVE_ORDER_WINDOW_MS = 24 * 60 * 60 * 1000
+// waktu aktif 24 jam diputuskan server-side oleh action getPesananForDashboard
 
 interface PesananItem {
   id: number
@@ -138,19 +140,63 @@ export default function PesananPage() {
   const prevNotifiedOrderIdsRef = useRef<Set<number>>(new Set())
   const prevPaidIdsRef = useRef<Set<number>>(new Set())
   const initializedRef = useRef(false)
+  const prevContextKeyRef = useRef("")
 
   const [activeTab, setActiveTab] = useState<"aktif" | "riwayat">("aktif")
-
-  const [pesanan, setPesanan] = useState<PesananItem[]>([])
-  const [loading, setLoading] = useState(true)
-  const [progress, setProgress] = useState(() => Math.max(ambilProgresTerakhir(), 4))
-  const [dataReady, setDataReady] = useState(false)
-  const progressTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const [filterSearchAktif, setFilterSearchAktif] = useState("")
   const [filterStatusAktif, setFilterStatusAktif] = useState<string>("all")
   const [filterSearch, setFilterSearch] = useState("")
   const [filterPeriod, setFilterPeriod] = useState<'all' | 'today' | 'week' | 'month'>('all')
+
+  const {
+    items: pesananAktif,
+    loading: loadingAktif,
+    halaman: halamanAktif,
+    totalHalaman: totalHalamanAktif,
+    keHalaman: keHalamanAktif,
+    muatUlang: muatUlangAktif,
+  } = useHalaman<PesananItem>(
+    (opsi) => getPesananForDashboard({ halaman: opsi }) as never,
+    { kategori: 'aktif', search: filterSearchAktif, status: filterStatusAktif }
+  )
+  const {
+    items: pesananRiwayat,
+    loading: loadingRiwayat,
+    halaman: halamanRiwayat,
+    totalHalaman: totalHalamanRiwayat,
+    keHalaman: keHalamanRiwayat,
+    muatUlang: muatUlangRiwayat,
+  } = useHalaman<PesananItem>(
+    (opsi) => getPesananForDashboard({ halaman: opsi }) as never,
+    { kategori: 'riwayat', search: filterSearch, period: filterPeriod }
+  )
+  const [ringkasanRiwayat, setRingkasanRiwayat] = useState({
+    totalPendapatan: 0,
+    jumlahSelesai: 0,
+    jumlahDibatalkan: 0,
+    jumlahLunas: 0,
+  })
+  const muatRingkasanRiwayat = useCallback(async () => {
+    const res = await getRingkasanRiwayatPesanan({
+      search: filterSearch || undefined,
+      period: filterPeriod,
+    })
+    if (!("error" in res)) {
+      setRingkasanRiwayat(res)
+    }
+  }, [filterSearch, filterPeriod])
+  useEffect(() => {
+    muatRingkasanRiwayat()
+  }, [muatRingkasanRiwayat])
+  const muatUlang = useCallback(async () => {
+    await Promise.all([muatUlangAktif(), muatUlangRiwayat(), muatRingkasanRiwayat()])
+  }, [muatUlangAktif, muatUlangRiwayat, muatRingkasanRiwayat])
+  const pesanan = useMemo(() => [...pesananAktif, ...pesananRiwayat], [pesananAktif, pesananRiwayat])
+  const [loading, setLoading] = useState(true)
+  const [progress, setProgress] = useState(() => Math.max(ambilProgresTerakhir(), 4))
+  const [dataReady, setDataReady] = useState(false)
+  const progressTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const [selectedPesanan, setSelectedPesanan] = useState<PesananDetail | null>(null)
   const [selectedPesananForComplete, setSelectedPesananForComplete] = useState<PesananDetail | null>(null)
@@ -181,86 +227,13 @@ export default function PesananPage() {
     }
   }, [checkedMap])
   
-  const pesananAktif = pesanan.filter(p =>
-    (p.status === 'menunggu' || p.status === 'diproses') &&
-    Date.now() - new Date(p.waktu).getTime() <= ACTIVE_ORDER_WINDOW_MS
-  )
-  const pesananRiwayat = pesanan.filter(p => p.status !== 'menunggu' && p.status !== 'diproses')
+  const filteredAktif = pesananAktif
+  const filteredRiwayat = pesananRiwayat
 
-  const filteredAktif = useMemo(() => {
-    let result = pesananAktif
-    if (filterStatusAktif !== "all") {
-      result = result.filter(p => p.status === filterStatusAktif)
-    }
-    if (filterSearchAktif) {
-      const q = filterSearchAktif.toLowerCase()
-      result = result.filter(p =>
-        `#${p.id}`.includes(q) ||
-        p.meja.toLowerCase().includes(q)
-      )
-    }
-    return result
-  }, [pesananAktif, filterSearchAktif, filterStatusAktif])
-
-  const [aktifPage, setAktifPage] = useState(1)
-  const aktifPerPage = 6
-  const totalAktifPages = Math.ceil(filteredAktif.length / aktifPerPage) || 1
-  const paginatedAktif = filteredAktif.slice(
-    (aktifPage - 1) * aktifPerPage,
-    aktifPage * aktifPerPage
-  )
-
-  useEffect(() => {
-    setAktifPage(1)
-  }, [filteredAktif.length])
-
-  const filteredRiwayat = useMemo(() => {
-    let result = pesananRiwayat
-
-    if (filterPeriod !== 'all') {
-      const now = new Date()
-      let startDate: Date
-      if (filterPeriod === 'today') {
-        startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-      } else if (filterPeriod === 'week') {
-        // "Minggu Ini" = sejak hari Senin minggu berjalan.
-        startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-        startDate.setDate(startDate.getDate() - ((startDate.getDay() + 6) % 7))
-      } else {
-        startDate = new Date(now.getFullYear(), now.getMonth(), 1)
-      }
-      result = result.filter(p => new Date(p.waktu) >= startDate)
-    }
-
-    if (filterSearch) {
-      const q = filterSearch.toLowerCase()
-      result = result.filter(p =>
-        `#${p.id}`.includes(q) ||
-        p.meja.toLowerCase().includes(q)
-      )
-    }
-
-    return result
-  }, [pesananRiwayat, filterPeriod, filterSearch])
-
-  const totalPendapatan = useMemo(() =>
-    filteredRiwayat
-      .filter(p => p.statusBayar === 'berhasil')
-      .reduce((sum, p) => sum + p.total, 0),
-    [filteredRiwayat]
-  )
-  const jumlahSelesai = useMemo(() =>
-    filteredRiwayat.filter(p => p.status === 'selesai').length,
-    [filteredRiwayat]
-  )
-  const jumlahDibatalkan = useMemo(() =>
-    filteredRiwayat.filter(p => p.status === 'dibatalkan').length,
-    [filteredRiwayat]
-  )
-  const jumlahLunas = useMemo(() =>
-    filteredRiwayat.filter(p => p.statusBayar === 'berhasil').length,
-    [filteredRiwayat]
-  )
+  const totalPendapatan = ringkasanRiwayat.totalPendapatan
+  const jumlahSelesai = ringkasanRiwayat.jumlahSelesai
+  const jumlahDibatalkan = ringkasanRiwayat.jumlahDibatalkan
+  const jumlahLunas = ringkasanRiwayat.jumlahLunas
   const mejaFavorit = useMemo(() => {
     if (filteredRiwayat.length === 0) return null
     const counts: Record<string, number> = {}
@@ -270,18 +243,6 @@ export default function PesananPage() {
     const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1])
     return { meja: sorted[0][0], count: sorted[0][1] }
   }, [filteredRiwayat])
-
-  const [riwayatPage, setRiwayatPage] = useState(1)
-  const riwayatPerPage = 10
-  const totalRiwayatPages = Math.ceil(filteredRiwayat.length / riwayatPerPage) || 1
-  const paginatedRiwayat = filteredRiwayat.slice(
-    (riwayatPage - 1) * riwayatPerPage,
-    riwayatPage * riwayatPerPage
-  )
-
-  useEffect(() => {
-    setRiwayatPage(1)
-  }, [filteredRiwayat.length])
 
   const fetchData = async () => {
     setLoading(true)
@@ -293,14 +254,7 @@ export default function PesananPage() {
       setProgress(p => Math.min(88, Math.max(p, 4) + Math.max(0.6, (88 - p) * 0.14)))
     }, 90)
     try {
-      const pesananResult = await getPesananForDashboard()
-
-      if (pesananResult && 'error' in pesananResult) {
-        setDebugError(pesananResult.error as string)
-        setPesanan([])
-      } else if (Array.isArray(pesananResult)) {
-        setPesanan(pesananResult as PesananItem[])
-      }
+      await muatUlang()
       setDataReady(true)
       setProgress(100)
     } catch (err) {
@@ -335,12 +289,9 @@ export default function PesananPage() {
 
   const pollDataAktif = useCallback(async () => {
     try {
-      const pesananResult = await getPesananForDashboard()
-      if (!('error' in pesananResult) && Array.isArray(pesananResult)) {
-        setPesanan(pesananResult as PesananItem[])
-      }
+      await muatUlang()
     } catch {}
-  }, [])
+  }, [muatUlang])
 
   useEffect(() => {
     const interval = setInterval(pollDataAktif, 30000)
@@ -351,36 +302,50 @@ export default function PesananPage() {
 
   // Deteksi pesanan yang baru dibayar untuk notifikasi suara
   useEffect(() => {
+    if (loadingAktif || loadingRiwayat) return
+
+    const contextKey = `${halamanAktif}|${halamanRiwayat}|${filterSearchAktif}|${filterStatusAktif}|${filterSearch}|${filterPeriod}`
+    const isContextChanged = !initializedRef.current || prevContextKeyRef.current !== contextKey
+
     const newOrders = pesanan.filter(
       p => p.metodePembayaran && !prevNotifiedOrderIdsRef.current.has(p.id)
     )
-
-    if (initializedRef.current && newOrders.length > 0) {
-      for (const order of newOrders) {
-        notifyNewOrder(order.meja, order.namaPelanggan)
-      }
-    }
-
-    // Deteksi pesanan yang baru dibayar
     const paidOrders = pesanan.filter(
       p => p.statusBayar === 'berhasil' && !prevPaidIdsRef.current.has(p.id)
     )
-    if (initializedRef.current && paidOrders.length > 0) {
+
+    if (!isContextChanged) {
+      for (const order of newOrders) {
+        notifyNewOrder(order.meja, order.namaPelanggan)
+      }
       for (const order of paidOrders) {
         notifyOrderPaid(order.meja, order.namaPelanggan, order.total)
       }
     }
 
-    if (pesanan.length > 0) {
+    if (pesanan.length > 0 || initializedRef.current) {
       initializedRef.current = true
+      prevContextKeyRef.current = contextKey
     }
     for (const order of newOrders) {
       prevNotifiedOrderIdsRef.current.add(order.id)
     }
-    prevPaidIdsRef.current = new Set(
-      pesanan.filter(p => p.statusBayar === 'berhasil').map(p => p.id)
-    )
-  }, [pesanan, notifyOrderPaid])
+    for (const order of paidOrders) {
+      prevPaidIdsRef.current.add(order.id)
+    }
+  }, [
+    pesanan,
+    loadingAktif,
+    loadingRiwayat,
+    halamanAktif,
+    halamanRiwayat,
+    filterSearchAktif,
+    filterStatusAktif,
+    filterSearch,
+    filterPeriod,
+    notifyNewOrder,
+    notifyOrderPaid,
+  ])
   
   const resetFilter = () => {
     setFilterSearchAktif("")
@@ -480,7 +445,7 @@ export default function PesananPage() {
     <DashboardPage>
       <DashboardPageHeader title="Kelola Pesanan" description="Pantau dan proses pesanan masuk." />
       {role === "owner" && (
-        <RefundApprovalCard onChanged={() => { void (async () => { const r = await getPesananForDashboard(); if (Array.isArray(r)) setPesanan(r as PesananItem[]) })() }} />
+        <RefundApprovalCard onChanged={() => { void muatUlang() }} />
       )}
       {/* Tabs & Filter */}
       <div className="flex flex-wrap gap-3 items-center justify-between">
@@ -594,7 +559,7 @@ export default function PesananPage() {
         ) : (
           <>
           <StaggerGroup className="grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-4">
-            {paginatedAktif.map((p) => (
+            {filteredAktif.map((p) => (
               <div
                 key={p.id}
                 data-stagger-item
@@ -684,31 +649,12 @@ export default function PesananPage() {
               </div>
             ))}
           </StaggerGroup>
-          <div className="flex items-center justify-center gap-4 pt-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setAktifPage(p => Math.max(1, p - 1))}
-              disabled={aktifPage <= 1}
-              className="h-9"
-            >
-              <ChevronLeft className="w-4 h-4" />
-              Prev
-            </Button>
-            <span className="text-sm text-muted-foreground">
-              {aktifPage} / {totalAktifPages}
-            </span>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setAktifPage(p => Math.min(totalAktifPages, p + 1))}
-              disabled={aktifPage >= totalAktifPages}
-              className="h-9"
-            >
-              Next
-              <ChevronRight className="w-4 h-4" />
-            </Button>
-          </div>
+          <NavigasiHalaman
+            halaman={halamanAktif}
+            totalHalaman={totalHalamanAktif}
+            loading={loadingAktif}
+            onPindah={keHalamanAktif}
+          />
           </>
         )
       ) : (
@@ -765,14 +711,14 @@ export default function PesananPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {paginatedRiwayat.length === 0 ? (
+                {filteredRiwayat.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
                       Tidak ada riwayat pesanan
                     </TableCell>
                   </TableRow>
                 ) : (
-                  paginatedRiwayat.map((p) => (
+                  filteredRiwayat.map((p) => (
                     <TableRow key={p.id}>
                       <TableCell className="font-medium text-xs">#{p.id}</TableCell>
                       <TableCell className="text-xs">{p.meja}</TableCell>
@@ -864,31 +810,12 @@ export default function PesananPage() {
             </Table>
           </div>
             </div>
-          <div className="flex items-center justify-center gap-4 pt-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setRiwayatPage(p => Math.max(1, p - 1))}
-              disabled={riwayatPage <= 1}
-              className="h-9"
-            >
-              <ChevronLeft className="w-4 h-4" />
-              Prev
-            </Button>
-            <span className="text-sm text-muted-foreground">
-              {riwayatPage} / {totalRiwayatPages}
-            </span>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setRiwayatPage(p => Math.min(totalRiwayatPages, p + 1))}
-              disabled={riwayatPage >= totalRiwayatPages}
-              className="h-9"
-            >
-              Next
-              <ChevronRight className="w-4 h-4" />
-            </Button>
-          </div>
+          <NavigasiHalaman
+            halaman={halamanRiwayat}
+            totalHalaman={totalHalamanRiwayat}
+            loading={loadingRiwayat}
+            onPindah={keHalamanRiwayat}
+          />
         </>
       )}
 

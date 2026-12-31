@@ -27,6 +27,8 @@ import { useOrdersRealtime } from "@/hooks/use-orders-realtime"
 import { DashboardPage, DashboardPageHeader } from "@/components/ui/dashboard-page"
 import { StaggerGroup } from "@/components/motion/stagger-group"
 import { PopIn } from "@/components/motion/pop-in"
+import { useHalaman } from "@/hooks/use-halaman"
+import { NavigasiHalaman } from "@/components/ui/navigasi-halaman"
 
 const metodeLabels: Record<MetodePembayaran, string> = {
   qris: "QRIS",
@@ -112,7 +114,6 @@ export default function KasirPage() {
 
   const [activeTab, setActiveTab] = useState<"belum" | "riwayat">(isOwner ? "riwayat" : "belum")
   const [pesananBelum, setPesananBelum] = useState<Pesanan[]>([])
-  const [pesananRiwayat, setPesananRiwayat] = useState<Pesanan[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [filterPeriod, setFilterPeriod] = useState<'today' | 'week' | 'month' | 'all'>('all')
@@ -171,16 +172,14 @@ export default function KasirPage() {
     setBelumPage(1)
   }, [pesananBelumFiltered.length])
 
-  const pesananRiwayatFiltered = pesananRiwayat.filter(p => {
-    if (filterId) {
-      const q = filterId.toLowerCase()
-      const invoice = nomorPesanan(p.id, p.createdAt).toLowerCase()
-      if (!p.nomorMeja.toLowerCase().includes(q) &&
-          !invoice.includes(q) &&
-          !`#${p.id}`.includes(q)) return false
-    }
-    return true
-  })
+  const { items: pesananRiwayat, loading: loadingRiwayat, halaman, totalHalaman, keHalaman, muatUlang: muatUlangRiwayat } =
+    useHalaman<Pesanan>(
+      (opsi) => getPesananRiwayatKasir({ period: filterPeriod, halaman: opsi })
+        .then((r) => "error" in r ? { error: r.error } : { items: r.pesanan as unknown as Pesanan[], total: r.total, punyaLebih: r.punyaLebih }),
+      { period: filterPeriod, search: filterId }
+    )
+
+  const pesananRiwayatFiltered = pesananRiwayat
 
   // Ringkasan pendapatan hanya dari transaksi berhasil — pesanan yang
   // dibatalkan/refund tetap tampil di tabel tapi bukan pemasukan.
@@ -189,42 +188,17 @@ export default function KasirPage() {
   const jumlahQRIS = riwayatBerhasil.filter(p => p.metodePembayaran === 'qris').length
   const jumlahTunai = riwayatBerhasil.filter(p => p.metodePembayaran === 'tunai').length
 
-  const [riwayatPage, setRiwayatPage] = useState(1)
-  const riwayatPerPage = 10
-  const totalRiwayatPages = Math.ceil(pesananRiwayatFiltered.length / riwayatPerPage) || 1
-  const paginatedRiwayat = pesananRiwayatFiltered.slice(
-    (riwayatPage - 1) * riwayatPerPage,
-    riwayatPage * riwayatPerPage
-  )
-
-  useEffect(() => {
-    setRiwayatPage(1)
-  }, [pesananRiwayatFiltered.length])
-
-  const filterPeriodRef = useRef(filterPeriod)
-  filterPeriodRef.current = filterPeriod
-
   const fetchData = useCallback(async (silent = false) => {
     if (!silent) setLoading(true)
     setError(null)
     try {
-      const [belumResult, riwayatResult] = await Promise.all([
-        getPesananBelumBayar(),
-        getPesananRiwayatKasir({ period: filterPeriodRef.current }),
-      ])
+      const belumResult = await getPesananBelumBayar()
 
       if ('error' in belumResult) {
         setError(belumResult.error)
         setPesananBelum([])
       } else {
         setPesananBelum(belumResult as unknown as Pesanan[])
-      }
-      
-      if ('error' in riwayatResult) {
-        setError(riwayatResult.error ?? null)
-        setPesananRiwayat([])
-      } else {
-        setPesananRiwayat(riwayatResult.pesanan as unknown as Pesanan[])
       }
     } catch (error) {
       console.error("Error fetching data:", error)
@@ -257,26 +231,11 @@ export default function KasirPage() {
 // Realtime via Pusher (list refresh) + fallback polling 30 detik
   useOrdersRealtime(pollData)
 
-  const fetchRiwayatOnly = useCallback(async () => {
-    setError(null)
-    try {
-      const riwayatResult = await getPesananRiwayatKasir({ period: filterPeriodRef.current })
-      if ('error' in riwayatResult) {
-        setError(riwayatResult.error ?? null)
-        setPesananRiwayat([])
-      } else {
-        setPesananRiwayat(riwayatResult.pesanan as unknown as Pesanan[])
-      }
-    } catch (error) {
-      console.error("Error fetching riwayat:", error)
-    }
-  }, [])
-
   useEffect(() => {
     if (activeTab === 'riwayat') {
-      fetchRiwayatOnly()
+      void muatUlangRiwayat()
     }
-  }, [filterPeriod])
+  }, [activeTab, muatUlangRiwayat])
 
   function openPayment(pesanan: Pesanan) {
     setSelectedPesanan(pesanan)
@@ -838,14 +797,14 @@ export default function KasirPage() {
                   </TableRow>
                 </TableHeader>
               <TableBody>
-                {paginatedRiwayat.length === 0 ? (
+                {pesananRiwayatFiltered.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={8} className="text-center py-12 text-muted-foreground text-base">
                       {filterId ? "Tidak ada riwayat dengan filter tersebut" : "Belum ada riwayat pembayaran"}
                     </TableCell>
                   </TableRow>
                 ) : (
-                  paginatedRiwayat.map((p) => (
+                  pesananRiwayatFiltered.map((p) => (
                     <TableRow key={p.id}>
                       <TableCell className="font-mono text-xs whitespace-nowrap">{nomorPesanan(p.id, p.createdAt)}</TableCell>
                       <TableCell className="text-sm">{p.nomorMeja}</TableCell>
@@ -928,31 +887,12 @@ export default function KasirPage() {
             </Table>
           </div>
             </div>
-          <div className="flex items-center justify-center gap-4 pt-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setRiwayatPage(p => Math.max(1, p - 1))}
-              disabled={riwayatPage <= 1}
-              className="h-9"
-            >
-              <ChevronLeft className="w-4 h-4" />
-              Prev
-            </Button>
-            <span className="text-sm text-muted-foreground">
-              {riwayatPage} / {totalRiwayatPages}
-            </span>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setRiwayatPage(p => Math.min(totalRiwayatPages, p + 1))}
-              disabled={riwayatPage >= totalRiwayatPages}
-              className="h-9"
-            >
-              Next
-              <ChevronRight className="w-4 h-4" />
-            </Button>
-          </div>
+          <NavigasiHalaman
+            halaman={halaman}
+            totalHalaman={totalHalaman}
+            loading={loadingRiwayat}
+            onPindah={keHalaman}
+          />
         </>
       )}
       

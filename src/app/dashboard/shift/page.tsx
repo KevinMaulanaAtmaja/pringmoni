@@ -21,8 +21,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
-  ArrowLeft,
-  ArrowRight,
   CheckCircle2,
   Clock,
   Edit,
@@ -46,6 +44,8 @@ import type { PengaturanKasirShift } from "@/app/actions/shift"
 import { formatJam, jamDariTeks } from "@/lib/jadwal"
 import type { JadwalShift, ShiftRiwayat } from "@/types"
 import { DashboardPage, DashboardPageHeader } from "@/components/ui/dashboard-page"
+import { useHalaman } from "@/hooks/use-halaman"
+import { NavigasiHalaman } from "@/components/ui/navigasi-halaman"
 
 type Pesan = { teks: string; tone: "sukses" | "error" }
 
@@ -182,9 +182,7 @@ export default function ShiftPage() {
   const isOwner = normalizeRole(useUserRole()) === "owner"
 
   const [jadwalList, setJadwalList] = useState<JadwalShift[]>([])
-  const [shifts, setShifts] = useState<ShiftRiwayat[]>([])
   const [loadingJadwal, setLoadingJadwal] = useState(true)
-  const [loadingRiwayat, setLoadingRiwayat] = useState(true)
   const [pesan, setPesan] = useState<Pesan | null>(null)
   const [actionLoading, setActionLoading] = useState(false)
 
@@ -198,8 +196,17 @@ export default function ShiftPage() {
 const [period, setPeriod] = useState<"all" | "today" | "week" | "month">("all")
 const [filterKasir, setFilterKasir] = useState("all")
 const [daftarKasir, setDaftarKasir] = useState<string[]>([])
-const [page, setPage] = useState(1)
-const perPage = 10
+
+const { items: shifts, loading: loadingRiwayat, halaman, totalHalaman, keHalaman, muatUlang } =
+  useHalaman<ShiftRiwayat>(
+    (opsi) => getRiwayatShift({
+      period,
+      kasirUsername: isOwner ? filterKasir : undefined,
+      halaman: opsi,
+    }).then((r) => "error" in r ? { error: r.error } : { items: r.shifts, total: r.total, punyaLebih: r.punyaLebih }),
+    { search: `${period}:${isOwner ? filterKasir : ""}` }
+  )
+void muatUlang
 
 const [pengaturanKasir, setPengaturanKasir] = useState<PengaturanKasirShift[]>([])
 const [draftPengaturan, setDraftPengaturan] = useState<Record<number, { bisaTransaksi: boolean; jadwalShiftIds: number[] }>>({})
@@ -215,28 +222,6 @@ const [loadingPengaturan, setLoadingPengaturan] = useState(true)
       setLoadingJadwal(false)
     }
   }, [])
-
-  const fetchRiwayat = useCallback(async () => {
-    setLoadingRiwayat(true)
-    try {
-      const result = await getRiwayatShift({
-        period,
-        kasirUsername: isOwner ? filterKasir : undefined,
-      })
-      if ("error" in result) {
-        setShifts([])
-        setPesan({ teks: result.error, tone: "error" })
-      } else {
-        setShifts(result.shifts)
-      }
-    } finally {
-      setLoadingRiwayat(false)
-    }
-  }, [period, filterKasir, isOwner])
-
-  useEffect(() => {
-    fetchRiwayat()
-  }, [fetchRiwayat])
 
   useEffect(() => {
     if (!isOwner) return
@@ -270,10 +255,6 @@ const [loadingPengaturan, setLoadingPengaturan] = useState(true)
     fetchPengaturan()
   }, [isOwner, fetchPengaturan])
 
-  useEffect(() => {
-    setPage(1)
-  }, [period, filterKasir, shifts.length])
-
   const ringkasan = useMemo(() => {
     const selesai = shifts.filter((s) => s.statusShift !== "ACTIVE")
     const selisih = selesai.reduce((n, s) => n + (s.selisihKas ?? 0), 0)
@@ -288,9 +269,6 @@ const [loadingPengaturan, setLoadingPengaturan] = useState(true)
       },
     ]
   }, [shifts])
-
-  const totalPages = Math.ceil(shifts.length / perPage) || 1
-  const paginated = shifts.slice((page - 1) * perPage, page * perPage)
 
   function tutupForm() {
     setFormData(FORM_AWAL)
@@ -475,37 +453,18 @@ const [loadingPengaturan, setLoadingPengaturan] = useState(true)
         </div>
       ) : (
         <ul className="grid gap-3">
-          {paginated.map((s) => (
+          {shifts.map((s) => (
             <KartuRiwayat key={s.id} shift={s} />
           ))}
         </ul>
       )}
 
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-3">
-          <Button
-            variant="outline"
-            size="icon-sm"
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page <= 1}
-            aria-label="Halaman sebelumnya"
-          >
-            <ArrowLeft aria-hidden="true" />
-          </Button>
-          <span className="text-sm text-muted-foreground">
-            Halaman {page} dari {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="icon-sm"
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            disabled={page >= totalPages}
-            aria-label="Halaman berikutnya"
-          >
-            <ArrowRight aria-hidden="true" />
-          </Button>
-        </div>
-      )}
+      <NavigasiHalaman
+        halaman={halaman}
+        totalHalaman={totalHalaman}
+        loading={loadingRiwayat}
+        onPindah={keHalaman}
+      />
     </section>
   )
 
