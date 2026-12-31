@@ -19,10 +19,10 @@ function CustomTooltip({ active, payload, label }: { active?: boolean; payload?:
   if (!active || !payload?.length) return null
   const data = payload[0].payload
   return (
-    <div className="bg-white shadow-lg border rounded-lg px-3 py-2 text-xs">
-      <p className="font-semibold text-gray-800 mb-1">{label}</p>
-      <p className="text-emerald-600">Pendapatan: Rp {data.pendapatan.toLocaleString("id-ID")}</p>
-      <p className="text-blue-600">Pesanan: {data.pesanan}</p>
+    <div className="rounded-md border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-sm">
+      <p className="mb-1 font-medium">{label}</p>
+      <p className="text-muted-foreground">Pendapatan: Rp {data.pendapatan.toLocaleString("id-ID")}</p>
+      <p className="text-muted-foreground">Pesanan: {data.pesanan}</p>
     </div>
   )
 }
@@ -31,9 +31,9 @@ export function GrafikPendapatan({ data, loading }: { data: GrafikPoint[]; loadi
   if (loading) {
     return (
       <Card>
-        <CardContent className="pt-4">
-          <div className="flex justify-center py-8">
-            <Loader2 className="w-6 h-6 animate-spin text-gray-400" />
+        <CardContent className="pt-5">
+          <div className="flex justify-center py-10">
+            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
           </div>
         </CardContent>
       </Card>
@@ -43,8 +43,8 @@ export function GrafikPendapatan({ data, loading }: { data: GrafikPoint[]; loadi
   if (!data.length) {
     return (
       <Card>
-        <CardContent className="pt-4">
-          <p className="text-center text-gray-500 py-8">Belum ada data grafik.</p>
+        <CardContent className="pt-5">
+          <p className="py-10 text-center text-sm text-muted-foreground">Belum ada data grafik.</p>
         </CardContent>
       </Card>
     )
@@ -58,35 +58,35 @@ export function GrafikPendapatan({ data, loading }: { data: GrafikPoint[]; loadi
 
   return (
     <Card>
-      <CardContent className="pt-4">
-        <h3 className="text-sm font-semibold mb-4">Tren Pendapatan</h3>
-        <div className="h-64" style={{ minWidth: 0, minHeight: 0 }}>
+      <CardContent className="pt-5">
+        <h3 className="text-sm font-medium text-foreground">Tren pendapatan</h3>
+        <p className="mt-1 text-xs text-muted-foreground">Pendapatan per periode</p>
+        <div className="mt-4 h-64" style={{ minWidth: 0, minHeight: 0 }}>
           <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
             <BarChart data={data} margin={{ top: 4, right: 8, left: 4, bottom: 4 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
               <XAxis
                 dataKey="label"
-                tick={{ fontSize: 10, fill: "#888" }}
-                axisLine={{ stroke: "#e5e7eb" }}
+                tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+                axisLine={{ stroke: "var(--border)" }}
                 tickLine={false}
                 interval={data.length <= 31 ? 0 : "preserveStartEnd"}
               />
               <YAxis
-                tick={{ fontSize: 10, fill: "#888" }}
+                tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
                 axisLine={false}
                 tickLine={false}
                 tickFormatter={formatRupiah}
                 domain={[0, highestTick + 50000]}
                 ticks={ticks}
-                width={50}
+                width={56}
               />
-              <Tooltip content={<CustomTooltip />} cursor={{ fill: "rgba(0,0,0,0.04)" }} />
-              <Bar dataKey="pendapatan" radius={[4, 4, 0, 0]} barSize={barSize}>
+              <Tooltip content={<CustomTooltip />} cursor={{ fill: "var(--muted)" }} />
+              <Bar dataKey="pendapatan" radius={[4, 4, 0, 0]} barSize={barSize} activeBar={{ fill: "#3f6349" }}>
                 {data.map((entry, index) => (
                   <Cell
                     key={index}
-                    fill={entry.pendapatan === maxPendapatan ? "#059669" : "#10b981"}
-                    fillOpacity={entry.pendapatan === maxPendapatan ? 1 : 0.6}
+                    fill={entry.pendapatan === maxPendapatan ? "#4f7a5a" : "#c8d8cc"}
                   />
                 ))}
               </Bar>

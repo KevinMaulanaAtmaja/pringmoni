@@ -4,9 +4,9 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts"
 import { Banknote, CreditCard, QrCode } from "lucide-react"
 
 const COLORS = {
-  tunai: "#f59e0b",
-  qris: "#7c3aed",
-  transfer: "#3b82f6",
+  tunai: "#4f7a5a",
+  qris: "#7a9a84",
+  transfer: "#a8bfae",
 }
 
 interface PieMetodeProps {
@@ -30,9 +30,9 @@ function PieTooltip({ active, payload }: { active?: boolean; payload?: PieToolti
   if (!active || !payload?.length) return null
   const d = payload[0]
   return (
-    <div className="bg-white shadow-lg border rounded-lg px-3 py-2 text-xs">
-      <p className="font-semibold text-gray-800">{d.name}</p>
-      <p>Rp {d.value.toLocaleString("id-ID")}</p>
+    <div className="rounded-md border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-sm">
+      <p className="font-medium">{d.name}</p>
+      <p className="text-muted-foreground">Rp {d.value.toLocaleString("id-ID")}</p>
     </div>
   )
 }
@@ -55,7 +55,7 @@ export function PieMetode({ tunai, qris, transfer }: PieMetodeProps) {
 
   return (
     <div className="flex items-center gap-4">
-      <div className="w-24 h-24 shrink-0" style={{ minWidth: 0, minHeight: 0 }}>
+      <div className="h-24 w-24 shrink-0" style={{ minWidth: 0, minHeight: 0 }}>
         <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
           <PieChart>
             <Pie
@@ -68,8 +68,8 @@ export function PieMetode({ tunai, qris, transfer }: PieMetodeProps) {
               dataKey="value"
               stroke="none"
             >
-              {data.map((entry, i) => (
-                <Cell key={i} fill={entry.color} />
+              {data.map((entry) => (
+                <Cell key={entry.name} fill={entry.color} />
               ))}
             </Pie>
             <Tooltip content={<PieTooltip />} />
@@ -82,10 +82,10 @@ export function PieMetode({ tunai, qris, transfer }: PieMetodeProps) {
           const pct = total > 0 ? Math.round((item.value / total) * 100) : 0
           return (
             <div key={item.label} className="flex items-center gap-2 text-xs">
-              <Icon className="w-3 h-3" style={{ color: item.color }} />
-              <span className="text-gray-500 w-14">{item.label}</span>
-              <span className="font-medium text-gray-800">{pct}%</span>
-              <span className="text-gray-400">{formatRupiah(item.value)}</span>
+              <Icon className="h-3.5 w-3.5 text-muted-foreground" />
+              <span className="w-14 text-muted-foreground">{item.label}</span>
+              <span className="font-medium tabular-nums text-foreground">{pct}%</span>
+              <span className="tabular-nums text-muted-foreground">{formatRupiah(item.value)}</span>
             </div>
           )
         })}

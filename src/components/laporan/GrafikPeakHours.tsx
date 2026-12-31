@@ -13,20 +13,12 @@ function CustomTooltip({ active, payload, label }: { active?: boolean; payload?:
   if (!active || !payload?.length) return null
   const data = payload[0].payload
   return (
-    <div className="bg-white shadow-lg border rounded-lg px-3 py-2 text-xs">
-      <p className="font-semibold text-gray-800 mb-1">{label}</p>
-      <p className="text-orange-600">Pesanan: {data.pesanan}</p>
-      <p className="text-amber-600">Pendapatan: Rp {data.pendapatan.toLocaleString("id-ID")}</p>
+    <div className="rounded-md border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-sm">
+      <p className="mb-1 font-medium">{label}</p>
+      <p className="text-muted-foreground">Pesanan: {data.pesanan}</p>
+      <p className="text-muted-foreground">Pendapatan: Rp {data.pendapatan.toLocaleString("id-ID")}</p>
     </div>
   )
-}
-
-const amberGradient = (value: number, max: number) => {
-  const ratio = value / max
-  if (ratio > 0.8) return "#d97706"
-  if (ratio > 0.5) return "#f59e0b"
-  if (ratio > 0.2) return "#fbbf24"
-  return "#fcd34d"
 }
 
 function calcTicks(maxVal: number): { ticks: number[]; domainMax: number } {
@@ -49,9 +41,9 @@ export function GrafikPeakHours({ data, loading }: { data: GrafikPoint[]; loadin
   if (loading) {
     return (
       <Card>
-        <CardContent className="pt-4">
-          <div className="flex justify-center py-8">
-            <Loader2 className="w-6 h-6 animate-spin text-gray-400" />
+        <CardContent className="pt-5">
+          <div className="flex justify-center py-10">
+            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
           </div>
         </CardContent>
       </Card>
@@ -66,38 +58,41 @@ export function GrafikPeakHours({ data, loading }: { data: GrafikPoint[]; loadin
 
   return (
     <Card>
-      <CardContent className="pt-4">
-        <div className="mb-3">
-          <h3 className="text-sm font-semibold">Jam Sibuk (Peak Hours)</h3>
-          <div className="flex items-center gap-1.5 mt-1 text-xs text-amber-700 bg-amber-50 px-2 py-1 rounded-full w-fit">
-            <Clock className="w-3 h-3" />
-            Puncak: {jamSibuk.label} ({jamSibuk.pesanan} pesanan)
+      <CardContent className="pt-5">
+        <div className="mb-4 flex items-start justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-medium text-foreground">Jam sibuk</h3>
+            <p className="mt-1 text-xs text-muted-foreground">Jumlah pesanan per jam</p>
+          </div>
+          <div className="flex items-center gap-1.5 rounded-md border bg-muted/40 px-2 py-1 text-xs text-muted-foreground">
+            <Clock className="h-3 w-3" />
+            <span>Puncak {jamSibuk.label} · {jamSibuk.pesanan} pesanan</span>
           </div>
         </div>
         <div className="h-64" style={{ minWidth: 0, minHeight: 0 }}>
           <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
             <BarChart data={data} margin={{ top: 4, right: 8, left: 4, bottom: 4 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
               <XAxis
                 dataKey="label"
-                tick={{ fontSize: 9, fill: "#888" }}
-                axisLine={{ stroke: "#e5e7eb" }}
+                tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
+                axisLine={{ stroke: "var(--border)" }}
                 tickLine={false}
                 interval={2}
               />
               <YAxis
-                tick={{ fontSize: 9, fill: "#888" }}
+                tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
                 axisLine={false}
                 tickLine={false}
                 tickFormatter={(v: number) => `${v}`}
                 domain={[0, domainMax]}
                 ticks={ticks}
-                width={24}
+                width={28}
               />
-              <Tooltip content={<CustomTooltip />} cursor={{ fill: "rgba(0,0,0,0.04)" }} />
-              <Bar dataKey="pesanan" radius={[4, 4, 0, 0]} barSize={12}>
-                {data.map((entry, index) => (
-                  <Cell key={index} fill={amberGradient(entry.pesanan, maxPesanan)} />
+              <Tooltip content={<CustomTooltip />} cursor={{ fill: "var(--muted)" }} />
+              <Bar dataKey="pesanan" radius={[4, 4, 0, 0]} barSize={12} activeBar={{ fill: "#3f6349" }}>
+                {data.map((entry) => (
+                  <Cell key={entry.label} fill={entry.pesanan === maxPesanan ? "#4f7a5a" : "#c8d8cc"} />
                 ))}
               </Bar>
             </BarChart>

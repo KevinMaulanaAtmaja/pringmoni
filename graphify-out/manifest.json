@@ -384,9 +384,9 @@
     "semantic_hash": ""
   },
   "src/components/dashboard/LaporanClient.tsx": {
-    "mtime": 1798691865.5160315,
-    "seen": 1798692210.2508955,
-    "ast_hash": "266e335337def9d6ea84fe135704ef4e",
+    "mtime": 1798707091.4429083,
+    "seen": 1798707718.2516289,
+    "ast_hash": "22474f3b32569de3aced397e469e697c",
     "semantic_hash": ""
   },
   "src/components/dashboard/StatCard.tsx": {
@@ -408,21 +408,21 @@
     "semantic_hash": "f9cf1c577cc62bfbcdd45f6c45a4d7d8"
   },
   "src/components/laporan/GrafikMenu.tsx": {
-    "mtime": 1792635242.3693466,
-    "seen": 1795008440.2642076,
-    "ast_hash": "a4695f3a928617658537fda3f2c911d8",
+    "mtime": 1798709325.4242816,
+    "seen": 1798709439.4791784,
+    "ast_hash": "00a36d8e03dcd2ff719b73833ede75e8",
     "semantic_hash": ""
   },
   "src/components/laporan/GrafikPeakHours.tsx": {
-    "mtime": 1792635252.683708,
-    "seen": 1795008440.2642076,
-    "ast_hash": "022548541d81e832643202515b65725b",
+    "mtime": 1798694803.6456745,
+    "seen": 1798707718.2516289,
+    "ast_hash": "8e5c7901b130c014c676e1864e215469",
     "semantic_hash": ""
   },
   "src/components/laporan/GrafikPendapatan.tsx": {
-    "mtime": 1792635264.09823,
-    "seen": 1795008440.2642076,
-    "ast_hash": "52d5487e741d6ffcd5f910ec98d5181c",
+    "mtime": 1798694729.1192303,
+    "seen": 1798707718.2516289,
+    "ast_hash": "f18966ff67780390eef2c9f4c5a60106",
     "semantic_hash": ""
   },
   "src/components/laporan/PerbandinganCard.tsx": {
@@ -432,15 +432,15 @@
     "semantic_hash": "aafa4c72d608f5928c0d18347de47153"
   },
   "src/components/laporan/PieKategori.tsx": {
-    "mtime": 1792635289.202356,
-    "seen": 1795008440.2642076,
-    "ast_hash": "7ae669251db215c0c0a927644f74f30f",
+    "mtime": 1798694839.766479,
+    "seen": 1798707718.2516289,
+    "ast_hash": "746a1e8d218e196cc2da1323568fff4d",
     "semantic_hash": ""
   },
   "src/components/laporan/PieMetode.tsx": {
-    "mtime": 1792635300.9719224,
-    "seen": 1795008440.2642076,
-    "ast_hash": "ce48cb87b4a6022542102cf28a2c7299",
+    "mtime": 1798694948.0212634,
+    "seen": 1798707718.2516289,
+    "ast_hash": "d2ae48438469df39fcc4be6afd97a6c7",
     "semantic_hash": ""
   },
   "src/components/layout/ClockDisplay.tsx": {
@@ -1044,9 +1044,9 @@
     "semantic_hash": ""
   },
   ".opencode/PROGRESS.md": {
-    "mtime": 1798631523.3834229,
-    "seen": 1798631605.7818184,
-    "ast_hash": "a35daf25521eb7161e3e323dacc4b275",
+    "mtime": 1798692715.6949954,
+    "seen": 1798707718.2516289,
+    "ast_hash": "0ed01d6c657dfc6a100272091f21c607",
     "semantic_hash": ""
   },
   "src/app/actions/stok-bahan.ts": {

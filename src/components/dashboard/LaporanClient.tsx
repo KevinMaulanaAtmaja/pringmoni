@@ -12,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { RotateCcw, FileText, FileSpreadsheet, Loader2, Wallet, ClipboardList, Banknote, CreditCard, Calendar, TrendingUp, BarChart3, GitCompareArrows, ShoppingCart, XCircle, Trophy, Award, Star } from "lucide-react"
+import { RotateCcw, FileText, FileSpreadsheet, Loader2, Wallet, ClipboardList, Banknote, CreditCard, Calendar, TrendingUp, BarChart3, GitCompareArrows, ShoppingCart, XCircle } from "lucide-react"
 import { getLaporanAll, getLaporanBanding } from "@/app/actions/laporan"
 import { exportLaporanPDF, exportLaporanExcel } from "@/lib/export-laporan"
 import type { ItemLaporanPesanan, MenuTerlaris, GrafikPoint, PerbandinganData, KategoriAnalisis, AnalisisTambahan, BandingData } from "@/types"
@@ -684,10 +684,10 @@ function TabMenu({
                     return (
                       <div key={menu.namaMenu} className="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-muted transition-colors">
                         <div className="flex items-center gap-3 min-w-0">
-                          <span className="text-[10px] font-bold text-muted-foreground/40 w-5 shrink-0">#{rank}</span>
-                          <span className="text-xs text-foreground/80 truncate">{menu.namaMenu}</span>
+                          <span className="w-5 shrink-0 text-[11px] tabular-nums text-muted-foreground/60">#{rank}</span>
+                          <span className="truncate text-xs text-foreground">{menu.namaMenu}</span>
                         </div>
-                        <span className="text-xs font-semibold text-red-500 shrink-0 ml-2">{menu.totalTerjual} terjual</span>
+                        <span className="ml-2 shrink-0 text-xs tabular-nums text-muted-foreground">{menu.totalTerjual} terjual</span>
                       </div>
                     )
                   })}
@@ -759,23 +759,18 @@ function TabKasir({
         <p className="text-center text-muted-foreground py-8">Belum ada data kasir.</p>
       ) : (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="bg-blue-50 rounded-xl p-4 border border-border shadow-sm">
-              <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">Total Kasir</span>
-              <p className="text-2xl font-bold text-blue-700 mt-1">{daftarKasir.length}</p>
-            </div>
-            <div className="bg-emerald-50 rounded-xl p-4 border border-border shadow-sm">
-              <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">Total Transaksi</span>
-              <p className="text-2xl font-bold text-emerald-700 mt-1">{totalTransaksi}</p>
-            </div>
-            <div className="bg-violet-50 rounded-xl p-4 border border-border shadow-sm">
-              <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">Total Pendapatan</span>
-              <p className="text-2xl font-bold text-violet-700 mt-1">Rp {totalPendapatan.toLocaleString("id-ID")}</p>
-            </div>
-            <div className="bg-amber-50 rounded-xl p-4 border border-border shadow-sm">
-              <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">Rata-rata</span>
-              <p className="text-2xl font-bold text-amber-700 mt-1">Rp {rataRata.toLocaleString("id-ID")}</p>
-            </div>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {[
+              { label: "Total kasir", value: `${daftarKasir.length}` },
+              { label: "Total transaksi", value: `${totalTransaksi}` },
+              { label: "Total pendapatan", value: `Rp ${totalPendapatan.toLocaleString("id-ID")}` },
+              { label: "Rata-rata", value: `Rp ${rataRata.toLocaleString("id-ID")}` },
+            ].map((item) => (
+              <div key={item.label} className="rounded-xl border bg-card p-4">
+                <p className="text-xs text-muted-foreground">{item.label}</p>
+                <p className="mt-2 text-xl font-semibold tabular-nums text-foreground">{item.value}</p>
+              </div>
+            ))}
           </div>
           <Card>
             <CardContent className="pt-4">
@@ -797,32 +792,9 @@ function TabKasir({
                     const rank = mulai + i
                     return (
                       <TableRow key={k.username}>
-                        <TableCell className="text-xs">
-                          <div className="flex items-center gap-1">
-                            <span className={`text-[10px] font-bold ${rank === 0 ? "text-yellow-500" : rank === 1 ? "text-muted-foreground" : rank === 2 ? "text-amber-600" : "text-muted-foreground/40"}`}>#{rank + 1}</span>
-                            {rank === 0 ? (
-                              <Trophy className="w-4 h-4 text-yellow-500" />
-                            ) : rank === 1 ? (
-                              <Award className="w-4 h-4 text-muted-foreground" />
-                            ) : rank === 2 ? (
-                              <Star className="w-4 h-4 text-amber-600" />
-                            ) : null}
-                          </div>
-                        </TableCell>
-                        <TableCell className="font-medium text-sm">{k.username}</TableCell>
-                        <TableCell className="text-xs">
-                          <div className="flex items-center gap-2">
-                            <span>{k.totalTransaksi}</span>
-                            {totalTransaksi > 0 && (
-                              <div className="w-16 h-1.5 bg-muted rounded-full overflow-hidden">
-                                <div
-                                  className="h-full bg-blue-500 rounded-full"
-                                  style={{ width: `${(k.totalTransaksi / totalTransaksi) * 100}%` }}
-                                />
-                              </div>
-                            )}
-                          </div>
-                        </TableCell>
+                        <TableCell className="text-xs tabular-nums text-muted-foreground">#{rank + 1}</TableCell>
+                        <TableCell className="text-sm font-medium text-foreground">{k.username}</TableCell>
+                        <TableCell className="text-xs tabular-nums text-foreground">{k.totalTransaksi}</TableCell>
                         <TableCell className="text-xs">Rp {k.totalPendapatan.toLocaleString("id-ID")}</TableCell>
                         <TableCell className="text-xs">Rp {k.tunai.toLocaleString("id-ID")}</TableCell>
                         <TableCell className="text-xs">Rp {k.qris.toLocaleString("id-ID")}</TableCell>
@@ -861,29 +833,27 @@ function TabBanding({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-4 bg-card rounded-xl px-4 py-3 border shadow-sm">
-        <GitCompareArrows className="w-4 h-5 text-muted-foreground shrink-0" />
-        <div className="grid gap-1.5 flex-1">
-          <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">Periode 1</span>
-          <input
+      <div className="flex flex-col gap-3 rounded-xl border bg-card px-4 py-3 sm:flex-row sm:items-center">
+        <GitCompareArrows className="h-4 w-4 shrink-0 text-muted-foreground" />
+        <div className="grid flex-1 gap-1">
+          <span className="text-xs text-muted-foreground">Periode 1</span>
+          <Input
             type="month"
             value={banding1}
             onChange={(e) => setBanding1(e.target.value)}
             max={thisMonth()}
-            className="text-sm border rounded-md px-2 py-1 w-40"
+            className="h-8 w-auto text-sm"
           />
         </div>
-        <div className="bg-muted text-muted-foreground text-xs font-bold px-3 py-1.5 rounded-full shrink-0">
-          VS
-        </div>
-        <div className="grid gap-1.5 flex-1">
-          <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider text-right">Periode 2</span>
-          <input
+        <span className="text-xs text-muted-foreground">vs</span>
+        <div className="grid flex-1 gap-1">
+          <span className="text-xs text-muted-foreground">Periode 2</span>
+          <Input
             type="month"
             value={banding2}
             onChange={(e) => setBanding2(e.target.value)}
             max={thisMonth()}
-            className="text-sm border rounded-md px-2 py-1 w-40 ml-auto"
+            className="h-8 w-auto text-sm"
           />
         </div>
       </div>
@@ -894,102 +864,76 @@ function TabBanding({
         <>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {[data.periode1, data.periode2].map((p, idx) => (
-              <Card key={idx} className="overflow-hidden shadow-sm">
-                <div className={`px-4 py-2 ${idx === 0 ? "bg-blue-600" : "bg-emerald-600"} text-white`}>
-                  <p className="text-sm font-bold">{p.label}</p>
+              <Card key={idx} className="overflow-hidden">
+                <div className="border-b bg-muted/30 px-4 py-3">
+                  <p className="text-sm font-medium text-foreground">{p.label}</p>
                 </div>
-                <CardContent className="pt-4 space-y-1.5">
-                  <div className="flex items-center justify-between py-1">
-                    <span className="text-xs text-muted-foreground">Pendapatan</span>
-                    <span className="text-sm font-bold text-foreground">Rp {p.pendapatan.toLocaleString("id-ID")}</span>
-                  </div>
-                  <div className="border-t border-border" />
-                  <div className="flex items-center justify-between py-1">
-                    <span className="text-xs text-muted-foreground">Pesanan</span>
-                    <span className="text-sm font-bold text-foreground">{p.pesanan}</span>
-                  </div>
-                  <div className="border-t border-border" />
-                  <div className="flex items-center justify-between py-1">
-                    <span className="text-xs text-muted-foreground">Item Terjual</span>
-                    <span className="text-sm font-bold text-foreground">{p.itemTerjual}</span>
-                  </div>
-                  <div className="border-t border-border" />
-                  <div className="flex items-center justify-between py-1">
-                    <span className="text-xs text-muted-foreground">Rata-rata / Pesanan</span>
-                    <span className="text-sm font-bold text-foreground">Rp {p.rataRata.toLocaleString("id-ID")}</span>
-                  </div>
-                  <div className="border-t border-border" />
-                  <div className="flex items-center justify-between py-1">
-                    <span className="text-xs text-muted-foreground">Cancel Rate</span>
-                    <span className={`text-sm font-bold ${p.cancelRate > 10 ? "text-destructive" : "text-emerald-600"}`}>{p.cancelRate}%</span>
-                  </div>
-                  <div className="border-t border-border my-2" />
-                  <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Metode Pembayaran</p>
-                  <div className="flex items-center justify-between py-0.5">
-                    <span className="text-xs text-muted-foreground">Tunai</span>
-                    <span className="text-xs font-semibold text-foreground/80">Rp {p.tunai.toLocaleString("id-ID")}</span>
-                  </div>
-                  <div className="flex items-center justify-between py-0.5">
-                    <span className="text-xs text-muted-foreground">QRIS</span>
-                    <span className="text-xs font-semibold text-foreground/80">Rp {p.qris.toLocaleString("id-ID")}</span>
-                  </div>
-                  <div className="flex items-center justify-between py-0.5">
-                    <span className="text-xs text-muted-foreground">Transfer</span>
-                    <span className="text-xs font-semibold text-foreground/80">Rp {p.transfer.toLocaleString("id-ID")}</span>
-                  </div>
+                <CardContent className="space-y-2 pt-4">
+                  {[
+                    { label: "Pendapatan", value: `Rp ${p.pendapatan.toLocaleString("id-ID")}` },
+                    { label: "Pesanan", value: `${p.pesanan}` },
+                    { label: "Item terjual", value: `${p.itemTerjual}` },
+                    { label: "Rata-rata per pesanan", value: `Rp ${p.rataRata.toLocaleString("id-ID")}` },
+                    { label: "Cancel rate", value: `${p.cancelRate}%` },
+                  ].map((row) => (
+                    <div key={row.label} className="flex items-center justify-between border-b border-border pb-2 last:border-0">
+                      <span className="text-xs text-muted-foreground">{row.label}</span>
+                      <span className="text-sm font-medium tabular-nums text-foreground">{row.value}</span>
+                    </div>
+                  ))}
+                  <p className="pt-2 text-xs text-muted-foreground">Metode pembayaran</p>
+                  {[
+                    { label: "Tunai", value: `Rp ${p.tunai.toLocaleString("id-ID")}` },
+                    { label: "QRIS", value: `Rp ${p.qris.toLocaleString("id-ID")}` },
+                    { label: "Transfer", value: `Rp ${p.transfer.toLocaleString("id-ID")}` },
+                  ].map((row) => (
+                    <div key={row.label} className="flex items-center justify-between">
+                      <span className="text-xs text-muted-foreground">{row.label}</span>
+                      <span className="text-xs tabular-nums text-foreground/80">{row.value}</span>
+                    </div>
+                  ))}
                 </CardContent>
               </Card>
             ))}
           </div>
 
 
-          <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
-            <div className="bg-muted/40 px-4 py-2.5 border-b">
-              <h3 className="text-xs font-semibold text-foreground/80 flex items-center gap-2">
-                <Trophy className="w-4 h-4 text-amber-500" />
-                Menu Terlaris
-              </h3>
+          <div className="overflow-hidden rounded-xl border bg-card">
+            <div className="border-b bg-muted/30 px-4 py-3">
+              <h3 className="text-sm font-medium text-foreground">Menu terlaris</h3>
             </div>
-            <CardContent className="p-5">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                {[data.periode1, data.periode2].map((p, idx) => (
-                  <div key={idx}>
-                    <p className="text-xs font-semibold text-muted-foreground mb-3 border-b pb-2">{p.label}</p>
-                    {p.topMenu.length === 0 ? (
-                      <p className="text-xs text-muted-foreground py-4">Tidak ada data menu</p>
-                    ) : (
-                      <div className="space-y-3">
-                        {p.topMenu.slice(0, 5).map((menu, mi) => {
-                          const maxTerjual = Math.max(...p.topMenu.map(m => m.totalTerjual), 1)
-                          return (
-                            <div key={menu.namaMenu} className="flex items-center gap-3">
-                              <span className={`text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
-                                mi === 0 ? "bg-yellow-100 text-yellow-700 ring-1 ring-yellow-300" :
-                                mi === 1 ? "bg-muted text-muted-foreground ring-1 ring-border" :
-                                mi === 2 ? "bg-orange-100 text-orange-600 ring-1 ring-orange-300" :
-                                "bg-muted/30 text-muted-foreground"
-                              }`}>
-                                {mi + 1}
-                              </span>
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center justify-between mb-1">
-                                  <span className="text-sm text-foreground/80 font-medium truncate">{menu.namaMenu}</span>
-                                  <span className="text-xs font-semibold text-muted-foreground ml-2">{menu.totalTerjual} terjual</span>
-                                </div>
-                                <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
-                                  <div className={`h-full rounded-full ${
-                                    mi === 0 ? "bg-yellow-400" : mi === 1 ? "bg-muted-foreground/60" : mi === 2 ? "bg-orange-400" : "bg-blue-300"
-                                  }`} style={{ width: `${(menu.totalTerjual / maxTerjual) * 100}%` }} />
-                                </div>
+            <CardContent className="grid grid-cols-1 gap-8 p-5 md:grid-cols-2">
+              {[data.periode1, data.periode2].map((p, idx) => (
+                <div key={idx}>
+                  <p className="mb-3 border-b pb-2 text-xs text-muted-foreground">{p.label}</p>
+                  {p.topMenu.length === 0 ? (
+                    <p className="py-4 text-xs text-muted-foreground">Tidak ada data menu</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {p.topMenu.slice(0, 5).map((menu, mi) => {
+                        const maxTerjual = Math.max(...p.topMenu.map(m => m.totalTerjual), 1)
+                        return (
+                          <div key={menu.namaMenu} className="flex items-center gap-3">
+                            <span className="w-5 shrink-0 text-xs tabular-nums text-muted-foreground">{mi + 1}</span>
+                            <div className="min-w-0 flex-1">
+                              <div className="mb-1 flex items-center justify-between">
+                                <span className="truncate text-sm text-foreground">{menu.namaMenu}</span>
+                                <span className="ml-2 shrink-0 text-xs tabular-nums text-muted-foreground">{menu.totalTerjual} terjual</span>
+                              </div>
+                              <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                                <div
+                                  className={`h-full rounded-full ${mi === 0 ? "bg-primary" : "bg-muted-foreground/40"}`}
+                                  style={{ width: `${(menu.totalTerjual / maxTerjual) * 100}%` }}
+                                />
                               </div>
                             </div>
-                          )
-                        })}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+              ))}
             </CardContent>
           </div>
 
@@ -1054,62 +998,30 @@ function AnalisisCard({
   const rataLabel = rataLabelMap[periodeType] || rataLabelMap.bulanan
 
   const items = [
-    {
-      icon: BarChart3,
-      label: label.ramai,
-      value: palingRamai ? `${palingRamai.label} (${palingRamai.pesanan} pesanan)` : "-",
-      bg: "bg-emerald-50", text: "text-emerald-700", iconBg: "bg-emerald-100",
-    },
-    {
-      icon: TrendingUp,
-      label: label.sepi,
-      value: palingSepi ? `${palingSepi.label} (${palingSepi.pesanan} pesanan)` : "-",
-      bg: "bg-orange-50", text: "text-orange-700", iconBg: "bg-orange-100",
-    },
-    {
-      icon: CreditCard,
-      label: "Rasio non-tunai",
-      value: `${rasioNonTunai}%`,
-      bg: "bg-violet-50", text: "text-violet-700", iconBg: "bg-violet-100",
-    },
-    {
-      icon: Wallet,
-      label: rataLabel,
-      value: `Rp ${rataPerHari.toLocaleString("id-ID")}`,
-      bg: "bg-blue-50", text: "text-blue-700", iconBg: "bg-blue-100",
-    },
-    {
-      icon: ShoppingCart,
-      label: "Rata-rata item per pesanan",
-      value: `${analisis.rataItemPerPesanan} item`,
-      bg: "bg-sky-50", text: "text-sky-700", iconBg: "bg-sky-100",
-    },
-    {
-      icon: XCircle,
-      label: "Pembatalan",
-      value: `${analisis.cancelRate}% (${analisis.totalBatal}/${analisis.totalPesanan})`,
-      bg: "bg-red-50", text: "text-red-700", iconBg: "bg-red-100",
-    },
+    { icon: BarChart3, label: label.ramai, value: palingRamai ? `${palingRamai.label} (${palingRamai.pesanan} pesanan)` : "-" },
+    { icon: TrendingUp, label: label.sepi, value: palingSepi ? `${palingSepi.label} (${palingSepi.pesanan} pesanan)` : "-" },
+    { icon: CreditCard, label: "Rasio non-tunai", value: `${rasioNonTunai}%` },
+    { icon: Wallet, label: rataLabel, value: `Rp ${rataPerHari.toLocaleString("id-ID")}` },
+    { icon: ShoppingCart, label: "Rata-rata item per pesanan", value: `${analisis.rataItemPerPesanan} item` },
+    { icon: XCircle, label: "Pembatalan", value: `${analisis.cancelRate}% (${analisis.totalBatal}/${analisis.totalPesanan})` },
   ]
 
   return (
     <div className="rounded-xl border bg-card p-5">
-      <h3 className="text-sm font-semibold text-foreground/80 mb-3 flex items-center gap-2">
-        <BarChart3 className="h-4 w-4" />
-        Analisis Laporan
+      <h3 className="mb-4 flex items-center gap-2 text-sm font-medium text-foreground">
+        <BarChart3 className="h-4 w-4 text-muted-foreground" />
+        Analisis laporan
       </h3>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {items.map((item) => {
           const Icon = item.icon
           return (
-            <div key={item.label} className={`${item.bg} rounded-xl p-3 border border-border`}>
-              <div className="flex items-center gap-2 mb-1.5">
-                <div className={`${item.iconBg} p-1.5 rounded-lg shrink-0`}>
-                  <Icon className={`w-3.5 h-3.5 ${item.text}`} />
-                </div>
-                <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider leading-tight">{item.label}</span>
+            <div key={item.label} className="rounded-lg border bg-muted/20 p-3">
+              <div className="mb-2 flex items-center gap-2">
+                <Icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                <span className="text-[11px] leading-tight text-muted-foreground">{item.label}</span>
               </div>
-              <p className={`text-sm font-bold ${item.text} break-words`}>{item.value}</p>
+              <p className="text-sm font-medium text-foreground break-words tabular-nums">{item.value}</p>
             </div>
           )
         })}
@@ -1127,77 +1039,55 @@ function RingkasanCard({
   perbandingan: PerbandinganData | null
   loading: boolean
 }) {
+  void perbandingan
+  void loading
   const items = [
     {
       key: "Pendapatan",
       label: "Pendapatan",
       value: `Rp ${pendapatan.totalPendapatan.toLocaleString("id-ID")}`,
       sub: pendapatan.totalPesanan > 0 ? `Rata-rata Rp ${pendapatan.rataRataPesanan.toLocaleString("id-ID")}/pesanan` : null,
-      badge: null,
       icon: Wallet,
-      bg: "bg-emerald-50",
-      text: "text-emerald-700",
-      iconBg: "bg-emerald-100",
     },
     {
       key: "Pesanan",
       label: "Pesanan",
       value: `${pendapatan.totalPesanan}`,
       sub: `${pendapatan.totalItemTerjual} item terjual`,
-      badge: null,
       icon: ClipboardList,
-      bg: "bg-blue-50",
-      text: "text-blue-700",
-      iconBg: "bg-blue-100",
     },
     {
       key: "Tunai",
       label: "Tunai",
       value: `Rp ${pendapatan.tunai.toLocaleString("id-ID")}`,
       sub: null,
-      badge: null,
       icon: Banknote,
-      bg: "bg-amber-50",
-      text: "text-amber-700",
-      iconBg: "bg-amber-100",
     },
     {
-      key: "Non-Tunai",
-      label: "Non-Tunai",
+      key: "Non-tunai",
+      label: "Non-tunai",
       value: `Rp ${(pendapatan.qris + pendapatan.transfer).toLocaleString("id-ID")}`,
       sub: pendapatan.qris + pendapatan.transfer > 0
         ? `QRIS Rp ${pendapatan.qris.toLocaleString("id-ID")}\nTransfer Rp ${pendapatan.transfer.toLocaleString("id-ID")}`
         : null,
-      badge: null,
       icon: CreditCard,
-      bg: "bg-violet-50",
-      text: "text-violet-700",
-      iconBg: "bg-violet-100",
     },
   ]
 
   return (
-    <div className="flex flex-col md:flex-row gap-3">
-      <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-3 flex-1">
+    <div className="flex flex-col gap-3 md:flex-row">
+      <div className="grid flex-1 grid-cols-2 gap-3 lg:grid-cols-4">
         {items.map((item) => {
           const Icon = item.icon
           return (
-            <div
-              key={item.key}
-              className={`${item.bg} rounded-xl p-4 border border-border shadow-sm hover:shadow-md transition-shadow`}
-            >
-              <div className="flex items-center justify-between mb-2 gap-1 overflow-hidden">
-                <div className="flex items-center gap-2 min-w-0 flex-shrink">
-                  <div className={`${item.iconBg} p-1.5 rounded-lg shrink-0`}>
-                    <Icon className={`w-3.5 h-3.5 ${item.text}`} />
-                  </div>
-                  <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider truncate">{item.label}</span>
-                </div>
-                <div className="shrink-0">{item.badge}</div>
+            <div key={item.key} className="rounded-xl border bg-card p-4">
+              <div className="mb-3 flex items-center gap-2">
+                <Icon className="h-4 w-4 text-muted-foreground" />
+                <span className="text-xs text-muted-foreground">{item.label}</span>
               </div>
-              <p className={`text-lg font-bold ${item.text} break-words`}>{item.value}</p>
+              <p className="text-lg font-semibold tabular-nums text-foreground break-words">{item.value}</p>
               {item.sub && (
-                <div className="text-[11px] text-muted-foreground mt-0.5 leading-tight">
+                <div className="mt-1 text-[11px] leading-tight text-muted-foreground">
                   {item.sub.split("\n").map((line, i) => <p key={i}>{line}</p>)}
                 </div>
               )}
@@ -1205,7 +1095,7 @@ function RingkasanCard({
           )
         })}
       </div>
-      <div className="flex items-center justify-center bg-muted/30 rounded-xl p-3 border border-border shadow-sm shrink-0">
+      <div className="flex shrink-0 items-center justify-center rounded-xl border bg-card p-4">
         <PieMetode tunai={pendapatan.tunai} qris={pendapatan.qris} transfer={pendapatan.transfer} />
       </div>
     </div>
@@ -1226,22 +1116,18 @@ function FilterPeriode({
   filter: React.ReactNode
 }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center gap-3 bg-card rounded-xl px-4 py-3 border shadow-sm">
-      <div className="flex items-center gap-3 flex-1 min-w-0">
-        <div className="bg-blue-50 p-2 rounded-lg shrink-0">
-          <Icon className="w-4 h-4 text-blue-600" />
-        </div>
-        <div className="grid gap-0.5 min-w-0">
-          <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">{label}</span>
-          <div className="flex items-center gap-2">
-            {filter}
-          </div>
+    <div className="flex flex-col gap-3 rounded-xl border bg-card px-4 py-3 sm:flex-row sm:items-center">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
+        <div className="grid min-w-0 gap-1">
+          <span className="text-xs text-muted-foreground">{label}</span>
+          <div className="flex items-center gap-2">{filter}</div>
         </div>
       </div>
-      <div className="hidden sm:block w-px h-10 bg-muted-foreground/20 shrink-0" />
+      <div className="hidden h-10 w-px shrink-0 bg-border sm:block" />
       <div className="min-w-0">
-        <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">{periodeLabel}</p>
-        <p className="text-sm font-semibold text-foreground">{periodeValue}</p>
+        <p className="text-xs text-muted-foreground">{periodeLabel}</p>
+        <p className="text-sm font-medium text-foreground">{periodeValue}</p>
       </div>
     </div>
   )
