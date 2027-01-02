@@ -764,8 +764,8 @@ export default function CustomerMenuPage() {
                                                     size="sm"
                                                     className={`h-7 shrink-0 rounded-full px-2.5 text-[11px] sm:h-8 sm:px-3 sm:text-xs ${
                                                         activeTempat === "cafe"
-                                                            ? "bg-amber-600 text-white shadow-sm hover:bg-amber-700 hover:text-white"
-                                                            : "text-amber-800 hover:text-amber-900"
+                                                            ? "bg-amber-800 text-amber-50 shadow-sm hover:bg-amber-900 hover:text-amber-50"
+                                                            : "text-amber-900 hover:text-amber-950"
                                                     }`}
                                                     onClick={() => {
                                                         setActiveTempat("cafe");
@@ -792,7 +792,7 @@ export default function CustomerMenuPage() {
                                                             size="sm"
                                                             className={`h-7 shrink-0 rounded-full px-3 text-[11px] sm:h-8 sm:px-4 sm:text-xs ${
                                                                 aktif && activeTempat === "cafe"
-                                                                    ? "border-amber-600 bg-amber-600 text-white hover:bg-amber-700 hover:text-white"
+                                                                    ? "border-amber-800 bg-amber-800 text-amber-50 hover:bg-amber-900 hover:text-amber-50"
                                                                     : ""
                                                             }`}
                                                             onClick={() => {

@@ -446,7 +446,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
       alert('Harga harus lebih dari 0');
       return;
     }
-    setFormStep((prev) => Math.min(prev + 1, 4));
+    setFormStep((prev) => Math.min(prev + 1, 3));
   }
 
   async function loadMenuFotos(menuId: number) {
@@ -500,12 +500,12 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
     }
   }
 
-  async function handleSubmit(
-    e: React.FormEvent
-  ) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+  }
 
-    if (formStep !== 4) {
+  async function simpanMenu() {
+    if (formStep !== 3) {
       lanjutStep();
       return;
     }
@@ -1278,7 +1278,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                 : 'Tambah Menu Baru'}
             </DialogTitle>
             <div className="flex items-center gap-1.5 pt-1">
-              {['Info dasar', 'Detail', 'Bahan & Rasa', 'Stok & Foto'].map((label, index) => {
+              {['Info dasar', 'Bahan & Rasa', 'Stok & Foto'].map((label, index) => {
                 const nomor = index + 1;
                 return (
                   <div key={label} className="flex flex-1 items-center gap-1.5">
@@ -1296,23 +1296,14 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                     <span className={`hidden truncate text-[10px] sm:inline ${formStep === nomor ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
                       {label}
                     </span>
-                    {nomor < 4 && <span className="h-px flex-1 bg-border" />}
+                    {nomor < 3 && <span className="h-px flex-1 bg-border" />}
                   </div>
                 );
               })}
             </div>
           </DialogHeader>
 
-          <form
-            onSubmit={handleSubmit}
-            onKeyDown={(e) => {
-              if (e.key !== 'Enter') return;
-              const target = e.target as HTMLElement;
-              if (target.tagName === 'TEXTAREA' || target.tagName === 'BUTTON') return;
-              e.preventDefault();
-              if (formStep < 4) lanjutStep();
-            }}
-          >
+          <form onSubmit={handleSubmit}>
             <div className="grid gap-1 py-1">
               {formStep === 1 && (
               <>
@@ -1401,31 +1392,6 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
               )}
 
               {formStep === 2 && (
-              <>
-              <div className="grid gap-1">
-                <Label htmlFor="detailMenu" className="text-xs">
-                  Detail Masakan (opsional)
-                </Label>
-                <Input
-                  id="detailMenu"
-                  value={form.detailMenu}
-                  onChange={(e) =>
-                    setForm({
-                      ...form,
-                      detailMenu: e.target.value,
-                    })
-                  }
-                  className="h-7 text-xs"
-                  placeholder="Contoh: petai, udang, berkuah"
-                />
-                <p className="text-[10px] text-muted-foreground">
-                  Detail ini dipakai saat generate deskripsi di langkah Resep/Bahan &amp; Rasa.
-                </p>
-              </div>
-              </>
-              )}
-
-              {formStep === 3 && (
               <>
               {/* Tag Menu */}
               {tagMenuList.length > 0 ? (
@@ -1597,7 +1563,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                         <SelectValue placeholder="Kategori" />
                       </SelectTrigger>
 
-                      <SelectContent>
+                      <SelectContent position="popper" className="max-h-[240px] overflow-y-auto">
                         <SelectGroup>
                           <SelectLabel>Resto</SelectLabel>
                           {kategoris
@@ -1676,7 +1642,7 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
               </>
               )}
 
-              {formStep === 4 && (
+              {formStep === 3 && (
               <>
               {/* Stok Harian */}
               <div className="grid gap-1">
@@ -1952,8 +1918,9 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                 </Button>
               )}
 
-              {formStep < 4 ? (
+              {formStep < 3 ? (
                 <Button
+                  key="lanjut"
                   type="button"
                   onClick={lanjutStep}
                   className="h-7 text-xs px-3"
@@ -1963,8 +1930,10 @@ export function MenuManagement({ tabs }: { tabs?: ReactNode } = {}) {
                 </Button>
               ) : (
                 <Button
-                  type="submit"
+                  key="simpan"
+                  type="button"
                   disabled={submitting}
+                  onClick={() => void simpanMenu()}
                   className="h-7 text-xs px-3"
                 >
                   {submitting
