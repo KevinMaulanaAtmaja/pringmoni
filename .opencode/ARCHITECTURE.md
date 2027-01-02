@@ -89,6 +89,7 @@ src/app/
 │   ├── logging/page.tsx              # Log aktivitas
 │   └── laporan/page.tsx              # Laporan
 ├── api/auth/[...nextauth]/route.ts   # Auth API
+├── api/cron/backup/route.ts          # Backup data otomatis (Bearer CRON_SECRET)
 └── api/uploadthing/                  # Upload gambar
 ```
 
@@ -229,6 +230,18 @@ Komponen `ConnectionGuard` dipasang sekali di root layout (`src/app/layout.tsx`)
 | `src/app/global-error.tsx` | Fallback root layout (memakai inline style karena menggantikan layout + CSS). |
 
 Alur: koneksi putus / server action gagal → `laporkanKoneksiPutus()` atau event browser → `ConnectionGuard` membuka dialog. Error render yang tidak tertangkap ditangani `error.tsx` → fallback ramah pengguna, bukan halaman error Next.js. Halaman customer membedakan token tidak valid (dialog "Token Tidak Valid" dengan scan QR / input manual) dari kegagalan jaringan (popup koneksi). Halaman reservasi (form, DP upload, cek status) memakai pola yang sama.
+
+## 9.1 Backup Data Otomatis (PBI-8.3)
+
+```
+cron-job.org -> GET /api/cron/backup?type=weekly|monthly|yearly (Bearer CRON_SECRET)
+            -> src/lib/backup.ts -> ekspor tabel (Logs: weekly 7 hari / monthly 90 hari / yearly 365 hari) -> gzip .json.gz
+            -> Supabase Storage bucket privat (SUPABASE_SERVICE_ROLE_KEY) -> rotasi retensi (7/12/5)
+```
+
+- Jadwal: mingguan (Minggu 02:00 WIB), bulanan (tgl 1 02:20 WIB), tahunan (1 Jan 02:40 WIB).
+- Restore manual oleh dev via prosedur di `.opencode/plan/BACKUP_DATA_PLAN.md`; dilarang auto-delete DB.
+- Env: `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_BACKUP_BUCKET` (server-side only), `NEXT_PUBLIC_SUPABASE_URL`.
 
 ## 10. Caching Layer
 

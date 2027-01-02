@@ -1,3 +1,22 @@
+# PROGRESS - Sesi 2026-06-10 (Backup data otomatis PBI-8.3)
+
+## SELESAI
+- `src/lib/backup.ts`: ekspor seluruh tabel bisnis + `Logs` 90 hari terakhir (semua tipe), gzip `.json.gz`, upload/list/delete ke Supabase Storage bucket privat via REST (`SUPABASE_SERVICE_ROLE_KEY`), rotasi retensi 7/12/5.
+- `src/app/api/cron/backup/route.ts`: `GET /api/cron/backup?type=weekly|monthly|yearly`, auth `Bearer CRON_SECRET`, maxDuration 60.
+- `.env.example`: tambah `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_BACKUP_BUCKET`.
+- Docs: `PRD.md` (PBI-8.3 Done), `ARCHITECTURE.md` (Â§9.1), `.opencode/plan/BACKUP_DATA_PLAN.md`.
+
+## BELUM (butuh user)
+- Isi `SUPABASE_SERVICE_ROLE_KEY` di `.env`/Vercel + buat bucket privat `pringmoni-backups` di Supabase Storage.
+- Pasang 3 job cron-job.org (mingguan/bulanan/tahunan) dengan header `Authorization: Bearer <CRON_SECRET>`.
+- Restore manual oleh dev (prosedur di plan) bila diperlukan.
+
+## VERIFIKASI
+- `npx tsc --noEmit`: lulus.
+- `npx eslint src/lib/backup.ts src/app/api/cron/backup/route.ts`: 0 error.
+
+---
+
 # PROGRESS - Sesi 2026-12-12 (UI/UX unslop + motion Fase A-C parsial)
 
 ## SELESAI
@@ -1014,7 +1033,7 @@ pm run graph:update: dijalankan setelah perubahan kode.
 
 ## 2026-12-31 - Batas 5 item/halaman + perbaikan laporan
 - src/lib/paginasi.ts: UKURAN_HALAMAN diturunkan ke 5; semua daftar yang memakai opsiHalaman()/useHalaman() (menu, meja, akun, logging, stok-bahan, shift, reservasi, pesanan, kasir riwayat, speech dev) otomatis 5 item/halaman dan data halaman lain diambil saat pindah halaman.
-- src/app/actions/laporan.ts: perbaikan data laporan kosong/error — sub-query laporan tidak lagi memanggil uth() di dalam scope cachedJSON/unstable_cache (Next melarang akses cookies/headers di cache). Auth owner dicek sekali di level getLaporanAll/sub-action; agregasi internal memakai parameter lewatiAuth.
+- src/app/actions/laporan.ts: perbaikan data laporan kosong/error ï¿½ sub-query laporan tidak lagi memanggil uth() di dalam scope cachedJSON/unstable_cache (Next melarang akses cookies/headers di cache). Auth owner dicek sekali di level getLaporanAll/sub-action; agregasi internal memakai parameter lewatiAuth.
 - src/components/dashboard/LaporanClient.tsx: tambah banner error fetch, pagination on-demand 5 item untuk tabel Kasir dan daftar "Menu Paling Sepi" (reset halaman saat tab/periode berubah); ringkasan/grafik tetap agregat.
 - Verifikasi: 
 px tsc --noEmit --pretty false bersih, 

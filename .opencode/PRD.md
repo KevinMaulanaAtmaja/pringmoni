@@ -177,11 +177,13 @@
 | PBI | Deskripsi | Status |
 |-----|----------|--------|
 | PBI-8.1 | Download & cetak QR meja | Done |
-| PBI-8.2 | Notifikasi perubahan status pesanan ke customer | Todo |
-| PBI-8.3 | Backup data | Todo |
+| PBI-8.2 | Notifikasi perubahan status pesanan ke customer | Done |
+| PBI-8.3 | Backup data otomatis (Supabase Storage, mingguan/bulanan/tahunan) | Done |
 | PBI-8.4 | Notifikasi pesanan terlambat di dashboard (lonceng + badge) | Done |
 
 > Catatan PBI-8.1: Dialog QR di `/dashboard/meja` kini berupa **kartu meja** (brand Pringmoni, nomor meja, QR besar, instruksi scan, tipe & kapasitas). Tombol **Cetak QR** memakai `@media print` sehingga hanya kartu yang tercetak (chrome dialog, status, token, tombol, dan info reservasi disembunyikan); tombol **Unduh PNG** menyimpan QR berikut label nomor meja. Sumber: `src/app/dashboard/meja/page.tsx`, `src/app/globals.css`.
+>
+> Catatan PBI-8.2: Halaman pesanan customer (`/dashboard` → `(customer)/[tokenMeja]/pesanan`) memperbarui status pesanan secara real-time lewat `useOrdersRealtime` (`src/hooks/use-orders-realtime.ts`) yang mendengarkan event Pusher `new_order`, `order_updated`, `order_paid` pada channel `orders`, dengan fallback polling 30 detik. Sumber: `src/lib/pusher.ts`, `src/app/actions/pesanan.ts`.
 >
 > Catatan PBI-8.4: Lonceng notifikasi **selalu tampil** di header dashboard untuk
 > **OWNER, CASHIER, WAITER, KITCHEN, dan GUDANG** (semua halaman dashboard). Badge menampilkan jumlah
@@ -199,20 +201,26 @@
 >
 > Catatan scope notifikasi: daftar pesanan (aktif maupun refund) hanya untuk yang dibuat **hari ini** (`createdAt >= awal hari`); pesanan lebih dari 1 hari tidak muncul di dropdown lonceng. Notifikasi stok menipis/habis hanya untuk **GUDANG**, bukan OWNER.
 
+> Catatan PBI-8.3: backup data otomatis ke **Supabase Storage bucket privat** via `GET /api/cron/backup?type=weekly|monthly|yearly` (auth `Authorization: Bearer <CRON_SECRET>`, dijadwalkan lewat cron-job.org). Snapshot `.json.gz` berisi seluruh tabel bisnis + `Logs` per tipe: **weekly 7 hari terakhir**, **monthly 90 hari terakhir**, **yearly 365 hari terakhir**; rotasi retensi: mingguan 7, bulanan 12, tahunan 5. Membutuhkan `SUPABASE_SERVICE_ROLE_KEY` (server-side) + `SUPABASE_BACKUP_BUCKET`. Restore manual oleh dev (prosedur di `.opencode/plan/BACKUP_DATA_PLAN.md`), tanpa pengosongan DB otomatis. Sumber: `src/lib/backup.ts`, `src/app/api/cron/backup/route.ts`.
+
 ### Modul 9: Non-Fungsional & Pengujian
 *Fitur prioritas. Detail user story & spesifikasi menyusul.*
 
 | PBI | Deskripsi | Status |
 |-----|----------|--------|
 | PBI-9.1 | Caching | Done |
-| PBI-9.2 | Realtime | Todo |
+| PBI-9.2 | Realtime | Done |
 | PBI-9.3 | Pengujian Ramadhan (50 orang) | Todo |
-| PBI-9.4 | Data uji menu (contoh: Abi Coffee) | Todo |
+| PBI-9.4 | Data uji menu (contoh: Abi Coffee) | Done |
 | PBI-9.5 | Peringatan koneksi terputus via popup global (semua role & customer) | Done |
 
 > Catatan PBI-9.5: popup **Koneksi Terputus** tampil otomatis di semua halaman saat browser offline (`online`/`offline`) maupun saat server action gagal karena jaringan. Berlaku untuk seluruh role dashboard (OWNER/CASHIER/WAITER/KITCHEN/GUDANG), customer dine-in, dan reservasi. Tombol **Coba Lagi** memuat ulang halaman; **Tutup Sementara** menyembunyikan popup (muncul lagi saat berpindah halaman selagi offline). Error tak tertangani kini memakai fallback ramah pengguna (`error.tsx` root + dashboard, `global-error.tsx`) bukan halaman error Next.js. Token meja tidak valid dan gagal memuat reservasi ditampilkan sebagai dialog, bukan kartu inline. Sumber: `src/components/layout/ConnectionGuard.tsx`, `src/lib/koneksi.ts`, `src/components/layout/KoneksiErrorFallback.tsx`.
 
 > Catatan PBI-9.1: caching data read-heavy di server actions memakai `src/lib/cache.ts` — L1 React `cache()` untuk dedup per-request (mis. `getCustomerMenuData`), L2 `unstable_cache` lintas-request per-instance, dan L3 Upstash Redis opsional untuk lintas-instance/cold start. Invalidasi memakai versi domain (`bumpVersi`) + TTL pendek untuk data volatil; tanpa env Upstash tetap berjalan (fail-open).
+>
+> Catatan PBI-9.2: Realtime memakai **Pusher** (`src/lib/pusher.ts` → `triggerPusher`, `src/hooks/use-orders-realtime.ts` → `useOrdersRealtime`). Event `new_order` / `order_updated` / `order_paid` di-trigger dari server action pesanan, kasir, refund, reservasi, dan auto-cancel; dashboard (kasir, pesanan, laporan, logging, lonceng notifikasi) dan halaman pesanan customer langsung refresh saat event masuk, dengan fallback polling 30 detik bila Pusher tidak aktif.
+>
+> Catatan PBI-9.4: data uji menu Cafe bergaya Abi Coffee di `prisma/seed-menu.ts` (`npm run seed-menu`, UPSERT only tanpa DELETE/truncate) — 26 menu Cafe (espresso, latte, kopi susu gula aren, matcha, teh, milk tea, pastry, camilan) + 4 Paket Ramadhan, tiap item memuat `detailMenu` (bahan/rasa/karakter) dan `stokManual` untuk uji stok harian & CBF. Tema warna Cafe diperdalam ke gradasi `amber-200/100` + aksen `amber-800/900` (`src/components/customer/cafe-spotlight.tsx`, tab/pill Cafe di `(customer)/[tokenMeja]/page.tsx`, `cafe-pulse-ring` di `src/app/globals.css`).
 
 ### Modul 10: Voucher & Diskon
 *Fitur prioritas. Detail user story & spesifikasi menyusul.*
@@ -246,7 +254,7 @@
 - [x] Server Actions untuk semua operasi CRUD
 - [x] Customer self-order flow end-to-end
 - [x] Export PDF (jsPDF) dan Excel
-- [ ] Real-time update dengan Pusher
+- [x] Real-time update dengan Pusher
 - [x] Image upload dengan UploadThing
 - [x] Pembayaran QRIS statis + verifikasi manual kasir
 - [x] Logging untuk semua aksi penting
@@ -260,7 +268,7 @@
 - [ ] Deploy ke Vercel + database production
 
 ### Fitur Baru
-- [ ] QR Generator untuk cetak QR meja
+- [x] QR Generator untuk cetak QR meja
 - [ ] Multi-outlet support
 - [ ] Dark mode untuk dashboard
 - [ ] Mobile responsive lebih baik
